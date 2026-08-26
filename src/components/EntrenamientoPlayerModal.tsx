@@ -30,7 +30,6 @@ export const EntrenamientoPlayerModal: React.FC<Props> = ({
     return null;
   })();
 
-  // Lista activa de ejercicios (incluye calentamiento si ya se eligió o se recupera sesión)
   const [listaActiva, setListaActiva] = useState<{ id: string; series: number; reps: string | number }[]>(() => {
     if (sesionPrevia?.ejerciciosLista) return sesionPrevia.ejerciciosLista;
     return ejerciciosLista;
@@ -43,7 +42,7 @@ export const EntrenamientoPlayerModal: React.FC<Props> = ({
   const [indice, setIndice] = useState<number>(indiceValido);
   const [serie, setSerie] = useState<number>(sesionPrevia?.serie ?? 1);
   
-  // Fases ampliadas para incluir el flujo de calentamiento
+  // Fases ampliadas para el flujo de calentamiento personalizado
   const [fase, setFase] = useState<'calentamiento_opcion' | 'caminadora_timer' | 'transicion_movilidad' | 'demostracion' | 'ejecutando' | 'descanso' | 'celebracion'>(
     sesionPrevia?.fase ?? 'calentamiento_opcion'
   );
@@ -72,27 +71,60 @@ export const EntrenamientoPlayerModal: React.FC<Props> = ({
   const esUnilateral = typeof itemActual?.reps === 'string' && 
     (itemActual.reps.includes('c/lado') || itemActual.reps.includes('c/pierna'));
 
-  // Generador de movilidad de calentamiento según la rutina
-  const obtenerMovilidadCalentamiento = () => {
-    const base = [
-      { id: 'circulos_hombros', series: 1, reps: '10 adelante + 10 atrás' },
-      { id: 'gato_vaca', series: 1, reps: '8 reps' },
-      { id: 'circulos_cadera_pie', series: 1, reps: '10 c/dirección' },
-      { id: 'balanceo_pierna', series: 1, reps: '10 por pierna' },
-      { id: 'sentadilla', series: 1, reps: '10 reps' }
-    ];
-    if (rutinaNombre.toLowerCase().includes('glúteo') || rutinaNombre.toLowerCase().includes('piernas')) {
-      base.push({ id: 'movilidad_tobillo', series: 1, reps: '10 por lado' });
-    } else if (rutinaNombre.toLowerCase().includes('espalda') || rutinaNombre.toLowerCase().includes('brazos')) {
-      base.push({ id: 'wall_slides', series: 1, reps: '10 reps' });
+  // 🎯 CALENTAMIENTO ESPECÍFICO SEGÚN EL DÍA DE LA RUTINA
+  const obtenerMovilidadCalentamientoPorDia = () => {
+    const nombre = rutinaNombre.toLowerCase();
+
+    if (nombre.includes('lunes') || (nombre.includes('glúteos') && nombre.includes('piernas') && !nombre.includes('variación'))) {
+      return [
+        { id: 'circulos_cadera_pie', series: 1, reps: '10 por lado' },
+        { id: 'balanceo_pierna', series: 1, reps: '10 por pierna' },
+        { id: 'sentadilla', series: 1, reps: '10 reps' },
+        { id: 'puente_gluteo', series: 1, reps: '10 reps' }
+      ];
+    } else if (nombre.includes('martes') || nombre.includes('core')) {
+      return [
+        { id: 'circulos_hombros', series: 1, reps: '10 adelante + 10 atrás' },
+        { id: 'gato_vaca', series: 1, reps: '8 reps' },
+        { id: 'rotacion_toracica', series: 1, reps: '5 por lado' },
+        { id: 'bird_dog', series: 1, reps: '5 por lado' }
+      ];
+    } else if (nombre.includes('miércoles') || nombre.includes('variación')) {
+      return [
+        { id: 'circulos_cadera_pie', series: 1, reps: '10 por lado' },
+        { id: 'balanceo_lateral', series: 1, reps: '10 por pierna' },
+        { id: 'sentadilla_sumo', series: 1, reps: '10 reps' },
+        { id: 'puente_gluteo', series: 1, reps: '10 reps' }
+      ];
+    } else if (nombre.includes('jueves') || nombre.includes('espalda') || nombre.includes('brazos')) {
+      return [
+        { id: 'circulos_hombros', series: 1, reps: '10 adelante + 10 atrás' },
+        { id: 'circulos_brazos', series: 1, reps: '10 adelante + 10 atrás' },
+        { id: 'apertura_dinamica_pecho', series: 1, reps: '10 reps' },
+        { id: 'rotacion_toracica', series: 1, reps: '5 por lado' },
+        { id: 'wall_angels', series: 1, reps: '8 reps' }
+      ];
+    } else if (nombre.includes('viernes')) {
+      return [
+        { id: 'circulos_cadera_pie', series: 1, reps: '10 por lado' },
+        { id: 'balanceo_pierna', series: 1, reps: '10 por pierna' },
+        { id: 'gato_vaca', series: 1, reps: '8 reps' },
+        { id: 'puente_gluteo', series: 1, reps: '10 reps' },
+        { id: 'dead_bug', series: 1, reps: '5 por lado' }
+      ];
+    } else {
+      // Calentamiento base por defecto
+      return [
+        { id: 'circulos_hombros', series: 1, reps: '10 reps' },
+        { id: 'gato_vaca', series: 1, reps: '8 reps' }
+      ];
     }
-    return base;
   };
 
   const iniciarMovilidadYRutina = () => {
     sound.playArpegioMagico();
-    const movilidad = obtenerMovilidadCalentamiento();
-    const listaCompleta = [...movilidad, ...ejerciciosLista];
+    const movilidadEspecifica = obtenerMovilidadCalentamientoPorDia();
+    const listaCompleta = [...movilidadEspecifica, ...ejerciciosLista];
     setListaActiva(listaCompleta);
     setIndice(0);
     setSerie(1);
@@ -259,7 +291,7 @@ export const EntrenamientoPlayerModal: React.FC<Props> = ({
              >
                <div>
                  <span className="text-xs font-black block text-pink-500">🚶 Con caminadora</span>
-                 <span className="text-[11px] text-zinc-400">5–8 min de caminata suave</span>
+                 <span className="text-[11px] text-zinc-400">5 min de caminata suave + movilidad</span>
                </div>
                <span className="text-pink-500 font-bold text-xs group-hover:translate-x-1 transition">Elegir ›</span>
              </button>
@@ -270,7 +302,7 @@ export const EntrenamientoPlayerModal: React.FC<Props> = ({
              >
                <div>
                  <span className="text-xs font-black block text-pink-500">🏠 Sin caminadora</span>
-                 <span className="text-[11px] text-zinc-400">5 min de movilidad articular guiada</span>
+                 <span className="text-[11px] text-zinc-400">Movilidad articular específica del día</span>
                </div>
                <span className="text-pink-500 font-bold text-xs group-hover:translate-x-1 transition">Elegir ›</span>
              </button>
@@ -321,7 +353,7 @@ export const EntrenamientoPlayerModal: React.FC<Props> = ({
              <span className="text-xs font-black uppercase text-pink-500 tracking-widest">Caminadora Finalizada</span>
              <h2 className="text-xl font-black">Ahora prepara tu cuerpo para la rutina</h2>
              <p className="text-xs text-zinc-400 max-w-xs mx-auto">
-               A continuación realizaremos los movimientos específicos de movilidad antes de empezar con los ejercicios principales.
+               A continuación realizaremos los movimientos específicos para {rutinaNombre}.
              </p>
            </div>
            <button

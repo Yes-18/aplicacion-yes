@@ -138,7 +138,7 @@ export const CuerpoSaludView: React.FC<CuerpoSaludViewProps> = ({ onVolver }) =>
       )}
 
       {/* ========================================================= */}
-      {/* VISTA: ADAPTACIONES POR LESIONES                          */}
+      {/* VISTA: ¿QUÉ TE PASA? (SELECTOR DE LESIONES ESTILO IMAGEN) */}
       {/* ========================================================= */}
       {vistaActual === 'selectorLesiones' ? (
         <div className="space-y-4 animate-fadeIn">
@@ -148,45 +148,92 @@ export const CuerpoSaludView: React.FC<CuerpoSaludViewProps> = ({ onVolver }) =>
             <button onClick={() => { sound.playClick(); setVistaActual('hub'); }} className="text-xs text-pink-500 font-bold hover:underline">
               ‹ Volver
             </button>
-            <span className="text-xs font-black uppercase tracking-wider text-pink-500">Cuidados & Lesiones</span>
+            <span className="text-xs font-black uppercase tracking-wider text-pink-500">¿Qué te pasa?</span>
             <span className="w-6"></span>
+          </div>
+
+          <div className={`p-3 rounded-2xl border text-xs flex items-center gap-2.5 ${
+            tema === 'light' ? 'bg-pink-50/60 border-pink-200 text-zinc-700' : 'bg-zinc-900 border-zinc-800 text-zinc-300'
+          }`}>
+            <span className="text-base">ℹ️</span>
+            <p className="text-[11px]">Cuéntanos qué te pasa para mostrarte rutinas adecuadas.</p>
           </div>
 
           <div className={`p-4 rounded-3xl border space-y-3 ${
             tema === 'light' ? 'bg-white border-pink-200 text-zinc-900' : 'bg-zinc-900 border-zinc-800 text-white'
           }`}>
-            <p className="text-xs text-zinc-500">Selecciona la zona donde tengas sensibilidad o molestia para ver alternativas seguras en tus entrenamientos:</p>
+            <h3 className="text-xs font-black uppercase tracking-wider text-pink-500">Selecciona la zona afectada</h3>
             
-            <div className="grid grid-cols-3 gap-2 text-xs">
+            <div className="grid grid-cols-3 gap-2.5 pt-1">
               {[
+                { key: 'pie', label: 'Pie / Tobillo' },
+                { key: 'rodilla', label: 'Rodilla' },
+                { key: 'cadera', label: 'Cadera' },
                 { key: 'espalda', label: 'Espalda baja' },
-                { key: 'rodillas', label: 'Rodillas' },
-                { key: 'hombros', label: 'Hombros' }
+                { key: 'hombro', label: 'Hombro' },
+                { key: 'ninguna', label: 'Ninguna' }
               ].map(item => (
                 <button
                   key={item.key}
                   onClick={() => { sound.playClick(); setLesionSeleccionada(item.key); }}
-                  className={`py-2.5 rounded-xl font-bold transition ${
-                    lesionSeleccionada === item.key ? 'bg-pink-500 text-white shadow' : tema === 'light' ? 'bg-zinc-100 text-zinc-600' : 'bg-zinc-800 text-zinc-300'
+                  className={`p-3 rounded-2xl border text-center transition flex flex-col items-center justify-center gap-1.5 ${
+                    lesionSeleccionada === item.key 
+                      ? 'border-pink-500 bg-pink-500/10 text-pink-500 shadow-sm' 
+                      : tema === 'light' ? 'bg-zinc-50 border-zinc-200 text-zinc-700 hover:border-pink-300' : 'bg-zinc-800/40 border-zinc-800 text-zinc-300'
                   }`}
                 >
-                  {item.label}
+                  <span className="text-xs font-black">{item.label}</span>
                 </button>
               ))}
             </div>
+          </div>
 
-            <div className={`p-4 rounded-2xl border space-y-2 mt-3 ${
-              tema === 'light' ? 'bg-pink-50/50 border-pink-100 text-zinc-800' : 'bg-zinc-800/50 border-zinc-800 text-zinc-200'
-            }`}>
-              <h4 className="text-xs font-black text-pink-500 uppercase">
-                {lesionSeleccionada === 'espalda' && 'Recomendaciones para Espalda Baja'}
-                {lesionSeleccionada === 'rodillas' && 'Recomendaciones para Rodillas'}
-                {lesionSeleccionada === 'hombros' && 'Recomendaciones para Hombros'}
-              </h4>
-              <p className="text-xs leading-relaxed text-zinc-500 dark:text-zinc-400">
-                {lesionSeleccionada === 'espalda' && 'Evita arquear excesivamente la zona lumbar en los puentes de glúteo y mantén el core firme en los pesos muertos. Sustituye ejercicios pesados por variantes con banda si sientes tensión.'}
-                {lesionSeleccionada === 'rodillas' && 'Evita bajadas muy profundas o con impacto. Puedes usar sentadillas a silla o zancadas estáticas más controladas para proteger la articulación.'}
-                {lesionSeleccionada === 'hombros' && 'Evita levantar los hombros hacia las orejas en los remos o ejercicios de brazo. Usa rangos de movimiento cómodos y sin peso excesivo.'}
+          <div className={`p-4 rounded-3xl border space-y-3 ${
+            tema === 'light' ? 'bg-white border-pink-200 text-zinc-900' : 'bg-zinc-900 border-zinc-800 text-white'
+          }`}>
+            <div>
+              <h3 className="text-xs font-black uppercase tracking-wider text-pink-500">Rutinas recomendadas para ti</h3>
+              <p className="text-[11px] text-zinc-400 mt-0.5">Evitan la zona afectada y cuidan tu progreso.</p>
+            </div>
+
+            <div className="space-y-2.5 pt-1">
+              {[
+                { key: 'martes', nombre: 'Core + Postura', duracion: '25–35 min', icon: '🧘', recomendado: ['pie', 'rodilla', 'cadera', 'espalda'].includes(lesionSeleccionada) },
+                { key: 'jueves', nombre: 'Espalda + Brazos + Postura', duracion: '30–40 min', icon: '💪', recomendado: ['pie', 'rodilla', 'cadera'].includes(lesionSeleccionada) },
+                { key: 'viernes', nombre: 'Glúteos + Core', duracion: '30–40 min', icon: '🍑', recomendado: lesionSeleccionada === 'hombro' || lesionSeleccionada === 'ninguna' },
+                { key: 'lunes', nombre: 'Glúteos + Pierna', duracion: '30–40 min', icon: '🍑', recomendado: lesionSeleccionada === 'ninguna' || lesionSeleccionada === 'hombro' }
+              ].map((rut, i) => (
+                <div 
+                  key={i}
+                  onClick={() => {
+                    sound.playClick();
+                    setDiaSeleccionadoKey(rut.key);
+                    setVistaActual('detalle');
+                  }}
+                  className={`p-3.5 rounded-2xl border cursor-pointer transition flex items-center justify-between ${
+                    tema === 'light' ? 'bg-pink-50/30 border-pink-100 hover:border-pink-400' : 'bg-zinc-800/30 border-zinc-800 hover:border-pink-500'
+                  }`}
+                >
+                  <div className="flex items-center gap-3">
+                    <span className="text-xl">{rut.icon}</span>
+                    <div>
+                      <h4 className="text-xs font-black">{rut.nombre}</h4>
+                      <span className="text-[10px] text-zinc-400">{rut.duracion}</span>
+                    </div>
+                  </div>
+                  {rut.recomendado && (
+                    <span className="bg-rose-100 dark:bg-rose-950/50 text-rose-500 text-[10px] font-black px-2.5 py-1 rounded-full border border-rose-200 dark:border-rose-900">
+                      Recomendada
+                    </span>
+                  )}
+                </div>
+              ))}
+            </div>
+
+            <div className="pt-3 border-t border-zinc-100 dark:border-zinc-800 text-center space-y-1">
+              <p className="text-[10px] text-zinc-400">Esto no reemplaza la opinión de un profesional.</p>
+              <p className="text-[10px] text-zinc-400 flex items-center justify-center gap-1">
+                <span>Si el dolor persiste, consulta a tu médico.</span> <span>❤️</span>
               </p>
             </div>
           </div>
@@ -457,8 +504,8 @@ export const CuerpoSaludView: React.FC<CuerpoSaludViewProps> = ({ onVolver }) =>
           <div className={`p-4 rounded-3xl border shadow-sm flex items-center justify-between ${
             tema === 'light' ? 'bg-white border-pink-200 text-zinc-800' : 'bg-zinc-900 border-zinc-800 text-white'
           }`}>
-            <button onClick={() => { sound.playClick(); setVistaActual('biblioteca'); }} className="text-xs text-pink-500 font-bold hover:underline">
-              ‹ Volver a Biblioteca
+            <button onClick={() => { sound.playClick(); setVistaActual('selectorLesiones'); }} className="text-xs text-pink-500 font-bold hover:underline">
+              ‹ Volver
             </button>
             <span className="text-xs font-black uppercase tracking-wider text-pink-500">Ficha técnica</span>
             <span className="w-6"></span>
@@ -763,8 +810,8 @@ export const CuerpoSaludView: React.FC<CuerpoSaludViewProps> = ({ onVolver }) =>
             }`}
           >
             <div>
-              <h3 className="text-xs font-black uppercase text-pink-500 tracking-wider">🩺 Cuidados & Lesiones</h3>
-              <p className={`text-xs mt-0.5 ${tema === 'light' ? 'text-zinc-500' : 'text-zinc-400'}`}>Sustituciones y adaptaciones seguras.</p>
+              <h3 className="text-xs font-black uppercase text-pink-500 tracking-wider">🩺 ¿Qué te pasa? (Lesiones)</h3>
+              <p className={`text-xs mt-0.5 ${tema === 'light' ? 'text-zinc-500' : 'text-zinc-400'}`}>Adaptaciones y rutinas recomendadas.</p>
             </div>
             <span className="text-pink-500 text-xs font-bold">Ver más ›</span>
           </div>
