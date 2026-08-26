@@ -30,32 +30,74 @@ export const EntrenamientoPlayerModal: React.FC<Props> = ({
     return null;
   })();
 
-  const indiceValido = (sesionPrevia?.indice != null && sesionPrevia.indice < ejerciciosLista.length) 
+  // Lista activa de ejercicios (incluye calentamiento si ya se eligió o se recupera sesión)
+  const [listaActiva, setListaActiva] = useState<{ id: string; series: number; reps: string | number }[]>(() => {
+    if (sesionPrevia?.ejerciciosLista) return sesionPrevia.ejerciciosLista;
+    return ejerciciosLista;
+  });
+
+  const indiceValido = (sesionPrevia?.indice != null && sesionPrevia.indice < listaActiva.length) 
     ? sesionPrevia.indice 
     : 0;
 
   const [indice, setIndice] = useState<number>(indiceValido);
   const [serie, setSerie] = useState<number>(sesionPrevia?.serie ?? 1);
-  const [fase, setFase] = useState<'demostracion' | 'ejecutando' | 'descanso' | 'celebracion'>(sesionPrevia?.fase ?? 'demostracion');
+  
+  // Fases ampliadas para incluir el flujo de calentamiento
+  const [fase, setFase] = useState<'calentamiento_opcion' | 'caminadora_timer' | 'transicion_movilidad' | 'demostracion' | 'ejecutando' | 'descanso' | 'celebracion'>(
+    sesionPrevia?.fase ?? 'calentamiento_opcion'
+  );
+
   const [tiempo, setTiempo] = useState<number>(sesionPrevia?.tiempo ?? 0);
   const [tiempoTotalFase, setTiempoTotalFase] = useState<number>(sesionPrevia?.tiempoTotalFase ?? 30);
   const [pausado, setPausado] = useState<boolean>(false);
   
+  // Temporizador específico para la caminadora (5 minutos = 300 segundos)
+  const [tiempoCaminadora, setTiempoCaminadora] = useState<number>(300);
+  const [caminadoraPausada, setCaminadoraPausada] = useState<boolean>(false);
+
   const [musicaActiva, setMusicaActiva] = useState<boolean>(false);
   const [trackIndex, setTrackIndex] = useState<number>(0);
-  const [volumen, setVolumen] = useState<number>(0.25); // 🔊 Deslizador de volumen funcional
+  const [volumen, setVolumen] = useState<number>(0.25);
   const [mostrarMenuMusica, setMostrarMenuMusica] = useState<boolean>(false);
   const [cambioSonado, setCambioSonado] = useState<boolean>(false);
   
   const audioRef = useRef<HTMLAudioElement | null>(null);
-  const itemActual = ejerciciosLista[indice] || ejerciciosLista[0];
+  const itemActual = listaActiva[indice] || listaActiva[0];
   const ejercicio = BIBLIOTECA_EJERCICIOS[itemActual?.id] || Object.values(BIBLIOTECA_EJERCICIOS)[0];
 
-  const siguienteItem = ejerciciosLista[indice + 1];
+  const siguienteItem = listaActiva[indice + 1];
   const siguienteEjercicioNombre = siguienteItem ? BIBLIOTECA_EJERCICIOS[siguienteItem.id]?.nombre : '¡Último ejercicio!';
 
   const esUnilateral = typeof itemActual?.reps === 'string' && 
     (itemActual.reps.includes('c/lado') || itemActual.reps.includes('c/pierna'));
+
+  // Generador de movilidad de calentamiento según la rutina
+  const obtenerMovilidadCalentamiento = () => {
+    const base = [
+      { id: 'circulos_hombros', series: 1, reps: '10 adelante + 10 atrás' },
+      { id: 'gato_vaca', series: 1, reps: '8 reps' },
+      { id: 'circulos_cadera_pie', series: 1, reps: '10 c/dirección' },
+      { id: 'balanceo_pierna', series: 1, reps: '10 por pierna' },
+      { id: 'sentadilla', series: 1, reps: '10 reps' }
+    ];
+    if (rutinaNombre.toLowerCase().includes('glúteo') || rutinaNombre.toLowerCase().includes('piernas')) {
+      base.push({ id: 'movilidad_tobillo', series: 1, reps: '10 por lado' });
+    } else if (rutinaNombre.toLowerCase().includes('espalda') || rutinaNombre.toLowerCase().includes('brazos')) {
+      base.push({ id: 'wall_slides', series: 1, reps: '10 reps' });
+    }
+    return base;
+  };
+
+  const iniciarMovilidadYRutina = () => {
+    sound.playArpegioMagico();
+    const movilidad = obtenerMovilidadCalentamiento();
+    const listaCompleta = [...movilidad, ...ejerciciosLista];
+    setListaActiva(listaCompleta);
+    setIndice(0);
+    setSerie(1);
+    setFase('demostracion');
+  };
 
   useEffect(() => {
     if (audioRef.current) audioRef.current.volume = volumen;
@@ -72,12 +114,26 @@ export const EntrenamientoPlayerModal: React.FC<Props> = ({
     return () => { if (wakeLock) wakeLock.release(); };
   }, []);
 
+  // Efecto para la cuenta regresiva de la Caminadora (5 min)
   useEffect(() => {
-    if (fase !== 'celebracion') {
-      const sesionActiva = { rutinaNombre, ejerciciosLista, modo, indice, serie, fase, tiempo, tiempoTotalFase };
+    let timer: any;
+    if (fase === 'caminadora_timer' && !caminadoraPausada && tiempoCaminadora > 0) {
+      timer = setInterval(() => {
+        setTiempoCaminadora(prev => prev - 1);
+      }, 1000);
+    } else if (tiempoCaminadora === 0 && fase === 'caminadora_timer') {
+      sound.playArpegioMagico();
+      setFase('transicion_movilidad');
+    }
+    return () => clearInterval(timer);
+  }, [fase, caminadoraPausada, tiempoCaminadora]);
+
+  useEffect(() => {
+    if (fase !== 'celebracion' && fase !== 'calentamiento_opcion' && fase !== 'caminadora_timer' && fase !== 'transicion_movilidad') {
+      const sesionActiva = { rutinaNombre, ejerciciosLista: listaActiva, modo, indice, serie, fase, tiempo, tiempoTotalFase };
       localStorage.setItem(sesionGuardadaKey, JSON.stringify(sesionActiva));
     }
-  }, [indice, serie, fase, tiempo, tiempoTotalFase, rutinaNombre, modo, ejerciciosLista]);
+  }, [indice, serie, fase, tiempo, tiempoTotalFase, rutinaNombre, modo, listaActiva]);
 
   const limpiarSesionGuardada = () => {
     localStorage.removeItem(sesionGuardadaKey);
@@ -104,7 +160,7 @@ export const EntrenamientoPlayerModal: React.FC<Props> = ({
   
   const irAlSiguiente = async () => {
     sound.playClick();
-    if (indice < ejerciciosLista.length - 1) { 
+    if (indice < listaActiva.length - 1) { 
       setIndice((prev: number) => prev + 1); 
       setSerie(1); 
       setFase('demostracion'); 
@@ -139,7 +195,8 @@ export const EntrenamientoPlayerModal: React.FC<Props> = ({
 
   useEffect(() => {
     let timer: any;
-    if (fase !== 'demostracion' && fase !== 'celebracion' && !pausado && tiempo > 0) {
+    const fasesActivas = ['demostracion', 'celebracion', 'calentamiento_opcion', 'caminadora_timer', 'transicion_movilidad'];
+    if (!fasesActivas.includes(fase) && !pausado && tiempo > 0) {
       timer = setInterval(() => {
         setTiempo((t: number) => {
           const nuevoTiempo = t - 1;
@@ -150,7 +207,7 @@ export const EntrenamientoPlayerModal: React.FC<Props> = ({
           return nuevoTiempo;
         });
       }, 1000);
-    } else if (tiempo === 0 && fase !== 'demostracion' && fase !== 'celebracion') {
+    } else if (tiempo === 0 && !fasesActivas.includes(fase)) {
       if (fase === 'ejecutando') finalizarSerie();
       else if (fase === 'descanso') {
         if (serie < (itemActual?.series || 3)) empezarSerie();
@@ -158,7 +215,13 @@ export const EntrenamientoPlayerModal: React.FC<Props> = ({
       }
     }
     return () => clearInterval(timer);
-  }, [fase, tiempo, pausado, serie, ejerciciosLista, indice, mitadTiempo, cambioSonado, esUnilateral, itemActual]);
+  }, [fase, tiempo, pausado, serie, listaActiva, indice, mitadTiempo, cambioSonado, esUnilateral, itemActual]);
+
+  const formatTiempoCaminadora = (segundos: number) => {
+    const m = Math.floor(segundos / 60);
+    const s = segundos % 60;
+    return `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+  };
 
   const bgColor = 'bg-[#121620]';
   const textColor = 'text-white';
@@ -167,7 +230,7 @@ export const EntrenamientoPlayerModal: React.FC<Props> = ({
   const progreso = tiempoTotalFase > 0 ? tiempo / tiempoTotalFase : 0;
   const trazoOffset = circunferencia - progreso * circunferencia;
   const esSegundoLado = esUnilateral && fase === 'ejecutando' && tiempo <= mitadTiempo;
-  const progresoGlobal = ((indice + 1) / ejerciciosLista.length) * 100;
+  const progresoGlobal = ((indice + 1) / listaActiva.length) * 100;
 
   if (!itemActual || !ejercicio) return null;
 
@@ -176,7 +239,102 @@ export const EntrenamientoPlayerModal: React.FC<Props> = ({
        
        {musicaActiva && <audio ref={audioRef} autoPlay loop src={PLAYLIST_MUSICA[trackIndex].url} />}
 
-       {fase === 'celebracion' ? (
+       {/* ========================================================= */}
+       {/* FASE 1: PREGUNTA DE CALENTAMIENTO                         */}
+       {/* ========================================================= */}
+       {fase === 'calentamiento_opcion' ? (
+         <div className="flex-1 flex flex-col items-center justify-center p-6 text-center space-y-6 my-auto animate-fadeIn">
+           <span className="text-4xl">🌸</span>
+           <div className="space-y-2">
+             <h2 className="text-xl font-black">¿Cómo quieres calentar hoy?</h2>
+             <p className="text-xs text-zinc-400 max-w-xs mx-auto">
+               Prepara tu cuerpo antes de iniciar <b>{rutinaNombre}</b> para evitar lesiones.
+             </p>
+           </div>
+
+           <div className="w-full max-w-sm space-y-3">
+             <button
+               onClick={() => { sound.playClick(); setFase('caminadora_timer'); }}
+               className="w-full p-4 rounded-2xl bg-zinc-900 border border-zinc-800 hover:border-pink-500 text-left transition flex justify-between items-center group"
+             >
+               <div>
+                 <span className="text-xs font-black block text-pink-500">🚶 Con caminadora</span>
+                 <span className="text-[11px] text-zinc-400">5–8 min de caminata suave</span>
+               </div>
+               <span className="text-pink-500 font-bold text-xs group-hover:translate-x-1 transition">Elegir ›</span>
+             </button>
+
+             <button
+               onClick={iniciarMovilidadYRutina}
+               className="w-full p-4 rounded-2xl bg-zinc-900 border border-zinc-800 hover:border-pink-500 text-left transition flex justify-between items-center group"
+             >
+               <div>
+                 <span className="text-xs font-black block text-pink-500">🏠 Sin caminadora</span>
+                 <span className="text-[11px] text-zinc-400">5 min de movilidad articular guiada</span>
+               </div>
+               <span className="text-pink-500 font-bold text-xs group-hover:translate-x-1 transition">Elegir ›</span>
+             </button>
+           </div>
+         </div>
+       ) : fase === 'caminadora_timer' ? (
+         /* ========================================================= */
+         /* FASE 2: TEMPORIZADOR DE CAMINADORA (05:00)               */
+         /* ========================================================= */
+         <div className="flex-1 flex flex-col items-center justify-center p-6 text-center space-y-6 my-auto animate-fadeIn">
+           <div>
+             <span className="text-[10px] font-black uppercase text-pink-500 tracking-widest">Fase de Calentamiento</span>
+             <h2 className="text-2xl font-black mt-1">🚶 Caminadora</h2>
+             <p className="text-xs text-zinc-400 mt-1">Mantén un ritmo constante y suave.</p>
+           </div>
+
+           <div className="py-10 px-12 bg-zinc-900 border border-zinc-800 rounded-3xl shadow-xl">
+             <span className="text-5xl font-black text-pink-500 tracking-widest">{formatTiempoCaminadora(tiempoCaminadora)}</span>
+           </div>
+
+           <div className="w-full max-w-sm grid grid-cols-2 gap-3">
+             <button
+               onClick={() => setCaminadoraPausada(!caminadoraPausada)}
+               className="py-3.5 bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-200 font-black rounded-2xl text-xs transition"
+             >
+               {caminadoraPausada ? '▶ Reanudar' : '⏸ Pausar'}
+             </button>
+             <button
+               onClick={() => {
+                 sound.playArpegioMagico();
+                 setFase('transicion_movilidad');
+               }}
+               className="py-3.5 bg-pink-500 hover:bg-pink-600 text-white font-black rounded-2xl text-xs shadow-lg shadow-pink-500/20 transition"
+             >
+               Saltar / Terminar ›
+             </button>
+           </div>
+         </div>
+       ) : fase === 'transicion_movilidad' ? (
+         /* ========================================================= */
+         /* FASE 3: MENSAJE ANTES DE MOSTRAR MOVILIDAD ESPECÍFICA     */
+         /* ========================================================= */
+         <div className="flex-1 flex flex-col items-center justify-center p-6 text-center space-y-6 my-auto animate-fadeIn">
+           <div className="w-20 h-20 rounded-full bg-pink-500/10 border-2 border-pink-500 flex items-center justify-center text-4xl animate-bounce shadow-xl">
+             ✨
+           </div>
+           <div className="space-y-2">
+             <span className="text-xs font-black uppercase text-pink-500 tracking-widest">Caminadora Finalizada</span>
+             <h2 className="text-xl font-black">Ahora prepara tu cuerpo para la rutina</h2>
+             <p className="text-xs text-zinc-400 max-w-xs mx-auto">
+               A continuación realizaremos los movimientos específicos de movilidad antes de empezar con los ejercicios principales.
+             </p>
+           </div>
+           <button
+             onClick={iniciarMovilidadYRutina}
+             className="w-full max-w-sm py-4 bg-pink-500 hover:bg-pink-600 text-white font-black rounded-2xl text-xs shadow-xl shadow-pink-500/30 transition"
+           >
+             COMENZAR MOVILIDAD ›
+           </button>
+         </div>
+       ) : fase === 'celebracion' ? (
+         /* ========================================================= */
+         /* FASE 4: CELEBRACIÓN Y FIN                                 */
+         /* ========================================================= */
          <div className="flex-1 flex flex-col items-center justify-center p-6 text-center space-y-6 my-auto animate-fadeIn">
            <div className="w-24 h-24 rounded-full bg-pink-500/10 border-2 border-pink-500 flex items-center justify-center text-5xl animate-bounce shadow-xl shadow-pink-500/20">
              🏆
@@ -196,6 +354,9 @@ export const EntrenamientoPlayerModal: React.FC<Props> = ({
            </button>
          </div>
        ) : (
+         /* ========================================================= */
+         /* FASE 5: REPRODUCTOR DE EJERCICIOS Y MOVILIDAD             */
+         /* ========================================================= */
          <>
            <div className="w-full bg-zinc-800 h-1 shrink-0 overflow-hidden">
              <div className="bg-pink-500 h-full transition-all duration-500 ease-out" style={{ width: `${progresoGlobal}%` }} />
@@ -218,7 +379,7 @@ export const EntrenamientoPlayerModal: React.FC<Props> = ({
                🎵
              </button>
 
-             {/* Menú Flotante de Música Completo (Sonidos ambientales + Volumen + Enlace YouTube Music) */}
+             {/* Menú Flotante de Música Completo */}
              {mostrarMenuMusica && (
                <div className="absolute right-5 top-12 w-56 p-3 bg-zinc-900 border border-zinc-800 rounded-2xl shadow-2xl z-50 text-xs space-y-3 text-white">
                  <div className="flex justify-between items-center font-bold border-b border-zinc-800 pb-1.5">
@@ -258,7 +419,6 @@ export const EntrenamientoPlayerModal: React.FC<Props> = ({
                    />
                  </div>
 
-                 {/* 🎵 Enlace Directo a YouTube Music */}
                  <div className="pt-1 border-t border-zinc-800">
                    <a
                      href="https://music.youtube.com"
