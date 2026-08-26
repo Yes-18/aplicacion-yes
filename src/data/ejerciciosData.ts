@@ -559,7 +559,8 @@ export const BIBLIOTECA_EJERCICIOS: Record<string, EjercicioBase> = {
     erroresComunes: ['Flexionar los codos'], respiracion: 'Constante', youtubeVideoId: '_zNxZGOjNXk', startTime: 0, endTime: 19
   },
   'gato_vaca': {
-    id: 'gato_vaca', nombre: 'Gato-Vaca', categoria: 'postura', objetivo: 'Movilidad de columna vertebral',  
+    id: 'gato_vaca', nombre: 'Gato-Vaca', categoria: 'postura', objetivo: 'Movilidad de columna vertebral',
+    tipo: 'reps', seriesPorDefecto: 1, repeticionesPorDefecto: '10 reps', duracionEstimadaSegundos: 40,
     descansoSegundos: 20, instrucciones: ['En cuatro apoyos: arqueas suavemente la espalda mientras abres el pecho (Vaca); después redondeas la espalda hacia el techo metiendo la barbilla (Gato).'],
     erroresComunes: ['Forzar el cuello'], respiracion: 'Inhala en vaca, exhala en gato', youtubeVideoId: '-zfItYp9Mic', startTime: 0, endTime: 18
   },
@@ -663,7 +664,7 @@ export const BIBLIOTECA_EJERCICIOS: Record<string, EjercicioBase> = {
     id: 'estiramiento_flexor_cadera_zancada', nombre: 'Estiramiento del flexor de cadera en zancada', categoria: 'piernas', objetivo: 'Estiramiento de psoas y cadera',
     tipo: 'tiempo', seriesPorDefecto: 1, repeticionesPorDefecto: '45 s por lado', duracionEstimadaSegundos: 45,
     descansoSegundos: 15, instrucciones: ['Una rodilla apoyada en el suelo y la otra pierna adelantada en zancada; llevas suavemente la cadera hacia delante sintiendo el estiramiento adelante.'],
-    erroresComunes: ['Arquear la zona lumbar'], respiracion: 'Profunda', youtubeVideoId: '8xZlzcMAtVQ', startTime: 0, endTime: 17,
+    erroresComunes: ['Arquear la zona lumbar'], respiracion: 'Profunda', youtubeVideoId: '8xZlzcMAtVQ', startTime: 0, endTime: 17
   },
   'estiramiento_mariposa': {
     id: 'estiramiento_mariposa', nombre: 'Estiramiento de mariposa', categoria: 'piernas', objetivo: 'Estiramiento de aductores y entrepierna',
