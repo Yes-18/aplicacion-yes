@@ -3,6 +3,7 @@ import ReactDOM from 'react-dom';
 import { BIBLIOTECA_EJERCICIOS } from '../data/ejerciciosData';
 import { sound } from '../utils/audioAndNotifications';
 import { db } from '../db/database';
+import { useTheme } from '../context/ThemeContext';
 
 interface Props {
   rutinaNombre: string;
@@ -21,6 +22,8 @@ const PLAYLIST_MUSICA = [
 export const EntrenamientoPlayerModal: React.FC<Props> = ({
   rutinaNombre, ejerciciosLista, modo, onClose, onCompletado
 }) => {
+  const { tema } = useTheme();
+
   const sesionGuardadaKey = 'yes_sesion_entrenamiento';
   const sesionPrevia = (() => {
     try {
@@ -72,7 +75,6 @@ export const EntrenamientoPlayerModal: React.FC<Props> = ({
   const siguienteItem = listaActiva[indice + 1];
   const siguienteEjercicioNombre = siguienteItem ? BIBLIOTECA_EJERCICIOS[siguienteItem.id]?.nombre : '¡Último ejercicio!';
 
-  // 🔄 Detección ampliada para ejercicios unilaterales (c/lado, c/pierna, por lado, por pierna)
   const repsStr = String(itemActual?.reps || '').toLowerCase();
   const esUnilateral = 
     repsStr.includes('c/lado') || 
@@ -243,7 +245,7 @@ export const EntrenamientoPlayerModal: React.FC<Props> = ({
 
   const mitadTiempo = Math.floor(tiempoTotalFase / 2);
 
-  // Reloj principal automático (Manos libres con detección de mitad de tiempo para unilaterales)
+  // Reloj principal automático
   useEffect(() => {
     let timer: any;
     const fasesInactivas = ['celebracion', 'calentamiento_opcion', 'caminadora_timer', 'transicion_movilidad'];
@@ -278,8 +280,12 @@ export const EntrenamientoPlayerModal: React.FC<Props> = ({
     return `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
   };
 
-  const bgColor = 'bg-[#121620]';
-  const textColor = 'text-white';
+  // Dinámicas de tema claro y oscuro
+  const bgColor = tema === 'light' ? 'bg-zinc-50 text-zinc-900' : 'bg-[#121620] text-white';
+  const cardBg = tema === 'light' ? 'bg-white border-pink-200 text-zinc-900 shadow-sm' : 'bg-zinc-900 border-zinc-800 text-white';
+  const badgeBg = tema === 'light' ? 'bg-pink-100 text-pink-700' : 'bg-zinc-800 text-zinc-300';
+  const controlBtnBg = tema === 'light' ? 'bg-white border-pink-200 text-zinc-700 hover:bg-pink-50 shadow' : 'bg-zinc-900 border-zinc-800 text-zinc-300 hover:bg-zinc-800';
+
   const radio = 42;
   const circunferencia = 2 * Math.PI * radio;
   const progreso = tiempoTotalFase > 0 ? tiempo / tiempoTotalFase : 0;
@@ -290,7 +296,7 @@ export const EntrenamientoPlayerModal: React.FC<Props> = ({
   if (!itemActual || !ejercicio) return null;
 
   return ReactDOM.createPortal(
-    <div className={`fixed inset-0 w-screen h-screen z-[9999999] ${bgColor} ${textColor} flex flex-col overflow-hidden animate-fadeIn font-sans select-none`}>
+    <div className={`fixed inset-0 w-screen h-screen z-[9999999] ${bgColor} flex flex-col overflow-hidden animate-fadeIn font-sans select-none`}>
        
        {musicaActiva && <audio ref={audioRef} autoPlay loop src={PLAYLIST_MUSICA[trackIndex].url} />}
 
@@ -300,7 +306,7 @@ export const EntrenamientoPlayerModal: React.FC<Props> = ({
            <span className="text-4xl">🌸</span>
            <div className="space-y-2">
              <h2 className="text-xl font-black">¿Cómo quieres calentar hoy?</h2>
-             <p className="text-xs text-zinc-400 max-w-xs mx-auto">
+             <p className={`text-xs max-w-xs mx-auto ${tema === 'light' ? 'text-zinc-600' : 'text-zinc-400'}`}>
                Prepara tu cuerpo antes de iniciar <b>{rutinaNombre}</b> para evitar lesiones.
              </p>
            </div>
@@ -308,22 +314,26 @@ export const EntrenamientoPlayerModal: React.FC<Props> = ({
            <div className="w-full max-w-sm space-y-3">
              <button
                onClick={() => { sound.playClick(); setFase('caminadora_timer'); }}
-               className="w-full p-4 rounded-2xl bg-zinc-900 border border-zinc-800 hover:border-pink-500 text-left transition flex justify-between items-center group"
+               className={`w-full p-4 rounded-2xl border text-left transition flex justify-between items-center group ${
+                 tema === 'light' ? 'bg-white border-pink-200 hover:border-pink-400' : 'bg-zinc-900 border-zinc-800 hover:border-pink-500'
+               }`}
              >
                <div>
                  <span className="text-xs font-black block text-pink-500">🚶 Con caminadora</span>
-                 <span className="text-[11px] text-zinc-400">5 min de caminata suave + movilidad específica</span>
+                 <span className={`text-[11px] ${tema === 'light' ? 'text-zinc-500' : 'text-zinc-400'}`}>5 min de caminata suave + movilidad específica</span>
                </div>
                <span className="text-pink-500 font-bold text-xs group-hover:translate-x-1 transition">Elegir ›</span>
              </button>
 
              <button
                onClick={iniciarMovilidadYRutina}
-               className="w-full p-4 rounded-2xl bg-zinc-900 border border-zinc-800 hover:border-pink-500 text-left transition flex justify-between items-center group"
+               className={`w-full p-4 rounded-2xl border text-left transition flex justify-between items-center group ${
+                 tema === 'light' ? 'bg-white border-pink-200 hover:border-pink-400' : 'bg-zinc-900 border-zinc-800 hover:border-pink-500'
+               }`}
              >
                <div>
                  <span className="text-xs font-black block text-pink-500">🏠 Sin caminadora</span>
-                 <span className="text-[11px] text-zinc-400">Movilidad articular específica del día</span>
+                 <span className={`text-[11px] ${tema === 'light' ? 'text-zinc-500' : 'text-zinc-400'}`}>Movilidad articular específica del día</span>
                </div>
                <span className="text-pink-500 font-bold text-xs group-hover:translate-x-1 transition">Elegir ›</span>
              </button>
@@ -335,17 +345,17 @@ export const EntrenamientoPlayerModal: React.FC<Props> = ({
            <div>
              <span className="text-[10px] font-black uppercase text-pink-500 tracking-widest">Fase de Calentamiento</span>
              <h2 className="text-2xl font-black mt-1">🚶 Caminadora</h2>
-             <p className="text-xs text-zinc-400 mt-1">Mantén un ritmo constante y suave.</p>
+             <p className={`text-xs mt-1 ${tema === 'light' ? 'text-zinc-600' : 'text-zinc-400'}`}>Mantén un ritmo constante y suave.</p>
            </div>
 
-           <div className="py-10 px-12 bg-zinc-900 border border-zinc-800 rounded-3xl shadow-xl">
+           <div className={`py-10 px-12 rounded-3xl border shadow-xl ${cardBg}`}>
              <span className="text-5xl font-black text-pink-500 tracking-widest">{formatTiempoCaminadora(tiempoCaminadora)}</span>
            </div>
 
            <div className="w-full max-w-sm grid grid-cols-2 gap-3">
              <button
                onClick={() => setCaminadoraPausada(!caminadoraPausada)}
-               className="py-3.5 bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-200 font-black rounded-2xl text-xs transition"
+               className={`py-3.5 rounded-2xl font-black text-xs transition border ${controlBtnBg}`}
              >
                {caminadoraPausada ? '▶ Reanudar' : '⏸ Pausar'}
              </button>
@@ -369,7 +379,7 @@ export const EntrenamientoPlayerModal: React.FC<Props> = ({
            <div className="space-y-2">
              <span className="text-xs font-black uppercase text-pink-500 tracking-widest">Caminadora Finalizada</span>
              <h2 className="text-xl font-black">Ahora prepara tu cuerpo para la rutina</h2>
-             <p className="text-xs text-zinc-400 max-w-xs mx-auto">
+             <p className={`text-xs max-w-xs mx-auto ${tema === 'light' ? 'text-zinc-600' : 'text-zinc-400'}`}>
                A continuación realizaremos los movimientos específicos para {rutinaNombre}.
              </p>
            </div>
@@ -389,7 +399,7 @@ export const EntrenamientoPlayerModal: React.FC<Props> = ({
            <div className="space-y-2">
              <span className="text-xs font-black uppercase text-pink-500 tracking-widest">¡Misión Cumplida!</span>
              <h1 className="text-2xl font-black">¡Entrenamiento Completado!</h1>
-             <p className="text-xs text-zinc-400 max-w-xs mx-auto">
+             <p className={`text-xs max-w-xs mx-auto ${tema === 'light' ? 'text-zinc-600' : 'text-zinc-400'}`}>
                Completaste con éxito tu sesión de <b>{rutinaNombre}</b>. ¡Excelente trabajo hoy!
              </p>
            </div>
@@ -401,32 +411,34 @@ export const EntrenamientoPlayerModal: React.FC<Props> = ({
            </button>
          </div>
        ) : (
-         /* FASE 5: REPRODUCTOR MANOS LIBRES CON INSTRUCCIONES VISIBLES */
+         /* FASE 5: REPRODUCTOR MANOS LIBRES CON TEMA ADAPTABLE */
          <>
            <div className="w-full bg-zinc-800 h-1 shrink-0 overflow-hidden">
              <div className="bg-pink-500 h-full transition-all duration-500 ease-out" style={{ width: `${progresoGlobal}%` }} />
            </div>
 
            <div className="px-5 py-3 flex justify-between items-center shrink-0">
-             <button onClick={() => { sound.playClick(); onClose(); }} className="text-zinc-400 hover:text-white text-base">
+             <button onClick={() => { sound.playClick(); onClose(); }} className={`text-base font-bold ${tema === 'light' ? 'text-zinc-600 hover:text-zinc-900' : 'text-zinc-400 hover:text-white'}`}>
                ✕
              </button>
              <div className="text-center">
                <h2 className="text-xs font-bold tracking-wide">{ejercicio.nombre}</h2>
-               <div className="inline-block mt-1 px-3 py-0.5 rounded-full bg-zinc-800 text-[10px] font-semibold text-zinc-300">
+               <div className={`inline-block mt-1 px-3 py-0.5 rounded-full text-[10px] font-semibold ${badgeBg}`}>
                  Serie {serie} / {itemActual.series}
                </div>
              </div>
              <button 
                onClick={() => { sound.playClick(); setMostrarMenuMusica(!mostrarMenuMusica); }} 
-               className={`text-sm p-1.5 rounded-full ${musicaActiva ? 'text-pink-500 bg-pink-500/10' : 'text-zinc-400 bg-zinc-800/60'}`}
+               className={`text-sm p-1.5 rounded-full ${musicaActiva ? 'text-pink-500 bg-pink-500/10' : tema === 'light' ? 'text-zinc-600 bg-zinc-200' : 'text-zinc-400 bg-zinc-800/60'}`}
              >
                🎵
              </button>
 
              {mostrarMenuMusica && (
-               <div className="absolute right-5 top-12 w-56 p-3 bg-zinc-900 border border-zinc-800 rounded-2xl shadow-2xl z-50 text-xs space-y-3 text-white">
-                 <div className="flex justify-between items-center font-bold border-b border-zinc-800 pb-1.5">
+               <div className={`absolute right-5 top-12 w-56 p-3 border rounded-2xl shadow-2xl z-50 text-xs space-y-3 ${
+                 tema === 'light' ? 'bg-white border-pink-200 text-zinc-900' : 'bg-zinc-900 border-zinc-800 text-white'
+               }`}>
+                 <div className="flex justify-between items-center font-bold border-b border-zinc-200 dark:border-zinc-800 pb-1.5">
                    <span>Música & Sonidos</span>
                    <button onClick={() => setMusicaActiva(!musicaActiva)} className="text-pink-500 underline text-[10px]">
                      {musicaActiva ? 'Apagar' : 'Prender'}
@@ -434,20 +446,20 @@ export const EntrenamientoPlayerModal: React.FC<Props> = ({
                  </div>
                  
                  <div className="space-y-1">
-                   <span className="text-[10px] text-zinc-400 font-semibold block">Ambientes integrados:</span>
+                   <span className="text-[10px] text-zinc-500 dark:text-zinc-400 font-semibold block">Ambientes integrados:</span>
                    {PLAYLIST_MUSICA.map((p, idx) => (
                      <button
                        key={idx}
                        onClick={() => { setTrackIndex(idx); setMusicaActiva(true); }}
-                       className={`w-full text-left px-2 py-1 rounded-lg text-[11px] truncate ${trackIndex === idx && musicaActiva ? 'bg-pink-500/20 text-pink-400 font-bold' : 'hover:bg-zinc-800 text-zinc-300'}`}
+                       className={`w-full text-left px-2 py-1 rounded-lg text-[11px] truncate ${trackIndex === idx && musicaActiva ? 'bg-pink-500/20 text-pink-500 font-bold' : tema === 'light' ? 'hover:bg-pink-50 text-zinc-700' : 'hover:bg-zinc-800 text-zinc-300'}`}
                      >
                        {p.nombre}
                      </button>
                    ))}
                  </div>
 
-                 <div className="space-y-1 pt-1 border-t border-zinc-800">
-                   <div className="flex justify-between text-[10px] text-zinc-400">
+                 <div className="space-y-1 pt-1 border-t border-zinc-200 dark:border-zinc-800">
+                   <div className="flex justify-between text-[10px] text-zinc-500 dark:text-zinc-400">
                      <span>Volumen</span>
                      <span>{Math.round(volumen * 100)}%</span>
                    </div>
@@ -462,12 +474,12 @@ export const EntrenamientoPlayerModal: React.FC<Props> = ({
                    />
                  </div>
 
-                 <div className="pt-1 border-t border-zinc-800">
+                 <div className="pt-1 border-t border-zinc-200 dark:border-zinc-800">
                    <a
                      href="https://music.youtube.com"
                      target="_blank"
                      rel="noopener noreferrer"
-                     className="w-full py-2 bg-red-600/20 hover:bg-red-600/30 text-red-400 rounded-xl font-bold flex items-center justify-center gap-1.5 text-[10px] transition border border-red-500/30"
+                     className="w-full py-2 bg-red-600/20 hover:bg-red-600/30 text-red-500 rounded-xl font-bold flex items-center justify-center gap-1.5 text-[10px] transition border border-red-500/30"
                    >
                      <span>🎵 Abrir YouTube Music ↗</span>
                    </a>
@@ -476,7 +488,7 @@ export const EntrenamientoPlayerModal: React.FC<Props> = ({
              )}
            </div>
 
-           {/* Video con key única para respetar startTime y botón para silenciar */}
+           {/* Video de YouTube */}
            <div className="px-4 shrink-0">
              <div className="relative w-full h-36 sm:h-44 rounded-2xl overflow-hidden bg-zinc-900 shadow-md">
                <iframe 
@@ -494,27 +506,26 @@ export const EntrenamientoPlayerModal: React.FC<Props> = ({
              </div>
            </div>
 
-           {/* CONTENEDOR CENTRAL: TEMPORIZADOR Y TARJETA DE INSTRUCCIONES VISIBLES */}
+           {/* CONTENEDOR CENTRAL: TEMPORIZADOR Y TARJETA ADAPTABLE */}
            <div className="flex-1 flex flex-col items-center justify-around px-4 py-2 text-center overflow-y-auto space-y-2">
              
-             {/* Tarjeta compacta con las instrucciones siempre visibles */}
-             <div className="w-full max-w-sm bg-zinc-900/90 border border-zinc-800 rounded-2xl p-2.5 text-left text-xs space-y-1 shadow-inner">
-               <div className="flex justify-between items-center text-[10px] font-black uppercase text-pink-500 border-b border-zinc-800 pb-1">
+             {/* Tarjeta de instrucciones adaptativa */}
+             <div className={`w-full max-w-sm rounded-2xl p-2.5 text-left text-xs space-y-1 border shadow-sm ${cardBg}`}>
+               <div className="flex justify-between items-center text-[10px] font-black uppercase text-pink-500 border-b border-zinc-200 dark:border-zinc-800 pb-1">
                  <span>Meta: {itemActual.reps}</span>
-                 {ejercicio.respiracion && <span className="text-zinc-400">🌬️ {ejercicio.respiracion}</span>}
+                 {ejercicio.respiracion && <span className="text-zinc-500 dark:text-zinc-400">🌬️ {ejercicio.respiracion}</span>}
                </div>
-               <p className="text-[11px] text-zinc-200 line-clamp-2">• {ejercicio.instrucciones?.[0] || 'Mantén postura firme y controlada.'}</p>
+               <p className={`text-[11px] line-clamp-2 ${tema === 'light' ? 'text-zinc-700' : 'text-zinc-200'}`}>• {ejercicio.instrucciones?.[0] || 'Mantén postura firme y controlada.'}</p>
                {ejercicio.sustitucion && (
-                 <div className="text-[10px] text-pink-400 bg-pink-500/10 px-2 py-0.5 rounded-lg inline-block border border-pink-500/20">
+                 <div className="text-[10px] text-pink-500 bg-pink-500/10 px-2 py-0.5 rounded-lg inline-block border border-pink-500/20">
                    💡 Alternativa: <b>{ejercicio.sustitucion}</b>
                  </div>
                )}
              </div>
 
-             {/* Indicador de cambio de lado para ejercicios unilaterales */}
              {esUnilateral && fase === 'ejecutando' && (
                <div className={`px-4 py-1 rounded-full text-xs font-black uppercase tracking-wider animate-bounce ${
-                 esSegundoLado ? 'bg-rose-500 text-white shadow-lg shadow-rose-500/30' : 'bg-pink-500/20 text-pink-400 border border-pink-500/40'
+                 esSegundoLado ? 'bg-rose-500 text-white shadow-lg shadow-rose-500/30' : 'bg-pink-500/20 text-pink-500 border border-pink-500/40'
                }`}>
                  {esSegundoLado ? '🔄 ¡Cambia de lado / pierna!' : '▶ Primer lado'}
                </div>
@@ -523,11 +534,11 @@ export const EntrenamientoPlayerModal: React.FC<Props> = ({
              {/* Temporizador Circular */}
              <div className="relative w-28 h-28 sm:w-32 sm:h-32 flex items-center justify-center my-auto">
                <svg className="w-full h-full -rotate-90" viewBox="0 0 100 100">
-                 <circle cx="50" cy="50" r={radio} className="stroke-zinc-800" strokeWidth="6" fill="transparent" />
+                 <circle cx="50" cy="50" r={radio} className={tema === 'light' ? 'stroke-zinc-200' : 'stroke-zinc-800'} strokeWidth="6" fill="transparent" />
                  <circle cx="50" cy="50" r={radio} className={fase === 'descanso' ? 'stroke-zinc-400' : (esSegundoLado ? 'stroke-rose-500' : 'stroke-pink-500')} strokeWidth="6" strokeLinecap="round" fill="transparent" style={{ strokeDasharray: circunferencia, strokeDashoffset: trazoOffset, transition: 'stroke-dashoffset 1s linear' }} />
                </svg>
                <div className="absolute flex flex-col items-center px-2">
-                 <span className={`text-lg sm:text-xl font-black ${fase === 'descanso' ? 'text-zinc-300' : (esSegundoLado ? 'text-rose-500' : 'text-pink-500')}`}>
+                 <span className={`text-lg sm:text-xl font-black ${fase === 'descanso' ? 'text-zinc-500 dark:text-zinc-300' : (esSegundoLado ? 'text-rose-500' : 'text-pink-500')}`}>
                    {fase === 'descanso' ? `${tiempo}s` : itemActual.reps}
                  </span>
                  <span className="text-[9px] font-bold text-zinc-400 uppercase tracking-wider mt-0.5">
@@ -538,30 +549,30 @@ export const EntrenamientoPlayerModal: React.FC<Props> = ({
 
              {/* Controles de navegación manual */}
              <div className="flex items-center justify-between w-full max-w-xs px-4">
-               <button onClick={irAlAnterior} className="flex flex-col items-center text-zinc-400 hover:text-white transition">
-                 <div className="w-10 h-10 rounded-full bg-zinc-900 border border-zinc-800 flex items-center justify-center shadow text-xs">⏮</div>
+               <button onClick={irAlAnterior} className="flex flex-col items-center text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white transition">
+                 <div className={`w-10 h-10 rounded-full border flex items-center justify-center shadow text-xs ${controlBtnBg}`}>⏮</div>
                  <span className="text-[9px] mt-0.5">Anterior</span>
                </button>
 
-               <button onClick={irAlSiguiente} className="flex flex-col items-center text-zinc-400 hover:text-white transition">
-                 <div className="w-10 h-10 rounded-full bg-zinc-900 border border-zinc-800 flex items-center justify-center shadow text-xs">⏭</div>
+               <button onClick={irAlSiguiente} className="flex flex-col items-center text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white transition">
+                 <div className={`w-10 h-10 rounded-full border flex items-center justify-center shadow text-xs ${controlBtnBg}`}>⏭</div>
                  <span className="text-[9px] mt-0.5">Siguiente</span>
                </button>
              </div>
 
              {/* Botones de Pausa y Finalizar Serie */}
-             <div className="w-full max-w-xs bg-zinc-900 border border-zinc-800 rounded-2xl p-2 flex items-center justify-around shadow-lg">
+             <div className={`w-full max-w-xs rounded-2xl p-2 flex items-center justify-around border shadow-lg ${cardBg}`}>
                <button 
                  onClick={() => { sound.playClick(); setPausado(!pausado); }} 
-                 className="flex items-center gap-2 text-xs font-semibold text-zinc-300 hover:text-white px-3 py-1"
+                 className="flex items-center gap-2 text-xs font-semibold hover:text-pink-500 px-3 py-1 transition"
                >
                  <span>{pausado ? '▶' : '⏸'}</span>
                  <span>{pausado ? 'Reanudar' : 'Pausar'}</span>
                </button>
-               <div className="w-[1px] h-5 bg-zinc-800"></div>
+               <div className={`w-[1px] h-5 ${tema === 'light' ? 'bg-zinc-200' : 'bg-zinc-800'}`}></div>
                <button 
                  onClick={finalizarSerie} 
-                 className="flex items-center gap-2 text-xs font-semibold text-zinc-300 hover:text-white px-3 py-1"
+                 className="flex items-center gap-2 text-xs font-semibold hover:text-pink-500 px-3 py-1 transition"
                >
                  <span>✓</span>
                  <span>Finalizar serie</span>
