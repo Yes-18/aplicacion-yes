@@ -559,136 +559,135 @@ export const BIBLIOTECA_EJERCICIOS: Record<string, EjercicioBase> = {
     erroresComunes: ['Flexionar los codos'], respiracion: 'Constante', youtubeVideoId: '_zNxZGOjNXk', startTime: 0, endTime: 19
   },
   'gato_vaca': {
-    id: 'gato_vaca', nombre: 'Gato-Vaca', categoria: 'postura', objetivo: 'Movilidad de columna vertebral',  //ME QEDE AQIIIIIIIIIIIII!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!///
-    tipo: 'reps', seriesPorDefecto: 1, repeticionesPorDefecto: '10 reps', duracionEstimadaSegundos: 40,
+    id: 'gato_vaca', nombre: 'Gato-Vaca', categoria: 'postura', objetivo: 'Movilidad de columna vertebral',  
     descansoSegundos: 20, instrucciones: ['En cuatro apoyos: arqueas suavemente la espalda mientras abres el pecho (Vaca); después redondeas la espalda hacia el techo metiendo la barbilla (Gato).'],
-    erroresComunes: ['Forzar el cuello'], respiracion: 'Inhala en vaca, exhala en gato', youtubeVideoId: 'xEDnlOxeJH4', startTime: 10, endTime: 54
+    erroresComunes: ['Forzar el cuello'], respiracion: 'Inhala en vaca, exhala en gato', youtubeVideoId: '-zfItYp9Mic', startTime: 0, endTime: 18
   },
   'circulos_cadera_pie': {
     id: 'circulos_cadera_pie', nombre: 'Círculos de cadera de pie', categoria: 'piernas', objetivo: 'Movilidad de cadera',
     tipo: 'tiempo', seriesPorDefecto: 1, repeticionesPorDefecto: '30 s', duracionEstimadaSegundos: 30,
     descansoSegundos: 15, instrucciones: ['Con las manos sobre la cintura, haces círculos amplios y controlados con la cadera hacia ambos lados.'],
-    erroresComunes: ['Mover el tronco en exceso en lugar de la cadera'], respiracion: 'Constante', youtubeVideoId: 'ZVfcRHhcBgg', startTime: 0, endTime: 50
+    erroresComunes: ['Mover el tronco en exceso en lugar de la cadera'], respiracion: 'Constante', youtubeVideoId: 'e5verbcnu9I', startTime: 22, endTime: 40
   },
   'balanceo_pierna': {
     id: 'balanceo_pierna', nombre: 'Balanceo de pierna adelante y atrás', categoria: 'piernas', objetivo: 'Movilidad de cadera y activación',
     tipo: 'reps', seriesPorDefecto: 1, repeticionesPorDefecto: '10 por pierna', duracionEstimadaSegundos: 40,
     descansoSegundos: 15, instrucciones: ['Apoyándote de un soporte si es necesario, balanceas una pierna suavemente hacia delante y hacia atrás de forma fluida.'],
-    erroresComunes: ['Perder el equilibrio por ir demasiado rápido'], respiracion: 'Fluida', youtubeVideoId: 'Xcfs_3DMKlc', startTime: 5, endTime: 33
+    erroresComunes: ['Perder el equilibrio por ir demasiado rápido'], respiracion: 'Fluida', youtubeVideoId: 'nJxfSzASuCA', startTime: 15, endTime: 60
   },
   'balanceo_lateral': {
     id: 'balanceo_lateral', nombre: 'Balanceo lateral de pierna', categoria: 'piernas', objetivo: 'Movilidad lateral de cadera',
     tipo: 'reps', seriesPorDefecto: 1, repeticionesPorDefecto: '10 por pierna', duracionEstimadaSegundos: 40,
     descansoSegundos: 15, instrucciones: ['Balanceas una pierna de lado a lado por delante del cuerpo, de forma controlada.'],
-    erroresComunes: ['Girar la cadera en la dirección incorrecta'], respiracion: 'Fluida', youtubeVideoId: 'Xcfs_3DMKlc', startTime: 5, endTime: 33
+    erroresComunes: ['Girar la cadera en la dirección incorrecta'], respiracion: 'Fluida', youtubeVideoId: 'B8b_XlFeu3I', startTime: 0, endTime: 22
   },
   'movilidad_tobillo': {
     id: 'movilidad_tobillo', nombre: 'Movilidad de tobillo contra pared', categoria: 'piernas', objetivo: 'Rango de movimiento del tobillo',
     tipo: 'reps', seriesPorDefecto: 1, repeticionesPorDefecto: '10 por lado', duracionEstimadaSegundos: 40,
     descansoSegundos: 15, instrucciones: ['Colocas un pie cerca de una pared y llevas la rodilla hacia delante intentando tocar la pared sin despegar el talón del suelo.'],
-    erroresComunes: ['Levantar el talón del piso'], respiracion: 'Constante', youtubeVideoId: 'Xcfs_3DMKlc', startTime: 5, endTime: 33
+    erroresComunes: ['Levantar el talón del piso'], respiracion: 'Constante', youtubeVideoId: 'dHYsibkUGP0', startTime: 0, endTime: 15
   },
   'enhebrar_aguja': {
     id: 'enhebrar_aguja', nombre: 'Enhebrar la aguja', categoria: 'postura', objetivo: 'Movilidad dorsal y de hombros',
     tipo: 'tiempo', seriesPorDefecto: 1, repeticionesPorDefecto: '30 s por lado', duracionEstimadaSegundos: 30,
     descansoSegundos: 15, instrucciones: ['En cuatro apoyos, pasas un brazo por debajo del otro, deslizas el hombro hacia el suelo y mantienes la posición suavemente.'],
-    erroresComunes: ['Aplicar demasiada presión sobre el cuello'], respiracion: 'Exhala al descender', youtubeVideoId: 'xEDnlOxeJH4', startTime: 10, endTime: 54
+    erroresComunes: ['Aplicar demasiada presión sobre el cuello'], respiracion: 'Exhala al descender', youtubeVideoId: 'DxRXSFJuYFQ', startTime: 0, endTime: 11
   },
   'rotacion_columna_sentado': {
     id: 'rotacion_columna_sentado', nombre: 'Rotación de columna sentado', categoria: 'postura', objetivo: 'Movilidad de columna',
     tipo: 'tiempo', seriesPorDefecto: 1, repeticionesPorDefecto: '30 s por lado', duracionEstimadaSegundos: 30,
     descansoSegundos: 15, instrucciones: ['Sentada con la espalda larga y erguida, giras suavemente el torso hacia un lado apoyando las manos con suavidad.'],
-    erroresComunes: ['Encorvar la espalda al girar'], respiracion: 'Exhala al realizar la torsión', youtubeVideoId: 'g_BYB0R-4Ws', startTime: 0, endTime: 45
+    erroresComunes: ['Encorvar la espalda al girar'], respiracion: 'Exhala al realizar la torsión', youtubeVideoId: 'NhgNGmyWy14', startTime: 0, endTime: 12
   },
   'wall_slides': {
     id: 'wall_slides', nombre: 'Wall Slides', categoria: 'postura', objetivo: 'Control y movilidad escapular',
     tipo: 'reps', seriesPorDefecto: 2, repeticionesPorDefecto: '10 reps', duracionEstimadaSegundos: 40,
     descansoSegundos: 30, instrucciones: ['De pie contra una pared, apoyas la espalda y los brazos en ángulo de 90° y los deslizas lentamente hacia arriba y abajo.'],
-    erroresComunes: ['Separar la zona lumbar de la pared'], respiracion: 'Exhala al subir los brazos', youtubeVideoId: 'cvx06snMQ3A', startTime: 0, endTime: 20
+    erroresComunes: ['Separar la zona lumbar de la pared'], respiracion: 'Exhala al subir los brazos', youtubeVideoId: 'gr3i4mU5kBc', startTime: 3, endTime: 40
   },
   'rotacion_externa_hombro': {
     id: 'rotacion_externa_hombro', nombre: 'Rotación externa de hombro sin peso', categoria: 'brazos_espalda', objetivo: 'Salud del manguito rotador',
     tipo: 'reps', seriesPorDefecto: 1, repeticionesPorDefecto: '10 por lado', duracionEstimadaSegundos: 40,
     descansoSegundos: 15, instrucciones: ['Con el codo pegado firmemente al cuerpo y flexionado a 90°, giras el antebrazo hacia afuera de forma controlada.'],
-    erroresComunes: ['Separar el codo del torso'], respiracion: 'Fluida', youtubeVideoId: '6YwdobF9xTI', startTime: 0, endTime: 23
+    erroresComunes: ['Separar el codo del torso'], respiracion: 'Fluida', youtubeVideoId: 'wQdfeB80fqo', startTime: 5, endTime: 35
   },
   'apertura_dinamica_pecho': {
     id: 'apertura_dinamica_pecho', nombre: 'Apertura dinámica de pecho', categoria: 'brazos_espalda', objetivo: 'Movilidad pectoral',
     tipo: 'reps', seriesPorDefecto: 1, repeticionesPorDefecto: '10 reps', duracionEstimadaSegundos: 30,
     descansoSegundos: 15, instrucciones: ['Abres ambos brazos hacia atrás de forma suave para expandir el pecho y vuelves a juntarlos al frente.'],
-    erroresComunes: ['Arquear la espalda baja al abrir'], respiracion: 'Inhala al abrir el pecho', youtubeVideoId: '6YwdobF9xTI', startTime: 0, endTime: 23
+    erroresComunes: ['Arquear la espalda baja al abrir'], respiracion: 'Inhala al abrir el pecho', youtubeVideoId: 'jZj5eMK3wZ4', startTime: 21, endTime: 33
   },
   'circulos_controlados_cadera': {
     id: 'circulos_controlados_cadera', nombre: 'Círculos controlados de cadera en cuatro apoyos', categoria: 'gluteos', objetivo: 'Movilidad articular de cadera (CARs)',
     tipo: 'reps', seriesPorDefecto: 1, repeticionesPorDefecto: '5 por pierna', duracionEstimadaSegundos: 40,
     descansoSegundos: 15, instrucciones: ['En posición de cuatro apoyos, elevas una rodilla hacia el lateral y dibujas un círculo lento y completamente controlado.'],
-    erroresComunes: ['Girar todo el torso en lugar de aislar la cadera'], respiracion: 'Constante', youtubeVideoId: 'ZVfcRHhcBgg', startTime: 0, endTime: 50
+    erroresComunes: ['Girar todo el torso en lugar de aislar la cadera'], respiracion: 'Constante', youtubeVideoId: 'm-CPNH3gBhw', startTime: 0, endTime: 8
   },
   'sentadilla_profunda_asistida': {
     id: 'sentadilla_profunda_asistida', nombre: 'Sentadilla profunda asistida', categoria: 'piernas', objetivo: 'Movilidad profunda de cadera y tobillos',
     tipo: 'tiempo', seriesPorDefecto: 1, repeticionesPorDefecto: '30 s', duracionEstimadaSegundos: 30,
     descansoSegundos: 15, instrucciones: ['Sujetándote de un soporte estable, bajas a una sentadilla profunda cómoda y realizas pequeños movimientos laterales o rebotes suaves.'],
-    erroresComunes: ['Elevar los talones del suelo'], respiracion: 'Fluida y profunda', youtubeVideoId: 'UQIQJ2y3kcY', startTime: 7, endTime: 32
+    erroresComunes: ['Elevar los talones del suelo'], respiracion: 'Fluida y profunda', youtubeVideoId: 'Jyr3aipeU7E', startTime: 0, endTime: 20
   },
   'estiramiento_gluteo_figura_4': {
     id: 'estiramiento_gluteo_figura_4', nombre: 'Estiramiento de glúteo en figura 4', categoria: 'gluteos', objetivo: 'Estiramiento de glúteo y piramidal',
     tipo: 'tiempo', seriesPorDefecto: 1, repeticionesPorDefecto: '30 s por lado', duracionEstimadaSegundos: 30,
     descansoSegundos: 15, instrucciones: ['Acostada boca arriba, flexionas ambas piernas, cruzas un tobillo sobre la rodilla opuesta formando un “4” y acercas la pierna hacia ti.'],
-    erroresComunes: ['Tensar los hombros y el cuello'], respiracion: 'Profunda y relajada', youtubeVideoId: 'ANB_ZGq0Sf8', startTime: 34, endTime: 60
+    erroresComunes: ['Tensar los hombros y el cuello'], respiracion: 'Profunda y relajada', youtubeVideoId: 'Xb5gHdYtHnk', startTime: 16, endTime: 42
   },
   'estiramiento_quads_pie': {
     id: 'estiramiento_quads_pie', nombre: 'Estiramiento de cuádriceps de pie', categoria: 'piernas', objetivo: 'Estiramiento del cuádriceps',
     tipo: 'tiempo', seriesPorDefecto: 1, repeticionesPorDefecto: '30 s por lado', duracionEstimadaSegundos: 30,
     descansoSegundos: 15, instrucciones: ['De pie (apoyándote si lo necesitas), flexionas una rodilla, sujetas el tobillo y acercas suavemente el talón hacia el glúteo.'],
-    erroresComunes: ['Arquear la espalda baja o separar la rodilla hacia afuera'], respiracion: 'Lenta y profunda', youtubeVideoId: 'Xcfs_3DMKlc', startTime: 5, endTime: 33
+    erroresComunes: ['Arquear la espalda baja o separar la rodilla hacia afuera'], respiracion: 'Lenta y profunda', youtubeVideoId: '2hi0-w4T-xY', startTime: 6, endTime: 36
   },
   'estiramiento_isquios_sentado': {
     id: 'estiramiento_isquios_sentado', nombre: 'Estiramiento de isquiotibiales sentado con una pierna extendida', categoria: 'piernas', objetivo: 'Estiramiento de cadena posterior',
     tipo: 'tiempo', seriesPorDefecto: 1, repeticionesPorDefecto: '30 s por lado', duracionEstimadaSegundos: 30,
     descansoSegundos: 15, instrucciones: ['Sentada en el suelo, extiendes una pierna mientras flexionas la otra; inclinas el torso desde la cadera hacia la pierna extendida.'],
-    erroresComunes: ['Encorvar la espalda superior para llegar más lejos'], respiracion: 'Exhala al ceder en el estiramiento', youtubeVideoId: 'Ysfd_ExNKbM', startTime: 210, endTime: 244
+    erroresComunes: ['Encorvar la espalda superior para llegar más lejos'], respiracion: 'Exhala al ceder en el estiramiento', youtubeVideoId: 'qCuDJkgt8N8', startTime: 0, endTime: 12
   },
   'estiramiento_pecho_pared': {
     id: 'estiramiento_pecho_pared', nombre: 'Estiramiento de pecho en pared', categoria: 'postura', objetivo: 'Estiramiento pectoral y de hombros',
     tipo: 'tiempo', seriesPorDefecto: 1, repeticionesPorDefecto: '30 s por lado', duracionEstimadaSegundos: 30,
     descansoSegundos: 15, instrucciones: ['Colocas la mano o antebrazo contra una pared y giras suavemente el torso hacia el lado contrario para abrir el pecho.'],
-    erroresComunes: ['Forzar la articulación del hombro'], respiracion: 'Profunda', youtubeVideoId: '6YwdobF9xTI', startTime: 0, endTime: 23
+    erroresComunes: ['Forzar la articulación del hombro'], respiracion: 'Profunda', youtubeVideoId: '3bkBtTifcd0', startTime: 0, endTime: 53
   },
   'postura_nino': {
     id: 'postura_nino', nombre: 'Postura del niño', categoria: 'postura', objetivo: 'Relajación profunda de espalda',
     tipo: 'tiempo', seriesPorDefecto: 1, repeticionesPorDefecto: '45 s', duracionEstimadaSegundos: 45,
     descansoSegundos: 15, instrucciones: ['De rodillas en el suelo, llevas los glúteos hacia los talones, estiras los brazos al frente y apoyas la frente con suavidad.'],
-    erroresComunes: ['Elevar los glúteos de los talones'], respiracion: 'Lenta y relajada en la espalda', youtubeVideoId: '7XqV_t5dkr0', startTime: 0, endTime: 45
+    erroresComunes: ['Elevar los glúteos de los talones'], respiracion: 'Lenta y relajada en la espalda', youtubeVideoId: 'kH12QrSGedM', startTime: 6, endTime: 21
   },
   'estiramiento_flexor_cadera_zancada': {
     id: 'estiramiento_flexor_cadera_zancada', nombre: 'Estiramiento del flexor de cadera en zancada', categoria: 'piernas', objetivo: 'Estiramiento de psoas y cadera',
     tipo: 'tiempo', seriesPorDefecto: 1, repeticionesPorDefecto: '45 s por lado', duracionEstimadaSegundos: 45,
     descansoSegundos: 15, instrucciones: ['Una rodilla apoyada en el suelo y la otra pierna adelantada en zancada; llevas suavemente la cadera hacia delante sintiendo el estiramiento adelante.'],
-    erroresComunes: ['Arquear la zona lumbar'], respiracion: 'Profunda', youtubeVideoId: 'Xcfs_3DMKlc', startTime: 33, endTime: 60
+    erroresComunes: ['Arquear la zona lumbar'], respiracion: 'Profunda', youtubeVideoId: '8xZlzcMAtVQ', startTime: 0, endTime: 17,
   },
   'estiramiento_mariposa': {
     id: 'estiramiento_mariposa', nombre: 'Estiramiento de mariposa', categoria: 'piernas', objetivo: 'Estiramiento de aductores y entrepierna',
     tipo: 'tiempo', seriesPorDefecto: 1, repeticionesPorDefecto: '45 s', duracionEstimadaSegundos: 45,
     descansoSegundos: 15, instrucciones: ['Sentada en el suelo con las plantas de los pies juntas y las rodillas abiertas hacia los lados; mantienes la espalda recta.'],
-    erroresComunes: ['Empujar las rodillas con fuerza con los codos'], respiracion: 'Relajada', youtubeVideoId: 'UQIQJ2y3kcY', startTime: 7, endTime: 32
+    erroresComunes: ['Empujar las rodillas con fuerza con los codos'], respiracion: 'Relajada', youtubeVideoId: 'VAwm7Rh8yGA', startTime: 0, endTime: 33
   },
   'paloma_modificada': {
     id: 'paloma_modificada', nombre: 'Postura de la paloma modificada', categoria: 'gluteos', objetivo: 'Apertura profunda de cadera',
     tipo: 'tiempo', seriesPorDefecto: 1, repeticionesPorDefecto: '45 s por lado', duracionEstimadaSegundos: 45,
     descansoSegundos: 15, instrucciones: ['Versión cómoda en el suelo cruzando una pierna por delante con la rodilla flexionada y extendiendo la otra hacia atrás para abrir la cadera.'],
-    erroresComunes: ['Girar la cadera hacia un lado desalineando el cuerpo'], respiracion: 'Profunda', youtubeVideoId: 'ANB_ZGq0Sf8', startTime: 184, endTime: 214
+    erroresComunes: ['Girar la cadera hacia un lado desalineando el cuerpo'], respiracion: 'Profunda', youtubeVideoId: 'b_FPLGeUcSc', startTime: 14, endTime: 70
   },
   'estiramiento_hombro_cruzado': {
     id: 'estiramiento_hombro_cruzado', nombre: 'Estiramiento posterior del hombro cruzando el brazo', categoria: 'brazos_espalda', objetivo: 'Estiramiento de deltoides posterior',
     tipo: 'tiempo', seriesPorDefecto: 1, repeticionesPorDefecto: '45 s por lado', duracionEstimadaSegundos: 45,
     descansoSegundos: 15, instrucciones: ['Cruzas un brazo recto por delante del pecho y lo acercas suavemente con el otro brazo hacia tu cuerpo.'],
-    erroresComunes: ['Elevar el hombro hacia la oreja'], respiracion: 'Fluida', youtubeVideoId: '6YwdobF9xTI', startTime: 0, endTime: 23
+    erroresComunes: ['Elevar el hombro hacia la oreja'], respiracion: 'Fluida', youtubeVideoId: '2NDt6N7Zs0U', startTime: 4, endTime: 22
   },
   'estiramiento_cuello': {
     id: 'estiramiento_cuello', nombre: 'Estiramiento lateral suave del cuello', categoria: 'postura', objetivo: 'Liberar tensión cervical',
     tipo: 'tiempo', seriesPorDefecto: 1, repeticionesPorDefecto: '30 s por lado', duracionEstimadaSegundos: 30,
     descansoSegundos: 15, instrucciones: ['Sentada o de pie, inclinas suavemente la cabeza llevando la oreja hacia el hombro, sin aplicar fuerza excesiva con la mano.'],
-    erroresComunes: ['Tirar de la cabeza con la mano'], respiracion: 'Lenta y relajada', youtubeVideoId: 'kGKfzC6Lh5E', startTime: 3, endTime: 50
+    erroresComunes: ['Tirar de la cabeza con la mano'], respiracion: 'Lenta y relajada', youtubeVideoId: 'qPF4aHbnuVM', startTime: 10, endTime: 50
   }
 };
 
