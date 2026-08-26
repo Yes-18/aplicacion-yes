@@ -40,10 +40,10 @@ export const CuerpoSaludView: React.FC<CuerpoSaludViewProps> = ({ onVolver }) =>
   >('hub');
   
   const [sesionMovimientoActiva, setSesionMovimientoActiva] = useState<{ titulo: string; duracion: string; descripcion: string; pasos: PasoMovimiento[] } | null>(null);
+  const [lesionSeleccionada, setLesionSeleccionada] = useState<string>('espalda');
   
   const [iniciandoEntrenamiento, setIniciandoEntrenamiento] = useState<boolean>(false);
   const [listaEjerciciosPersonalizada, setListaEjerciciosPersonalizada] = useState<{ id: string; series: number; reps: string | number }[] | null>(null);
-  const [nombreSesionActiva, setNombreSesionActiva] = useState<string>('');
 
   const [sesionPendiente, setSesionPendiente] = useState<{ rutinaNombre: string; serie: number; indice: number } | null>(null);
 
@@ -91,13 +91,12 @@ export const CuerpoSaludView: React.FC<CuerpoSaludViewProps> = ({ onVolver }) =>
     }, 2000);
   };
 
-  const iniciarSesionConTemporizador = (titulo: string, pasos: PasoMovimiento[]) => {
+  const iniciarSesionConTemporizador = (_titulo: string, pasos: PasoMovimiento[]) => {
     const lista = pasos.map(p => ({
       id: p.idBiblioteca && BIBLIOTECA_EJERCICIOS[p.idBiblioteca] ? p.idBiblioteca : 'chin_tucks',
       series: 1,
       reps: p.detalle
     }));
-    setNombreSesionActiva(titulo);
     setListaEjerciciosPersonalizada(lista);
     sound.playPorNombre('chime_floral');
     setIniciandoEntrenamiento(true);
@@ -111,6 +110,7 @@ export const CuerpoSaludView: React.FC<CuerpoSaludViewProps> = ({ onVolver }) =>
   });
 
   const ejercicioActualObj = ejercicioSeleccionadoId ? BIBLIOTECA_EJERCICIOS[ejercicioSeleccionadoId] : null;
+  const sesionActiva = sesionMovimientoActiva;
 
   return (
     <div className="max-w-md mx-auto space-y-4 font-sans pb-28 animate-fadeIn px-3 sm:px-0 relative">
@@ -124,7 +124,7 @@ export const CuerpoSaludView: React.FC<CuerpoSaludViewProps> = ({ onVolver }) =>
 
       {iniciandoEntrenamiento && (
         <EntrenamientoPlayerModal
-          rutinaNombre={nombreSesionActiva || rutinaActual.nombre}
+          rutinaNombre={rutinaActual.nombre}
           ejerciciosLista={listaEjerciciosPersonalizada || listaEjerciciosHub}
           modo={modoSeleccionado}
           onClose={() => { setIniciandoEntrenamiento(false); setListaEjerciciosPersonalizada(null); }}
@@ -138,9 +138,63 @@ export const CuerpoSaludView: React.FC<CuerpoSaludViewProps> = ({ onVolver }) =>
       )}
 
       {/* ========================================================= */}
-      {/* VISTA: DETALLE DE SESIÓN DE MOVIMIENTO                      */}
+      {/* VISTA: ADAPTACIONES POR LESIONES                          */}
       {/* ========================================================= */}
-      {vistaActual === 'detalleMovimiento' && sesionMovimientoActiva ? (
+      {vistaActual === 'selectorLesiones' ? (
+        <div className="space-y-4 animate-fadeIn">
+          <div className={`p-4 rounded-3xl border shadow-sm flex items-center justify-between ${
+            tema === 'light' ? 'bg-white border-pink-200 text-zinc-800' : 'bg-zinc-900 border-zinc-800 text-white'
+          }`}>
+            <button onClick={() => { sound.playClick(); setVistaActual('hub'); }} className="text-xs text-pink-500 font-bold hover:underline">
+              ‹ Volver
+            </button>
+            <span className="text-xs font-black uppercase tracking-wider text-pink-500">Cuidados & Lesiones</span>
+            <span className="w-6"></span>
+          </div>
+
+          <div className={`p-4 rounded-3xl border space-y-3 ${
+            tema === 'light' ? 'bg-white border-pink-200 text-zinc-900' : 'bg-zinc-900 border-zinc-800 text-white'
+          }`}>
+            <p className="text-xs text-zinc-500">Selecciona la zona donde tengas sensibilidad o molestia para ver alternativas seguras en tus entrenamientos:</p>
+            
+            <div className="grid grid-cols-3 gap-2 text-xs">
+              {[
+                { key: 'espalda', label: 'Espalda baja' },
+                { key: 'rodillas', label: 'Rodillas' },
+                { key: 'hombros', label: 'Hombros' }
+              ].map(item => (
+                <button
+                  key={item.key}
+                  onClick={() => { sound.playClick(); setLesionSeleccionada(item.key); }}
+                  className={`py-2.5 rounded-xl font-bold transition ${
+                    lesionSeleccionada === item.key ? 'bg-pink-500 text-white shadow' : tema === 'light' ? 'bg-zinc-100 text-zinc-600' : 'bg-zinc-800 text-zinc-300'
+                  }`}
+                >
+                  {item.label}
+                </button>
+              ))}
+            </div>
+
+            <div className={`p-4 rounded-2xl border space-y-2 mt-3 ${
+              tema === 'light' ? 'bg-pink-50/50 border-pink-100 text-zinc-800' : 'bg-zinc-800/50 border-zinc-800 text-zinc-200'
+            }`}>
+              <h4 className="text-xs font-black text-pink-500 uppercase">
+                {lesionSeleccionada === 'espalda' && 'Recomendaciones para Espalda Baja'}
+                {lesionSeleccionada === 'rodillas' && 'Recomendaciones para Rodillas'}
+                {lesionSeleccionada === 'hombros' && 'Recomendaciones para Hombros'}
+              </h4>
+              <p className="text-xs leading-relaxed text-zinc-500 dark:text-zinc-400">
+                {lesionSeleccionada === 'espalda' && 'Evita arquear excesivamente la zona lumbar en los puentes de glúteo y mantén el core firme en los pesos muertos. Sustituye ejercicios pesados por variantes con banda si sientes tensión.'}
+                {lesionSeleccionada === 'rodillas' && 'Evita bajadas muy profundas o con impacto. Puedes usar sentadillas a silla o zancadas estáticas más controladas para proteger la articulación.'}
+                {lesionSeleccionada === 'hombros' && 'Evita levantar los hombros hacia las orejas en los remos o ejercicios de brazo. Usa rangos de movimiento cómodos y sin peso excesivo.'}
+              </p>
+            </div>
+          </div>
+        </div>
+      ) : vistaActual === 'detalleMovimiento' && sesionActiva ? (
+        /* ========================================================= */
+        /* VISTA: DETALLE DE SESIÓN DE MOVIMIENTO                      */
+        /* ========================================================= */
         <div className="space-y-4 animate-fadeIn">
           <div className={`p-4 rounded-3xl border shadow-sm flex items-center justify-between ${
             tema === 'light' ? 'bg-white border-pink-200 text-zinc-800' : 'bg-zinc-900 border-zinc-800 text-white'
@@ -148,7 +202,7 @@ export const CuerpoSaludView: React.FC<CuerpoSaludViewProps> = ({ onVolver }) =>
             <button onClick={() => { sound.playClick(); setVistaActual('movimiento'); }} className="text-xs text-pink-500 font-bold hover:underline">
               ‹ Volver a Movimiento
             </button>
-            <span className="text-xs font-black uppercase tracking-wider text-pink-500">{sesionMovimientoActiva.duracion}</span>
+            <span className="text-xs font-black uppercase tracking-wider text-pink-500">{sesionActiva.duracion}</span>
             <span className="w-6"></span>
           </div>
 
@@ -157,12 +211,12 @@ export const CuerpoSaludView: React.FC<CuerpoSaludViewProps> = ({ onVolver }) =>
           }`}>
             <div>
               <span className="text-[10px] font-black uppercase text-pink-500">Sesión Guiada</span>
-              <h2 className="text-base font-black mt-0.5">{sesionMovimientoActiva.titulo}</h2>
-              <p className="text-xs text-zinc-500 mt-1">{sesionMovimientoActiva.descripcion}</p>
+              <h2 className="text-base font-black mt-0.5">{sesionActiva.titulo}</h2>
+              <p className="text-xs text-zinc-500 mt-1">{sesionActiva.descripcion}</p>
             </div>
 
             <button
-              onClick={() => iniciarSesionConTemporizador(sesionMovimientoActiva.titulo, sesionMovimientoActiva.pasos)}
+              onClick={() => iniciarSesionConTemporizador(sesionActiva.titulo, sesionActiva.pasos)}
               className="w-full py-3.5 bg-pink-500 hover:bg-pink-600 text-white font-black rounded-2xl text-xs shadow-lg shadow-pink-500/20 transition flex items-center justify-center gap-2"
             >
               <span>▶ Empezar sesión con temporizador y video</span>
@@ -171,7 +225,7 @@ export const CuerpoSaludView: React.FC<CuerpoSaludViewProps> = ({ onVolver }) =>
             <div className="space-y-3 pt-2 border-t border-zinc-200 dark:border-zinc-800">
               <h3 className="text-xs font-black uppercase tracking-widest text-pink-500">Ejercicios paso a paso:</h3>
               <div className="space-y-3">
-                {sesionMovimientoActiva.pasos.map((paso: PasoMovimiento, i: number) => (
+                {sesionActiva.pasos.map((paso: PasoMovimiento, i: number) => (
                   <div key={i} className={`p-3.5 rounded-2xl border space-y-1 ${
                     tema === 'light' ? 'bg-pink-50/40 border-pink-100 text-zinc-800' : 'bg-zinc-800/40 border-zinc-800 text-zinc-200'
                   }`}>
@@ -188,7 +242,7 @@ export const CuerpoSaludView: React.FC<CuerpoSaludViewProps> = ({ onVolver }) =>
             </div>
 
             <button
-              onClick={() => completarSesionMovimiento(sesionMovimientoActiva.titulo)}
+              onClick={() => completarSesionMovimiento(sesionActiva.titulo)}
               className="w-full py-3 bg-zinc-100 dark:bg-zinc-800 hover:bg-pink-50 dark:hover:bg-zinc-700 text-pink-500 font-black rounded-2xl text-xs transition flex items-center justify-center gap-2 border border-pink-200 dark:border-zinc-700"
             >
               <span>✓ Marcar como completada y guardar</span>
@@ -326,33 +380,6 @@ export const CuerpoSaludView: React.FC<CuerpoSaludViewProps> = ({ onVolver }) =>
                 </div>
               ))}
             </div>
-
-            {/* Botón ancho de Antes de entrenar */}
-            <div 
-              onClick={() => {
-                sound.playClick();
-                setSesionMovimientoActiva({
-                  titulo: 'Antes de entrenar',
-                  duracion: '5 min',
-                  descripcion: 'Sesión rápida general adaptable para activar el cuerpo antes de tu rutina.',
-                  pasos: [
-                    { nombre: 'Caminata en caminadora', detalle: '1 min', descripcion: 'Caminata suave para elevar temperatura.', idBiblioteca: 'sentadilla' },
-                    { nombre: 'Círculos de hombros', detalle: '10 adelante + 10 atrás', descripcion: 'Movilidad superior.', idBiblioteca: 'circulos_hombros' },
-                    { nombre: 'Gato-Vaca', detalle: '8 reps', descripcion: 'Columna vertebral.', idBiblioteca: 'gato_vaca' },
-                    { nombre: 'Círculos de cadera de pie', detalle: '10 c/dirección', descripcion: 'Cadera.', idBiblioteca: 'circulos_cadera_pie' },
-                    { nombre: 'Balanceo de pierna adelante y atrás', detalle: '10 por pierna', descripcion: 'Piernas.', idBiblioteca: 'balanceo_pierna' },
-                    { nombre: 'Sentadillas sin peso', detalle: '10 reps', descripcion: 'Patrón de movimiento.', idBiblioteca: 'sentadilla' }
-                  ]
-                });
-                setVistaActual('detalleMovimiento');
-              }}
-              className={`p-3 rounded-2xl border cursor-pointer transition flex justify-between items-center text-xs font-black ${
-                tema === 'light' ? 'bg-pink-50/60 border-pink-200 hover:bg-pink-100 text-zinc-800' : 'bg-zinc-800/60 border-zinc-800 hover:border-pink-500 text-white'
-              }`}
-            >
-              <span>🔥 Antes de entrenar</span>
-              <span className="text-pink-500">5 min ›</span>
-            </div>
           </div>
 
           {/* 3. ESTIRAMIENTO */}
@@ -396,21 +423,6 @@ export const CuerpoSaludView: React.FC<CuerpoSaludViewProps> = ({ onVolver }) =>
                     { nombre: 'Estiramiento posterior del hombro cruzando el brazo', detalle: '45 s por lado', descripcion: 'Deltoides.', idBiblioteca: 'estiramiento_hombro_cruzado' },
                     { nombre: 'Estiramiento lateral suave del cuello', detalle: '30 s por lado', descripcion: 'Cuello.', idBiblioteca: 'estiramiento_cuello' },
                     { nombre: 'Rotación de columna sentado', detalle: '30–45 s por lado', descripcion: 'Torsión.', idBiblioteca: 'rotacion_columna_sentado' }
-                  ]
-                },
-                { 
-                  titulo: 'Cuerpo completo', duracion: '15 min', 
-                  pasos: [
-                    { nombre: 'Estiramiento de glúteo en figura 4', detalle: '45 s por lado', descripcion: 'Glúteo.', idBiblioteca: 'estiramiento_gluteo_figura_4' },
-                    { nombre: 'Estiramiento de isquiotibiales sentado', detalle: '45 s por lado', descripcion: 'Isquios.', idBiblioteca: 'estiramiento_isquios_sentado' },
-                    { nombre: 'Estiramiento de cuádriceps de pie', detalle: '45 s por lado', descripcion: 'Cuádriceps.', idBiblioteca: 'estiramiento_quads_pie' },
-                    { nombre: 'Estiramiento del flexor de cadera en zancada', detalle: '45 s por lado', descripcion: 'Cadera.', idBiblioteca: 'estiramiento_flexor_cadera_zancada' },
-                    { nombre: 'Postura del niño', detalle: '45–60 s', descripcion: 'Espalda.', idBiblioteca: 'postura_nino' },
-                    { nombre: 'Enhebrar la aguja', detalle: '45 s por lado', descripcion: 'Espalda alta.', idBiblioteca: 'enhebrar_aguja' },
-                    { nombre: 'Rotación de columna sentado', detalle: '30–45 s por lado', descripcion: 'Torsión.', idBiblioteca: 'rotacion_columna_sentado' },
-                    { nombre: 'Estiramiento de pecho en pared', detalle: '45 s por lado', descripcion: 'Pecho.', idBiblioteca: 'estiramiento_pecho_pared' },
-                    { nombre: 'Estiramiento posterior del hombro cruzando el brazo', detalle: '45 s por lado', descripcion: 'Hombros.', idBiblioteca: 'estiramiento_hombro_cruzado' },
-                    { nombre: 'Estiramiento lateral suave del cuello', detalle: '30 s por lado', descripcion: 'Cuello.', idBiblioteca: 'estiramiento_cuello' }
                   ]
                 }
               ].map((est, i) => (
@@ -744,7 +756,20 @@ export const CuerpoSaludView: React.FC<CuerpoSaludViewProps> = ({ onVolver }) =>
             <span className="text-pink-500 text-xs font-bold">Ver más ›</span>
           </div>
 
-          {/* 📚 4. EJERCICIOS */}
+          {/* 🩺 4. ADAPTACIONES POR LESIONES */}
+          <div onClick={() => { sound.playClick(); setVistaActual('selectorLesiones'); }}
+            className={`p-4 rounded-3xl border shadow-sm cursor-pointer transition hover:border-pink-500 flex justify-between items-center ${
+              tema === 'light' ? 'bg-white border-pink-200 text-zinc-800' : 'bg-zinc-900 border-zinc-800 text-white'
+            }`}
+          >
+            <div>
+              <h3 className="text-xs font-black uppercase text-pink-500 tracking-wider">🩺 Cuidados & Lesiones</h3>
+              <p className={`text-xs mt-0.5 ${tema === 'light' ? 'text-zinc-500' : 'text-zinc-400'}`}>Sustituciones y adaptaciones seguras.</p>
+            </div>
+            <span className="text-pink-500 text-xs font-bold">Ver más ›</span>
+          </div>
+
+          {/* 📚 5. EJERCICIOS */}
           <div onClick={() => { sound.playClick(); setVistaActual('biblioteca'); }}
             className={`p-4 rounded-3xl border shadow-sm cursor-pointer transition hover:border-pink-500 flex justify-between items-center ${
               tema === 'light' ? 'bg-white border-pink-200 text-zinc-800' : 'bg-zinc-900 border-zinc-800 text-white'
@@ -757,7 +782,7 @@ export const CuerpoSaludView: React.FC<CuerpoSaludViewProps> = ({ onVolver }) =>
             <span className="text-pink-500 text-xs font-bold">Ver más ›</span>
           </div>
 
-          {/* 🌱 5. CUIDADO DIARIO */}
+          {/* 🌱 6. CUIDADO DIARIO */}
           <div className={`p-4 rounded-3xl border shadow-sm space-y-2 ${
             tema === 'light' ? 'bg-white border-pink-200 text-zinc-800' : 'bg-zinc-900 border-zinc-800 text-white'
           }`}>
