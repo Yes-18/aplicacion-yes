@@ -1,4 +1,4 @@
- import Dexie, { type Table } from 'dexie';
+import Dexie, { type Table } from 'dexie';
 
 export type TipoActividadHorario = 'fija' | 'preferida' | 'flexible' | 'recurrente' | 'opcional';
 export type PrioridadActividad = 'alta' | 'media' | 'baja';
@@ -91,11 +91,10 @@ export interface BloqueDisponibilidad {
   esOcupado: boolean;
 }
 
-// 🟢 NUEVA INTERFAZ PARA EL HISTORIAL DE ENTRENAMIENTOS
 export interface EntrenamientoLog {
   id?: number;
-  fecha: string;        // Formato YYYY-MM-DD
-  rutinaNombre: string; // Ej. "Glúteos + Piernas"
+  fecha: string;        
+  rutinaNombre: string; 
   modo: '15min' | 'completa';
   ejerciciosCount: number;
 }
@@ -106,12 +105,11 @@ export class YesDatabase extends Dexie {
   metas!: Table<MetaItem>;
   planificador!: Table<ActividadPlanificador>;
   disponibilidad!: Table<BloqueDisponibilidad>;
-  entrenamientos!: Table<EntrenamientoLog>; // 🟢 NUEVA TABLA
+  entrenamientos!: Table<EntrenamientoLog>;
 
   constructor() {
     super('Yes8MesesDB');
     
-    // Mantenemos las versiones anteriores y agregamos la versión 7 con la nueva tabla
     this.version(6).stores({
       miEspacio: '++id, fecha, timestamp',
       finanzas: '++id, fecha, timestamp, tipo, categoria',
