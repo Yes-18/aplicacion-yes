@@ -7,8 +7,9 @@ import { MiEspacio } from './components/MiEspacio';
 import { ProgresoView } from './components/ProgresoView';
 import { DisponibilidadView } from './components/DisponibilidadView';
 import { MetasPlanView } from './components/MetasPlanView';
-import { CuerpoSaludView } from './components/CuerpoSaludView'; // <-- 1. IMPORTADO
+import { CuerpoSaludView } from './components/CuerpoSaludView';
 import { QuickRegisterModal } from './components/QuickRegisterModal';
+import { EstiloYoView } from './components/EstiloYoView';
 
 function MainApp() {
   const [activeTab, setActiveTab] = useState<'inicio' | 'plan' | 'espacio' | 'progreso' | 'finanzas' | 'perfil'>('inicio');
@@ -24,9 +25,12 @@ function MainApp() {
       setActiveTab('espacio');
     } else if (areaId === 'finanzas') {
       setActiveTab('finanzas');
-    } else if (areaId === 'salud') { // <-- 2. NUEVA LÓGICA
+    } else if (areaId === 'salud') { 
       setActiveTab('inicio');
       setVistaActual('salud');
+    } else if (areaId === 'estilo' || areaId === 'estilo_yo') { 
+      setActiveTab('inicio');
+      setVistaActual('estilo_yo');
     } else if (areaId === 'metas' || areaId === 'metas_plan') {
       setActiveTab('plan');
       setSubVistaPlanInicial('metas');
@@ -86,10 +90,14 @@ function MainApp() {
             <MiDiaView onVolver={() => setVistaActual('inicio')} />
           ) : vistaActual === 'disponibilidad' ? (
             <DisponibilidadView onVolver={() => setVistaActual('inicio')} />
-          ) : vistaActual === 'salud' ? ( // <-- 3. RENDERIZADO DEL MÓDULO
+          ) : vistaActual === 'salud' ? ( 
             <CuerpoSaludView 
               onVolver={() => setVistaActual('inicio')} 
               onNavigateProgreso={() => setActiveTab('progreso')} 
+            />
+          ) : vistaActual === 'estilo_yo' ? ( 
+            <EstiloYoView 
+              onVolver={() => setVistaActual('inicio')} 
             />
           ) : (
             <HomeDashboard onNavigateArea={handleNavegarArea} />
@@ -105,7 +113,7 @@ function MainApp() {
         )}
 
         {activeTab === 'espacio' && <MiEspacio />}
-        {activeTab === 'progreso' && <ProgresoView />}
+        {activeTab === 'progreso' && <ProgresoView onNavigate={(tab) => setActiveTab(tab as any)} />}
         {activeTab === 'finanzas' && <MoneyManager />}
 
         {activeTab === 'perfil' && (

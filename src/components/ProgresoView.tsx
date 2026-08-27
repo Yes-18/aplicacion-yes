@@ -1,24 +1,33 @@
 import React, { useState, useEffect } from 'react';
 import { db } from '../db/database';
-import type { ActividadPlanificador } from '../db/database';
+import type { ActividadPlanificador, MetaItem } from '../db/database';
 import { useTheme } from '../context/ThemeContext';
 
-export const ProgresoView: React.FC = () => {
+interface Props {
+  onNavigate?: (tab: string, seccion?: string) => void;
+}
+
+export const ProgresoView: React.FC<Props> = ({ onNavigate }) => {
   const { tema } = useTheme();
 
-  const [subVista, setSubVista] = useState<'principal' | 'metas' | 'historial'>('principal');
-  const [filtroMeta, setFiltroMeta] = useState<string>('Todas');
+  const [subVista, setSubVista] = useState<'principal' | 'historial'>('principal');
   const [filtroHistorial, setFiltroHistorial] = useState<string>('Todas');
 
   const [actividadesHoy, setActividadesHoy] = useState<ActividadPlanificador[]>([]);
-  const [vasosAgua, setVasosAgua] = useState<number>(6);
+  
+  // 🟢 Iniciamos en 0 y false para que la gráfica empiece limpia en 0%
+  const [vasosAgua, setVasosAgua] = useState<number>(0);
   const totalVasosAgua = 8;
-  const [skincarePM, setSkincarePM] = useState<boolean>(true);
+  const [skincarePM, setSkincarePM] = useState<boolean>(false);
+  
   const [entrenamientos, setEntrenamientos] = useState<any[]>([]);
+  const [metasReales, setMetasReales] = useState<MetaItem[]>([]);
+  const [itemAEliminar, setItemAEliminar] = useState<any | null>(null);
 
   useEffect(() => {
     cargarProgresoHoy();
     cargarEntrenamientos();
+    cargarMetas();
   }, []);
 
   const cargarProgresoHoy = async () => {
@@ -36,18 +45,42 @@ export const ProgresoView: React.FC = () => {
     }
   };
 
-  const eliminarEntrenamiento = async (id?: number) => {
-    if (!id) return;
-    if (window.confirm("¿Deseas eliminar este registro del historial?")) {
-      await db.entrenamientos.delete(id);
-      cargarEntrenamientos();
+  const cargarMetas = async () => {
+    try {
+      const listaMetas = await db.metas.toArray();
+      setMetasReales(listaMetas || []);
+    } catch (err) {
+      console.error("Error al cargar metas:", err);
     }
   };
 
+  const confirmarEliminacion = async () => {
+    if (!itemAEliminar?.id) return;
+    await db.entrenamientos.delete(itemAEliminar.id);
+    setItemAEliminar(null);
+    cargarEntrenamientos();
+  };
+
+  // Cálculos reales basados en tu actividad de hoy
+  const hoyISO = new Date().toISOString().split('T')[0];
+  const entrenamientosHoy = entrenamientos.filter(e => e.fecha === hoyISO);
+  
+  const minutosActivosHoy = entrenamientosHoy.reduce((acc, curr) => {
+    return acc + (curr.modo === '15min' ? 15 : 30);
+  }, 0);
+
+  const caloriasHoy = minutosActivosHoy * 7;
+
   const completadasCount = actividadesHoy.filter((a: any) => a.estado === 'completada' || a.completado || a.hecho).length;
-  const totalTareas = actividadesHoy.length + totalVasosAgua + 1;
+  const totalTareas = actividadesHoy.length + totalVasosAgua + 1; 
   const completadasTareas = completadasCount + vasosAgua + (skincarePM ? 1 : 0);
-  const porcentajeCalculado = totalTareas > 0 ? Math.min(100, Math.round((completadasTareas / totalTareas) * 100)) : 56;
+  
+  const totalActividadesGlobal = totalTareas + entrenamientosHoy.length;
+  const completadasGlobal = completadasTareas + entrenamientosHoy.length;
+
+  const porcentajeCalculado = totalActividadesGlobal > 0 
+    ? Math.min(100, Math.round((completadasGlobal / totalActividadesGlobal) * 100)) 
+    : 0;
 
   const hoyReal = new Date();
   const diasSemana = Array.from({ length: 7 }, (_, i) => {
@@ -67,72 +100,12 @@ export const ProgresoView: React.FC = () => {
   const cardBg = tema === 'light' ? 'bg-white border-pink-200 text-zinc-900 shadow-sm' : 'bg-zinc-900 border-zinc-800 text-white';
   const subText = tema === 'light' ? 'text-zinc-600' : 'text-zinc-400';
 
-  if (subVista === 'metas') {
-    return (
-      <div className="max-w-md mx-auto space-y-4 font-sans pb-28 animate-fadeIn p-4">
-        <div className="flex items-center gap-3 pt-2">
-          <button 
-            onClick={() => setSubVista('principal')}
-            className="w-8 h-8 rounded-full bg-pink-500/10 text-pink-500 flex items-center justify-center font-bold"
-          >
-            ←
-          </button>
-          <div>
-            <h1 className="text-xl font-black">Mis metas 🌷</h1>
-            <p className={`text-xs ${subText}`}>Aquí puedes ver tus metas y tu avance.</p>
-          </div>
-        </div>
-
-        <div className="flex gap-2 overflow-x-auto pb-1 text-xs font-bold scrollbar-none">
-          {['Todas', 'Cuerpo & Salud', 'Carrera & Estudio', 'Finanzas'].map((cat) => (
-            <button
-              key={cat}
-              onClick={() => setFiltroMeta(cat)}
-              className={`px-4 py-1.5 rounded-full transition ${
-                filtroMeta === cat ? 'bg-pink-500 text-white shadow-md' : 'bg-pink-100/80 dark:bg-zinc-800 text-pink-700 dark:text-pink-300'
-              }`}
-            >
-              {cat}
-            </button>
-          ))}
-        </div>
-
-        <div className="space-y-3 pt-2">
-          <span className="text-xs font-black uppercase tracking-wider text-pink-500 block">Activas</span>
-
-          <div className={`p-4 rounded-3xl border space-y-3 shadow-sm ${cardBg}`}>
-            <div className="flex justify-between items-start">
-              <div className="flex items-center gap-2.5">
-                <span className="text-2xl p-2 bg-pink-50 dark:bg-zinc-800 rounded-2xl">🍑</span>
-                <div>
-                  <h3 className="text-xs font-bold text-zinc-500 dark:text-zinc-400 uppercase">Cuerpo & Salud</h3>
-                  <h4 className="text-sm font-black">Mantener mi rutina de ejercicio</h4>
-                </div>
-              </div>
-              <span className="text-[10px] font-bold px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">En progreso</span>
-            </div>
-            <div className="flex justify-between items-end pt-1">
-              <span className="text-xl font-black text-pink-500">86%</span>
-              <span className="text-xs font-semibold text-zinc-500 dark:text-zinc-400">{entrenamientos.length} / 15 entrenamientos</span>
-            </div>
-            <div className={`w-full h-2 rounded-full overflow-hidden ${tema === 'light' ? 'bg-pink-100' : 'bg-zinc-800'}`}>
-              <div className="bg-pink-500 h-full rounded-full" style={{ width: '86%' }}></div>
-            </div>
-            <div className="flex justify-between text-[10px] text-zinc-500 dark:text-zinc-400 pt-1 border-t border-zinc-100 dark:border-zinc-800">
-              <span>Meta mensual</span>
-              <span>Termina en 5 días</span>
-            </div>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
   if (subVista === 'historial') {
     return (
       <div className="max-w-md mx-auto space-y-4 font-sans pb-28 animate-fadeIn p-4">
         <div className="flex items-center gap-3 pt-2">
           <button 
+            type="button"
             onClick={() => setSubVista('principal')}
             className="w-8 h-8 rounded-full bg-pink-500/10 text-pink-500 flex items-center justify-center font-bold"
           >
@@ -148,6 +121,7 @@ export const ProgresoView: React.FC = () => {
           {['Todas', 'Entrenamientos', 'Movilidad', 'Estiramientos'].map((tab) => (
             <button
               key={tab}
+              type="button"
               onClick={() => setFiltroHistorial(tab)}
               className={`px-4 py-1.5 rounded-full transition ${
                 filtroHistorial === tab ? 'bg-pink-500 text-white shadow-md' : 'bg-pink-100/80 dark:bg-zinc-800 text-pink-700 dark:text-pink-300'
@@ -158,7 +132,6 @@ export const ProgresoView: React.FC = () => {
           ))}
         </div>
 
-        {/* Mini Calendario superior adaptado */}
         <div className={`p-4 rounded-3xl border space-y-3 shadow-sm ${cardBg}`}>
           <div className="flex justify-between items-center text-xs font-bold">
             <span className="cursor-pointer px-2 py-1">←</span>
@@ -206,10 +179,10 @@ export const ProgresoView: React.FC = () => {
                     <span className="text-xs font-bold px-2.5 py-1 rounded-xl bg-pink-500/10 text-pink-600 dark:text-pink-400 block">
                       {item.modo === '15min' ? '15 min' : '30 min'}
                     </span>
-                    <span className="text-[9px] text-zinc-500 dark:text-zinc-400 mt-1 block">{item.ejerciciosCount || 6} ejercicios</span>
                   </div>
                   <button 
-                    onClick={() => eliminarEntrenamiento(item.id)}
+                    type="button"
+                    onClick={() => setItemAEliminar(item)}
                     className="p-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-500 transition text-xs"
                     title="Eliminar registro"
                   >
@@ -226,6 +199,7 @@ export const ProgresoView: React.FC = () => {
 
   return (
     <div className="max-w-md mx-auto space-y-4 font-sans pb-28 animate-fadeIn p-4">
+      {/* 1. PROGRESO GENERAL UNIFICADO */}
       <div className={`p-5 rounded-3xl border shadow-sm space-y-4 ${
         tema === 'light'
           ? 'bg-gradient-to-br from-pink-50/70 via-rose-50/40 to-white border-pink-200 text-zinc-900'
@@ -268,28 +242,34 @@ export const ProgresoView: React.FC = () => {
           <div>
             <h2 className="text-sm font-bold">Un paso a la vez 🌷</h2>
             <p className={`text-xs mt-1 ${subText}`}>
-              Has completado {completadasCount} de {totalTareas} actividades de hoy.
+              Has completado {completadasGlobal} de {totalActividadesGlobal} actividades de hoy.
             </p>
           </div>
         </div>
 
         <div className="grid grid-cols-3 gap-2 pt-2 border-t border-pink-200/60 dark:border-zinc-800 text-center text-xs font-bold">
-          <div className="p-2 rounded-2xl bg-white/70 dark:bg-zinc-900/60 shadow-xs">
-            <span className="text-pink-600 dark:text-pink-400 block text-sm">✓ {completadasCount}</span>
-            <span className="text-[10px] text-zinc-500 dark:text-zinc-400 font-normal">Completadas</span>
+          <div className={`p-2.5 rounded-2xl shadow-xs ${
+            tema === 'light' ? 'bg-white/90 border border-pink-200/60 text-zinc-800' : 'bg-zinc-900/60 text-white border border-zinc-800/80'
+          }`}>
+            <span className="text-pink-600 dark:text-pink-400 block text-sm font-black">✓ {completadasGlobal}</span>
+            <span className={`text-[10px] font-semibold ${tema === 'light' ? 'text-zinc-500' : 'text-zinc-400'}`}>Completadas</span>
           </div>
-          <div className="p-2 rounded-2xl bg-white/70 dark:bg-zinc-900/60 shadow-xs">
-            <span className="text-pink-600 dark:text-pink-400 block text-sm">⏱ 1h 20m</span>
-            <span className="text-[10px] text-zinc-500 dark:text-zinc-400 font-normal">Tiempo activo</span>
+          <div className={`p-2.5 rounded-2xl shadow-xs ${
+            tema === 'light' ? 'bg-white/90 border border-pink-200/60 text-zinc-800' : 'bg-zinc-900/60 text-white border border-zinc-800/80'
+          }`}>
+            <span className="text-pink-600 dark:text-pink-400 block text-sm font-black">⏱ {minutosActivosHoy} min</span>
+            <span className={`text-[10px] font-semibold ${tema === 'light' ? 'text-zinc-500' : 'text-zinc-400'}`}>Tiempo activo</span>
           </div>
-          <div className="p-2 rounded-2xl bg-white/70 dark:bg-zinc-900/60 shadow-xs">
-            <span className="text-pink-600 dark:text-pink-400 block text-sm">🔥 210</span>
-            <span className="text-[10px] text-zinc-500 dark:text-zinc-400 font-normal">Calorías</span>
+          <div className={`p-2.5 rounded-2xl shadow-xs ${
+            tema === 'light' ? 'bg-white/90 border border-pink-200/60 text-zinc-800' : 'bg-zinc-900/60 text-white border border-zinc-800/80'
+          }`}>
+            <span className="text-pink-600 dark:text-pink-400 block text-sm font-black">🔥 {caloriasHoy}</span>
+            <span className={`text-[10px] font-semibold ${tema === 'light' ? 'text-zinc-500' : 'text-zinc-400'}`}>Calorías</span>
           </div>
         </div>
       </div>
 
-      {/* TU SEMANA (Adaptado con contraste impecable en tema claro) */}
+      {/* TU SEMANA */}
       <div className={`p-4 rounded-3xl border space-y-3 shadow-sm ${cardBg}`}>
         <div className="flex justify-between items-center">
           <h2 className="text-xs font-bold uppercase tracking-wider text-pink-500">
@@ -329,13 +309,15 @@ export const ProgresoView: React.FC = () => {
         </div>
       </div>
 
+      {/* 🎯 AVANCE DE MIS METAS */}
       <div className={`p-4 rounded-3xl border space-y-3 shadow-sm ${cardBg}`}>
         <div className="flex justify-between items-center">
           <h2 className="text-xs font-bold uppercase tracking-wider text-pink-500">
             🎯 Avance de Mis Metas
           </h2>
           <button 
-            onClick={() => setSubVista('metas')}
+            type="button"
+            onClick={() => onNavigate ? onNavigate('plan', 'metas') : null}
             className="text-xs font-bold text-pink-500 hover:underline"
           >
             Ver metas →
@@ -343,15 +325,29 @@ export const ProgresoView: React.FC = () => {
         </div>
 
         <div className="space-y-3 pt-1 text-xs">
-          <div className="space-y-1">
-            <div className="flex justify-between font-bold">
-              <span>🍑 Mantener mi rutina</span>
-              <span className="text-pink-500">86%</span>
-            </div>
-            <div className={`w-full h-2 rounded-full overflow-hidden ${tema === 'light' ? 'bg-pink-100' : 'bg-zinc-800'}`}>
-              <div className="bg-pink-500 h-full rounded-full" style={{ width: '86%' }}></div>
-            </div>
-          </div>
+          {metasReales.length === 0 ? (
+            <p className={`text-xs italic py-2 text-center ${subText}`}>
+              Aún no tienes metas creadas. ¡Crea una en la sección Plan! 🌸
+            </p>
+          ) : (
+            metasReales.slice(0, 2).map((meta) => {
+              const areaFormateada = meta.area ? meta.area.replace('_', ' & ').replace(/^\w/, c => c.toUpperCase()) : '';
+              return (
+                <div key={meta.id} className="space-y-1">
+                  <div className="flex justify-between font-bold">
+                    <span>{meta.icono || '🎯'} {meta.nombre}</span>
+                    <span className="text-pink-500">{meta.progreso || 0}%</span>
+                  </div>
+                  {meta.area && (
+                    <span className={`text-[10px] block capitalize ${subText}`}>{areaFormateada}</span>
+                  )}
+                  <div className={`w-full h-2 rounded-full overflow-hidden ${tema === 'light' ? 'bg-pink-100' : 'bg-zinc-800'}`}>
+                    <div className="bg-pink-500 h-full rounded-full transition-all duration-500" style={{ width: `${meta.progreso || 0}%` }}></div>
+                  </div>
+                </div>
+              );
+            })
+          )}
         </div>
       </div>
 
@@ -421,6 +417,7 @@ export const ProgresoView: React.FC = () => {
             🍑 Actividad Reciente
           </h2>
           <button 
+            type="button"
             onClick={() => setSubVista('historial')}
             className="text-xs font-bold text-pink-500 hover:underline"
           >
@@ -444,7 +441,8 @@ export const ProgresoView: React.FC = () => {
                   </div>
                 </div>
                 <button 
-                  onClick={() => eliminarEntrenamiento(item.id)}
+                  type="button"
+                  onClick={() => setItemAEliminar(item)}
                   className="p-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-500 transition text-[10px]"
                   title="Eliminar"
                 >
@@ -455,6 +453,37 @@ export const ProgresoView: React.FC = () => {
           )}
         </div>
       </div>
+
+      {/* Modal de confirmación personalizado */}
+      {itemAEliminar && (
+        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className={`w-full max-w-xs p-5 rounded-3xl border shadow-xl space-y-4 text-center ${cardBg}`}>
+            <div className="w-12 h-12 rounded-full bg-rose-500/10 text-rose-500 flex items-center justify-center mx-auto text-xl">
+              🗑️
+            </div>
+            <div className="space-y-1">
+              <h3 className="text-sm font-black">¿Eliminar actividad?</h3>
+              <p className={`text-xs ${subText}`}>¿Deseas borrar "{itemAEliminar.rutinaNombre}" de tu historial?</p>
+            </div>
+            <div className="grid grid-cols-2 gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setItemAEliminar(null)}
+                className={`py-2.5 rounded-xl font-bold text-xs border ${tema === 'light' ? 'bg-zinc-100 border-zinc-200 text-zinc-700' : 'bg-zinc-800 border-zinc-700 text-zinc-300'}`}
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                onClick={confirmarEliminacion}
+                className="py-2.5 rounded-xl font-black text-xs bg-rose-500 hover:bg-rose-600 text-white shadow-md shadow-rose-500/20"
+              >
+                Sí, eliminar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

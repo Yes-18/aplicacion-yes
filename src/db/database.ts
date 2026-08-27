@@ -14,6 +14,7 @@ export interface CheckInMiEspacio {
   energia: number;
   estres: number;
   sueno: number;
+  horasSueno?: number; // Horas reales de descanso
   emocionesPrincipales?: string[];
   notaReflexion?: string;
   comparacion?: {

@@ -52,12 +52,70 @@ export const CuerpoSaludView: React.FC<CuerpoSaludViewProps> = ({ onVolver }) =>
   const [categoriaFiltro, setCategoriaFiltro] = useState<string>('todos');
   const [ejercicioSeleccionadoId, setEjercicioSeleccionadoId] = useState<string | null>(null);
 
+  // Estados para Cuidado Diario conectados a base de datos
+  const [horasSuenoTexto, setHorasSuenoTexto] = useState<string>('Sin registro');
+  const [entrenamientosHoyCount, setEntrenamientosHoyCount] = useState<number>(0);
+  const [mostrarModalHorasSueno, setMostrarModalHorasSueno] = useState<boolean>(false);
+  const [inputHorasNuevas, setInputHorasNuevas] = useState<string>('7.5');
+
   useEffect(() => {
     const guardada = localStorage.getItem('yes_sesion_entrenamiento');
     if (guardada) {
       try { setSesionPendiente(JSON.parse(guardada)); } catch { localStorage.removeItem('yes_sesion_entrenamiento'); }
     }
+    cargarDatosCuidadoDiario();
   }, [iniciandoEntrenamiento]);
+
+  const cargarDatosCuidadoDiario = async () => {
+    try {
+      const hoyISO = new Date().toISOString().split('T')[0];
+
+      // 1. Cargar el último registro de horas de sueño
+      const ultimosCheckins = await db.miEspacio.orderBy('timestamp').reverse().toArray();
+      if (ultimosCheckins.length > 0 && typeof ultimosCheckins[0].horasSueno === 'number') {
+        const hrs = ultimosCheckins[0].horasSueno;
+        setHorasSuenoTexto(`${hrs} hrs`);
+      } else {
+        setHorasSuenoTexto('Sin registro');
+      }
+
+      // 2. Cargar entrenamientos hechos hoy
+      const listEntrenamientos = await db.entrenamientos.where('fecha').equals(hoyISO).toArray();
+      setEntrenamientosHoyCount(listEntrenamientos.length);
+    } catch (err) {
+      console.error("Error al cargar cuidado diario:", err);
+    }
+  };
+
+  const guardarHorasSuenoRapido = async () => {
+    try {
+      sound.playPorNombre('chime_floral');
+      const hoyISO = new Date().toISOString().split('T')[0];
+      const horasNum = parseFloat(inputHorasNuevas) || 7;
+
+      const checkinHoy = await db.miEspacio.where('fecha').equals(hoyISO).first();
+      if (checkinHoy && checkinHoy.id) {
+        await db.miEspacio.update(checkinHoy.id, { horasSueno: horasNum });
+      } else {
+        await db.miEspacio.add({
+          fecha: hoyISO,
+          timestamp: Date.now(),
+          animo: 3,
+          energia: 3,
+          estres: 2,
+          sueno: 4,
+          horasSueno: horasNum
+        });
+      }
+
+      setMostrarModalHorasSueno(false);
+      cargarDatosCuidadoDiario();
+      setToastMensaje("🌙 ¡Horas de sueño guardadas!");
+      setTimeout(() => setToastMensaje(null), 2000);
+    } catch (err) {
+      console.error("Error al guardar horas de sueño:", err);
+    }
+  };
 
   const listaEjerciciosHub = modoSeleccionado === '15min' 
     ? rutinaActual.ejerciciosIds.filter((e: { id: string }) => rutinaActual.ejerciciosCortosIds.includes(e.id))
@@ -84,6 +142,7 @@ export const CuerpoSaludView: React.FC<CuerpoSaludViewProps> = ({ onVolver }) =>
       modo: 'completa',
       ejerciciosCount: 1
     });
+    await cargarDatosCuidadoDiario();
     setToastMensaje(`🎉 ¡Excelente! Sesión "${titulo}" guardada.`);
     setTimeout(() => {
       setToastMensaje(null);
@@ -132,13 +191,55 @@ export const CuerpoSaludView: React.FC<CuerpoSaludViewProps> = ({ onVolver }) =>
             limpiarRespaldo();
             setIniciandoEntrenamiento(false);
             setListaEjerciciosPersonalizada(null);
+            cargarDatosCuidadoDiario();
             setVistaActual('hub');
           }}
         />
       )}
 
+      {/* Modal rápido para registrar horas de sueño */}
+      {mostrarModalHorasSueno && (
+        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className={`w-full max-w-xs p-5 rounded-3xl border shadow-xl space-y-4 text-center ${
+            tema === 'light' ? 'bg-white border-pink-200 text-zinc-900' : 'bg-zinc-900 border-zinc-800 text-white'
+          }`}>
+            <div className="w-12 h-12 rounded-full bg-pink-500/10 text-pink-500 flex items-center justify-center mx-auto text-xl">
+              🌙
+            </div>
+            <div className="space-y-1">
+              <h3 className="text-sm font-black">Registrar horas de sueño</h3>
+              <p className="text-xs text-zinc-400">¿Cuántas horas dormiste anoche?</p>
+            </div>
+            <input
+              type="number"
+              step="0.5"
+              value={inputHorasNuevas}
+              onChange={(e) => setInputHorasNuevas(e.target.value)}
+              className="w-full p-2.5 rounded-xl border text-center font-bold text-sm bg-zinc-950 text-white border-zinc-700"
+              placeholder="Ej. 7.5"
+            />
+            <div className="grid grid-cols-2 gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setMostrarModalHorasSueno(false)}
+                className="py-2.5 rounded-xl font-bold text-xs bg-zinc-800 text-zinc-300"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                onClick={guardarHorasSuenoRapido}
+                className="py-2.5 rounded-xl font-black text-xs bg-pink-500 text-white shadow-md"
+              >
+                Guardar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* ========================================================= */}
-      {/* VISTA: ¿QUÉ TE PASA? (SELECTOR DE LESIONES ESTILO IMAGEN) */}
+      {/* VISTA: ¿QUÉ TE PASA? (SELECTOR DE LESIONES)                */}
       {/* ========================================================= */}
       {vistaActual === 'selectorLesiones' ? (
         <div className="space-y-4 animate-fadeIn">
@@ -240,7 +341,7 @@ export const CuerpoSaludView: React.FC<CuerpoSaludViewProps> = ({ onVolver }) =>
         </div>
       ) : vistaActual === 'detalleMovimiento' && sesionActiva ? (
         /* ========================================================= */
-        /* VISTA: DETALLE DE SESIÓN DE MOVIMIENTO                      */
+        /* VISTA: DETALLE DE SESIÓN DE MOVIMIENTO                    */
         /* ========================================================= */
         <div className="space-y-4 animate-fadeIn">
           <div className={`p-4 rounded-3xl border shadow-sm flex items-center justify-between ${
@@ -344,7 +445,7 @@ export const CuerpoSaludView: React.FC<CuerpoSaludViewProps> = ({ onVolver }) =>
                 });
                 setVistaActual('detalleMovimiento');
               }}
-              className="w-full py-2.5 bg-pink-500 hover:bg-pink-600 text-white font-black rounded-xl text-xs shadow-md transition"
+              className="w-full py-2.5 bg-pink-500 hover:bg-pink-600 text-white font-black rounded-2xl text-xs shadow-md transition"
             >
               Ver sesión y empezar ›
             </button>
@@ -829,23 +930,28 @@ export const CuerpoSaludView: React.FC<CuerpoSaludViewProps> = ({ onVolver }) =>
             <span className="text-pink-500 text-xs font-bold">Ver más ›</span>
           </div>
 
-          {/* 🌱 6. CUIDADO DIARIO */}
+          {/* 🌱 6. CUIDADO DIARIO (Muestra entrenamientos y horas de sueño reales con opción de registrar) */}
           <div className={`p-4 rounded-3xl border shadow-sm space-y-2 ${
             tema === 'light' ? 'bg-white border-pink-200 text-zinc-800' : 'bg-zinc-900 border-zinc-800 text-white'
           }`}>
-            <h3 className="text-xs font-black uppercase text-pink-500 tracking-wider">🌱 Cuidado diario</h3>
-            <div className="grid grid-cols-3 gap-2 text-center text-xs pt-1">
+            <div className="flex justify-between items-center">
+              <h3 className="text-xs font-black uppercase text-pink-500 tracking-wider">🌱 Cuidado diario</h3>
+              <button 
+                type="button"
+                onClick={() => setMostrarModalHorasSueno(true)}
+                className="text-[10px] font-bold text-pink-500 hover:underline"
+              >
+                + Registrar horas 🌙
+              </button>
+            </div>
+            <div className="grid grid-cols-2 gap-2 text-center text-xs pt-1">
               <div className={`p-2 rounded-xl border ${tema === 'light' ? 'bg-pink-50/50 border-pink-100 text-zinc-800' : 'bg-zinc-800/50 border-zinc-800 text-white'}`}>
-                <span className="block text-[10px] text-zinc-400">💧 Agua</span>
-                <span className="font-black text-pink-500">3 / 8</span>
-              </div>
-              <div className={`p-2 rounded-xl border ${tema === 'light' ? 'bg-pink-50/50 border-pink-100 text-zinc-800' : 'bg-zinc-800/50 border-zinc-800 text-white'}`}>
-                <span className="block text-[10px] text-zinc-400">🥗 Comidas</span>
-                <span className="font-black text-pink-500">2 / 3</span>
+                <span className="block text-[10px] text-zinc-400">🍑 Entrenamientos hoy</span>
+                <span className="font-black text-pink-500 text-sm">{entrenamientosHoyCount} completados</span>
               </div>
               <div className={`p-2 rounded-xl border ${tema === 'light' ? 'bg-pink-50/50 border-pink-100 text-zinc-800' : 'bg-zinc-800/50 border-zinc-800 text-white'}`}>
                 <span className="block text-[10px] text-zinc-400">🌙 Descanso</span>
-                <span className="font-black text-pink-500">7h 20m</span>
+                <span className="font-black text-pink-500 text-sm">{horasSuenoTexto}</span>
               </div>
             </div>
           </div>
