@@ -33,6 +33,8 @@ export const EntrenamientoPlayerModal: React.FC<Props> = ({
     return null;
   })();
 
+  const [calentamientoCount, setCalentamientoCount] = useState<number>(sesionPrevia?.calentamientoCount ?? 0);
+
   const [listaActiva, setListaActiva] = useState<{ id: string; series: number; reps: string | number }[]>(() => {
     if (sesionPrevia?.ejerciciosLista) return sesionPrevia.ejerciciosLista;
     return ejerciciosLista;
@@ -63,6 +65,7 @@ export const EntrenamientoPlayerModal: React.FC<Props> = ({
   const [trackIndex, setTrackIndex] = useState<number>(0);
   const [volumen, setVolumen] = useState<number>(0.25);
   const [mostrarMenuMusica, setMostrarMenuMusica] = useState<boolean>(false);
+  const [mostrarMenuVolver, setMostrarMenuVolver] = useState<boolean>(false);
   const [cambioSonado, setCambioSonado] = useState<boolean>(false);
   
   // Estado para silenciar o escuchar el video de YouTube
@@ -73,7 +76,7 @@ export const EntrenamientoPlayerModal: React.FC<Props> = ({
   const ejercicio = BIBLIOTECA_EJERCICIOS[itemActual?.id] || Object.values(BIBLIOTECA_EJERCICIOS)[0];
 
   const siguienteItem = listaActiva[indice + 1];
-  const siguienteEjercicioNombre = siguienteItem ? BIBLIOTECA_EJERCICIOS[siguienteItem.id]?.nombre : '¡Último ejercicio!';
+  const siguienteEjercicio = siguienteItem ? BIBLIOTECA_EJERCICIOS[siguienteItem.id] : null;
 
   const repsStr = String(itemActual?.reps || '').toLowerCase();
   const esUnilateral = 
@@ -81,6 +84,8 @@ export const EntrenamientoPlayerModal: React.FC<Props> = ({
     repsStr.includes('c/pierna') || 
     repsStr.includes('por lado') || 
     repsStr.includes('por pierna');
+
+  const esCalentamientoActual = indice < calentamientoCount;
 
   // 🎯 Calentamiento específico según el día de la rutina
   const obtenerMovilidadCalentamientoPorDia = () => {
@@ -133,6 +138,7 @@ export const EntrenamientoPlayerModal: React.FC<Props> = ({
   const iniciarMovilidadYRutina = () => {
     sound.playArpegioMagico();
     const movilidadEspecifica = obtenerMovilidadCalentamientoPorDia();
+    setCalentamientoCount(movilidadEspecifica.length);
     const listaCompleta = [...movilidadEspecifica, ...ejerciciosLista];
     setListaActiva(listaCompleta);
     setIndice(0);
@@ -174,10 +180,10 @@ export const EntrenamientoPlayerModal: React.FC<Props> = ({
 
   useEffect(() => {
     if (fase !== 'celebracion' && fase !== 'calentamiento_opcion' && fase !== 'caminadora_timer' && fase !== 'transicion_movilidad') {
-      const sesionActiva = { rutinaNombre, ejerciciosLista: listaActiva, modo, indice, serie, fase, tiempo, tiempoTotalFase };
+      const sesionActiva = { rutinaNombre, ejerciciosLista: listaActiva, modo, indice, serie, fase, tiempo, tiempoTotalFase, calentamientoCount };
       localStorage.setItem(sesionGuardadaKey, JSON.stringify(sesionActiva));
     }
-  }, [indice, serie, fase, tiempo, tiempoTotalFase, rutinaNombre, modo, listaActiva]);
+  }, [indice, serie, fase, tiempo, tiempoTotalFase, rutinaNombre, modo, listaActiva, calentamientoCount]);
 
   const limpiarRespaldo = () => {
     localStorage.removeItem(sesionGuardadaKey);
@@ -218,6 +224,34 @@ export const EntrenamientoPlayerModal: React.FC<Props> = ({
       sound.playArpegioMagico();
       setFase('celebracion');
     }
+  };
+
+  const saltarDescanso = () => {
+    sound.playClick();
+    if (serie < (itemActual?.series || 3)) {
+      empezarSerie();
+    } else {
+      irAlSiguiente();
+    }
+  };
+
+  const repetirSerieActual = () => {
+    sound.playClick();
+    setFase('ejecutando');
+    const duracion = ejercicio?.duracionEstimadaSegundos || 40;
+    setTiempo(duracion);
+    setTiempoTotalFase(duracion);
+    setCambioSonado(false);
+  };
+
+  const reiniciarEjercicioActual = () => {
+    sound.playClick();
+    setSerie(1);
+    setFase('ejecutando');
+    const duracion = ejercicio?.duracionEstimadaSegundos || 40;
+    setTiempo(duracion);
+    setTiempoTotalFase(duracion);
+    setCambioSonado(false);
   };
 
   const confirmarFinalizacion = async () => {
@@ -280,18 +314,18 @@ export const EntrenamientoPlayerModal: React.FC<Props> = ({
     return `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
   };
 
-  // Dinámicas de tema claro y oscuro
-  const bgColor = tema === 'light' ? 'bg-zinc-50 text-zinc-900' : 'bg-[#121620] text-white';
+  // Dinámicas de tema claro y oscuro limpios y adaptados
+  const bgColor = tema === 'light' ? 'bg-zinc-100 text-zinc-900' : 'bg-[#121620] text-white';
   const cardBg = tema === 'light' ? 'bg-white border-pink-200 text-zinc-900 shadow-sm' : 'bg-zinc-900 border-zinc-800 text-white';
   const badgeBg = tema === 'light' ? 'bg-pink-100 text-pink-700' : 'bg-zinc-800 text-zinc-300';
   const controlBtnBg = tema === 'light' ? 'bg-white border-pink-200 text-zinc-700 hover:bg-pink-50 shadow' : 'bg-zinc-900 border-zinc-800 text-zinc-300 hover:bg-zinc-800';
+  const modalOptBg = tema === 'light' ? 'bg-pink-50/80 hover:bg-pink-100/80 text-zinc-800 border border-pink-100' : 'bg-zinc-800/50 hover:bg-zinc-800 text-white border border-zinc-700/50';
 
   const radio = 42;
   const circunferencia = 2 * Math.PI * radio;
   const progreso = tiempoTotalFase > 0 ? tiempo / tiempoTotalFase : 0;
   const trazoOffset = circunferencia - progreso * circunferencia;
   const esSegundoLado = esUnilateral && fase === 'ejecutando' && tiempo <= mitadTiempo;
-  const progresoGlobal = ((indice + 1) / listaActiva.length) * 100;
 
   if (!itemActual || !ejercicio) return null;
 
@@ -299,6 +333,61 @@ export const EntrenamientoPlayerModal: React.FC<Props> = ({
     <div className={`fixed inset-0 w-screen h-screen z-[9999999] ${bgColor} flex flex-col overflow-hidden animate-fadeIn font-sans select-none`}>
        
        {musicaActiva && <audio ref={audioRef} autoPlay loop src={PLAYLIST_MUSICA[trackIndex].url} />}
+
+       {/* MODAL DE SEGURIDAD AL PRESIONAR ← Volver con estilos adaptados al tema */}
+       {mostrarMenuVolver && (
+         <div className="absolute inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+           <div className={`w-full max-w-sm rounded-3xl p-5 space-y-4 shadow-2xl border ${cardBg}`}>
+             <div className="text-center space-y-1">
+               <h3 className="text-base font-black">¿Qué deseas hacer?</h3>
+               <p className={`text-xs ${tema === 'light' ? 'text-zinc-500' : 'text-zinc-400'}`}>Elige una opción para no perder tu ritmo.</p>
+             </div>
+             
+             <div className="space-y-2 text-xs">
+               <button
+                 onClick={() => { setMostrarMenuVolver(false); reiniciarEjercicioActual(); }}
+                 className={`w-full py-3 px-4 rounded-2xl text-left font-bold transition flex items-center gap-2.5 ${modalOptBg}`}
+               >
+                 <span className="text-base">🔄</span>
+                 <div>
+                   <span className="block font-black">Reiniciar ejercicio</span>
+                   <span className={`text-[10px] ${tema === 'light' ? 'text-zinc-500' : 'text-zinc-400'}`}>Vuelve a empezar desde la primera serie</span>
+                 </div>
+               </button>
+
+               <button
+                 onClick={() => { setMostrarMenuVolver(false); irAlAnterior(); }}
+                 disabled={indice === 0}
+                 className={`w-full py-3 px-4 rounded-2xl text-left font-bold transition flex items-center gap-2.5 disabled:opacity-40 ${modalOptBg}`}
+               >
+                 <span className="text-base">⏮</span>
+                 <div>
+                   <span className="block font-black">Ir al ejercicio anterior</span>
+                   <span className={`text-[10px] ${tema === 'light' ? 'text-zinc-500' : 'text-zinc-400'}`}>Regresa al ejercicio previo</span>
+                 </div>
+               </button>
+
+               <button
+                 onClick={() => { setMostrarMenuVolver(false); onClose(); }}
+                 className="w-full py-3 px-4 rounded-2xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-500 text-left font-bold transition flex items-center gap-2.5 border border-rose-500/20"
+               >
+                 <span className="text-base">✕</span>
+                 <div>
+                   <span className="block font-black">Salir del entrenamiento</span>
+                   <span className="text-[10px] opacity-75">Guarda tu progreso actual y sal</span>
+                 </div>
+               </button>
+             </div>
+
+             <button
+               onClick={() => setMostrarMenuVolver(false)}
+               className={`w-full py-3 font-black rounded-2xl text-xs transition border ${controlBtnBg}`}
+             >
+               Cancelar
+             </button>
+           </div>
+         </div>
+       )}
 
        {/* FASE 1: PREGUNTA DE CALENTAMIENTO */}
        {fase === 'calentamiento_opcion' ? (
@@ -315,7 +404,7 @@ export const EntrenamientoPlayerModal: React.FC<Props> = ({
              <button
                onClick={() => { sound.playClick(); setFase('caminadora_timer'); }}
                className={`w-full p-4 rounded-2xl border text-left transition flex justify-between items-center group ${
-                 tema === 'light' ? 'bg-white border-pink-200 hover:border-pink-400' : 'bg-zinc-900 border-zinc-800 hover:border-pink-500'
+                 tema === 'light' ? 'bg-white border-pink-200 hover:border-pink-400 shadow-sm' : 'bg-zinc-900 border-zinc-800 hover:border-pink-500'
                }`}
              >
                <div>
@@ -328,7 +417,7 @@ export const EntrenamientoPlayerModal: React.FC<Props> = ({
              <button
                onClick={iniciarMovilidadYRutina}
                className={`w-full p-4 rounded-2xl border text-left transition flex justify-between items-center group ${
-                 tema === 'light' ? 'bg-white border-pink-200 hover:border-pink-400' : 'bg-zinc-900 border-zinc-800 hover:border-pink-500'
+                 tema === 'light' ? 'bg-white border-pink-200 hover:border-pink-400 shadow-sm' : 'bg-zinc-900 border-zinc-800 hover:border-pink-500'
                }`}
              >
                <div>
@@ -411,22 +500,27 @@ export const EntrenamientoPlayerModal: React.FC<Props> = ({
            </button>
          </div>
        ) : (
-         /* FASE 5: REPRODUCTOR MANOS LIBRES CON TEMA ADAPTABLE */
-         <>
-           <div className="w-full bg-zinc-800 h-1 shrink-0 overflow-hidden">
-             <div className="bg-pink-500 h-full transition-all duration-500 ease-out" style={{ width: `${progresoGlobal}%` }} />
-           </div>
-
-           <div className="px-5 py-3 flex justify-between items-center shrink-0">
-             <button onClick={() => { sound.playClick(); onClose(); }} className={`text-base font-bold ${tema === 'light' ? 'text-zinc-600 hover:text-zinc-900' : 'text-zinc-400 hover:text-white'}`}>
-               ✕
+         /* FASE 5: REPRODUCTOR OPTIMIZADO CON CONTROLES CONTEXTUALES Y TEMA CLARO PULIDO */
+         <div className="flex-1 flex flex-col overflow-hidden">
+           
+           {/* HEADER CLARO CON BOTÓN VOLVER Y MÚSICA */}
+           <div className="px-5 py-2.5 flex justify-between items-center shrink-0">
+             <button onClick={() => { sound.playClick(); setMostrarMenuVolver(true); }} className={`text-xs font-bold ${tema === 'light' ? 'text-zinc-600 hover:text-zinc-900' : 'text-zinc-400 hover:text-white'}`}>
+               ← Volver
              </button>
-             <div className="text-center">
-               <h2 className="text-xs font-bold tracking-wide">{ejercicio.nombre}</h2>
-               <div className={`inline-block mt-1 px-3 py-0.5 rounded-full text-[10px] font-semibold ${badgeBg}`}>
-                 Serie {serie} / {itemActual.series}
+             
+             <div className="text-center px-2 flex-1">
+               <span className="text-[9px] font-black uppercase tracking-widest text-pink-500 block">
+                 {esCalentamientoActual ? '🔥 Calentamiento' : '🍑 Rutina Principal'}
+               </span>
+               <h2 className="text-base sm:text-lg font-black tracking-wider uppercase text-pink-500 drop-shadow-sm">
+                 {ejercicio.nombre}
+               </h2>
+               <div className={`inline-block mt-0.5 px-2.5 py-0.5 rounded-full text-[10px] font-semibold ${badgeBg}`}>
+                 Serie {serie} de {itemActual.series}
                </div>
              </div>
+
              <button 
                onClick={() => { sound.playClick(); setMostrarMenuMusica(!mostrarMenuMusica); }} 
                className={`text-sm p-1.5 rounded-full ${musicaActiva ? 'text-pink-500 bg-pink-500/10' : tema === 'light' ? 'text-zinc-600 bg-zinc-200' : 'text-zinc-400 bg-zinc-800/60'}`}
@@ -434,6 +528,7 @@ export const EntrenamientoPlayerModal: React.FC<Props> = ({
                🎵
              </button>
 
+             {/* MENÚ DE MÚSICA */}
              {mostrarMenuMusica && (
                <div className={`absolute right-5 top-12 w-56 p-3 border rounded-2xl shadow-2xl z-50 text-xs space-y-3 ${
                  tema === 'light' ? 'bg-white border-pink-200 text-zinc-900' : 'bg-zinc-900 border-zinc-800 text-white'
@@ -488,7 +583,7 @@ export const EntrenamientoPlayerModal: React.FC<Props> = ({
              )}
            </div>
 
-           {/* Video de YouTube */}
+           {/* VIDEO TAMAÑO ANTERIOR (h-36 sm:h-44) */}
            <div className="px-4 shrink-0">
              <div className="relative w-full h-36 sm:h-44 rounded-2xl overflow-hidden bg-zinc-900 shadow-md">
                <iframe 
@@ -499,96 +594,111 @@ export const EntrenamientoPlayerModal: React.FC<Props> = ({
                />
                <button
                  onClick={() => setVideoSilenciado(!videoSilenciado)}
-                 className="absolute bottom-2 right-2 bg-black/70 hover:bg-black text-white text-[10px] font-bold px-2.5 py-1 rounded-xl backdrop-blur-sm transition z-10 flex items-center gap-1.5 shadow"
+                 className="absolute bottom-2 right-2 bg-black/70 hover:bg-black text-white text-[10px] font-bold px-2.5 py-1 rounded-xl backdrop-blur-sm transition z-10 flex items-center gap-1 shadow"
                >
-                 {videoSilenciado ? '🔇 Video Silenciado' : '🔊 Escuchando Video'}
+                 {videoSilenciado ? '🔇 Silenciado' : '🔊 Con Audio'}
                </button>
              </div>
            </div>
 
-           {/* CONTENEDOR CENTRAL: TEMPORIZADOR Y TARJETA ADAPTABLE */}
-           <div className="flex-1 flex flex-col items-center justify-around px-4 py-2 text-center overflow-y-auto space-y-2">
+           {/* CONTENIDO CENTRAL SEGÚN FASE (EJERCICIO VS DESCANSO) */}
+           <div className="flex-1 flex flex-col items-center justify-around px-4 py-1.5 text-center overflow-y-auto space-y-1.5">
              
-             {/* Tarjeta de instrucciones adaptativa */}
-             <div className={`w-full max-w-sm rounded-2xl p-2.5 text-left text-xs space-y-1 border shadow-sm ${cardBg}`}>
-               <div className="flex justify-between items-center text-[10px] font-black uppercase text-pink-500 border-b border-zinc-200 dark:border-zinc-800 pb-1">
-                 <span>Meta: {itemActual.reps}</span>
-                 {ejercicio.respiracion && <span className="text-zinc-500 dark:text-zinc-400">🌬️ {ejercicio.respiracion}</span>}
-               </div>
-               <p className={`text-[11px] line-clamp-2 ${tema === 'light' ? 'text-zinc-700' : 'text-zinc-200'}`}>• {ejercicio.instrucciones?.[0] || 'Mantén postura firme y controlada.'}</p>
-               {ejercicio.sustitucion && (
-                 <div className="text-[10px] text-pink-500 bg-pink-500/10 px-2 py-0.5 rounded-lg inline-block border border-pink-500/20">
-                   💡 Alternativa: <b>{ejercicio.sustitucion}</b>
+             {fase === 'ejecutando' ? (
+               <>
+                 {/* TARJETA DE INSTRUCCIONES */}
+                 <div className={`w-full max-w-sm rounded-2xl p-2.5 text-left text-xs space-y-1 border shadow-sm ${cardBg}`}>
+                   <div className="flex justify-between items-center text-[10px] font-black uppercase text-pink-500 border-b border-zinc-200 dark:border-zinc-800 pb-1">
+                     <span>Meta: {itemActual.reps}</span>
+                     {ejercicio.respiracion && <span className="text-zinc-500 dark:text-zinc-400">🌬️ {ejercicio.respiracion}</span>}
+                   </div>
+                   <p className={`text-[11px] line-clamp-2 ${tema === 'light' ? 'text-zinc-700' : 'text-zinc-200'}`}>• {ejercicio.instrucciones?.[0] || 'Mantén postura firme y controlada.'}</p>
                  </div>
-               )}
-             </div>
 
-             {esUnilateral && fase === 'ejecutando' && (
-               <div className={`px-4 py-1 rounded-full text-xs font-black uppercase tracking-wider animate-bounce ${
-                 esSegundoLado ? 'bg-rose-500 text-white shadow-lg shadow-rose-500/30' : 'bg-pink-500/20 text-pink-500 border border-pink-500/40'
-               }`}>
-                 {esSegundoLado ? '🔄 ¡Cambia de lado / pierna!' : '▶ Primer lado'}
-               </div>
+                 {esUnilateral && (
+                   <div className={`px-4 py-1 rounded-full text-xs font-black uppercase tracking-wider animate-bounce ${
+                     esSegundoLado ? 'bg-rose-500 text-white shadow-lg shadow-rose-500/30' : 'bg-pink-500/20 text-pink-500 border border-pink-500/40'
+                   }`}>
+                     {esSegundoLado ? '🔄 ¡Cambia de lado / pierna!' : '▶ Primer lado'}
+                   </div>
+                 )}
+
+                 {/* TEMPORIZADOR CIRCULAR */}
+                 <div className="relative w-24 h-24 sm:w-28 sm:h-28 flex items-center justify-center my-auto">
+                   <svg className="w-full h-full -rotate-90" viewBox="0 0 100 100">
+                     <circle cx="50" cy="50" r={radio} className={tema === 'light' ? 'stroke-zinc-200' : 'stroke-zinc-800'} strokeWidth="6" fill="transparent" />
+                     <circle cx="50" cy="50" r={radio} className={esSegundoLado ? 'stroke-rose-500' : 'stroke-pink-500'} strokeWidth="6" strokeLinecap="round" fill="transparent" style={{ strokeDasharray: circunferencia, strokeDashoffset: trazoOffset, transition: 'stroke-dashoffset 1s linear' }} />
+                   </svg>
+                   <div className="absolute flex flex-col items-center px-2">
+                     <span className={`text-base sm:text-lg font-black ${esSegundoLado ? 'text-rose-500' : 'text-pink-500'}`}>
+                       {itemActual.reps}
+                     </span>
+                     <span className="text-[9px] font-bold text-zinc-400 uppercase tracking-wider mt-0.5">
+                       {esUnilateral ? 'por lado' : 'repeticiones'}
+                     </span>
+                   </div>
+                 </div>
+
+                 {/* CONTROLES DURANTE EL EJERCICIO */}
+                 <div className="w-full max-w-sm space-y-2">
+                   <div className="grid grid-cols-2 gap-2">
+                     <button 
+                       onClick={() => { sound.playClick(); setPausado(!pausado); }} 
+                       className={`py-3 rounded-2xl font-bold text-xs border transition ${controlBtnBg}`}
+                     >
+                       {pausado ? '▶ Reanudar' : '⏸ Pausar'}
+                     </button>
+                     <button 
+                       onClick={finalizarSerie} 
+                       className="py-3 bg-pink-500 hover:bg-pink-600 text-white font-black rounded-2xl text-xs shadow-lg shadow-pink-500/20 transition"
+                     >
+                       ✓ Completar serie
+                     </button>
+                   </div>
+                 </div>
+               </>
+             ) : (
+               <>
+                 {/* ESTADO DE DESCANSO CON OPCIÓN DE REPETIR SERIE */}
+                 <div className="w-full max-w-sm space-y-3 my-auto py-2">
+                   <div className="py-5 px-4 rounded-3xl border shadow-md bg-pink-500/10 border-pink-500/30 space-y-1">
+                     <span className="text-3xl sm:text-4xl font-black text-pink-500 tracking-wider block">{tiempo}s</span>
+                     <span className="text-xs font-black uppercase tracking-widest text-pink-500 block">Descanso</span>
+                   </div>
+
+                   <div className="grid grid-cols-2 gap-2">
+                     <button 
+                       onClick={repetirSerieActual}
+                       className={`py-3 rounded-2xl font-bold text-xs border transition flex items-center justify-center gap-1.5 ${controlBtnBg}`}
+                     >
+                       <span>🔄</span>
+                       <span>Repetir serie</span>
+                     </button>
+
+                     <button 
+                       onClick={saltarDescanso}
+                       className="py-3 bg-pink-500 hover:bg-pink-600 text-white font-black rounded-2xl text-xs shadow-lg shadow-pink-500/20 transition flex items-center justify-center gap-1.5"
+                     >
+                       <span>⏭</span>
+                       <span>Saltar descanso</span>
+                     </button>
+                   </div>
+
+                   {siguienteEjercicio && (
+                     <div className={`p-3 rounded-2xl border text-left flex items-center justify-between ${cardBg}`}>
+                       <div>
+                         <span className="text-[10px] font-black uppercase text-pink-500 block">Siguiente ejercicio</span>
+                         <h4 className="text-xs font-black uppercase">{siguienteEjercicio.nombre}</h4>
+                       </div>
+                       <span className="text-[10px] font-bold text-zinc-400">Pronto</span>
+                     </div>
+                   )}
+                 </div>
+               </>
              )}
 
-             {/* Temporizador Circular */}
-             <div className="relative w-28 h-28 sm:w-32 sm:h-32 flex items-center justify-center my-auto">
-               <svg className="w-full h-full -rotate-90" viewBox="0 0 100 100">
-                 <circle cx="50" cy="50" r={radio} className={tema === 'light' ? 'stroke-zinc-200' : 'stroke-zinc-800'} strokeWidth="6" fill="transparent" />
-                 <circle cx="50" cy="50" r={radio} className={fase === 'descanso' ? 'stroke-zinc-400' : (esSegundoLado ? 'stroke-rose-500' : 'stroke-pink-500')} strokeWidth="6" strokeLinecap="round" fill="transparent" style={{ strokeDasharray: circunferencia, strokeDashoffset: trazoOffset, transition: 'stroke-dashoffset 1s linear' }} />
-               </svg>
-               <div className="absolute flex flex-col items-center px-2">
-                 <span className={`text-lg sm:text-xl font-black ${fase === 'descanso' ? 'text-zinc-500 dark:text-zinc-300' : (esSegundoLado ? 'text-rose-500' : 'text-pink-500')}`}>
-                   {fase === 'descanso' ? `${tiempo}s` : itemActual.reps}
-                 </span>
-                 <span className="text-[9px] font-bold text-zinc-400 uppercase tracking-wider mt-0.5">
-                   {fase === 'descanso' ? 'descanso' : (esUnilateral ? 'por lado' : 'repeticiones')}
-                 </span>
-               </div>
-             </div>
-
-             {/* Controles de navegación manual */}
-             <div className="flex items-center justify-between w-full max-w-xs px-4">
-               <button onClick={irAlAnterior} className="flex flex-col items-center text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white transition">
-                 <div className={`w-10 h-10 rounded-full border flex items-center justify-center shadow text-xs ${controlBtnBg}`}>⏮</div>
-                 <span className="text-[9px] mt-0.5">Anterior</span>
-               </button>
-
-               <button onClick={irAlSiguiente} className="flex flex-col items-center text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white transition">
-                 <div className={`w-10 h-10 rounded-full border flex items-center justify-center shadow text-xs ${controlBtnBg}`}>⏭</div>
-                 <span className="text-[9px] mt-0.5">Siguiente</span>
-               </button>
-             </div>
-
-             {/* Botones de Pausa y Finalizar Serie */}
-             <div className={`w-full max-w-xs rounded-2xl p-2 flex items-center justify-around border shadow-lg ${cardBg}`}>
-               <button 
-                 onClick={() => { sound.playClick(); setPausado(!pausado); }} 
-                 className="flex items-center gap-2 text-xs font-semibold hover:text-pink-500 px-3 py-1 transition"
-               >
-                 <span>{pausado ? '▶' : '⏸'}</span>
-                 <span>{pausado ? 'Reanudar' : 'Pausar'}</span>
-               </button>
-               <div className={`w-[1px] h-5 ${tema === 'light' ? 'bg-zinc-200' : 'bg-zinc-800'}`}></div>
-               <button 
-                 onClick={finalizarSerie} 
-                 className="flex items-center gap-2 text-xs font-semibold hover:text-pink-500 px-3 py-1 transition"
-               >
-                 <span>✓</span>
-                 <span>Finalizar serie</span>
-               </button>
-             </div>
            </div>
-
-           <div className="w-full bg-pink-500 text-white py-3.5 px-4 text-center shrink-0 shadow-lg">
-             <div className="text-xs font-black uppercase tracking-wider">
-               {fase === 'descanso' ? `Descanso: ${tiempo}s` : `Serie ${serie} / ${itemActual.series} — Meta: ${itemActual.reps}`}
-             </div>
-             <div className="text-[11px] font-medium opacity-90 mt-0.5">
-               Próximo: {siguienteEjercicioNombre}
-             </div>
-           </div>
-         </>
+         </div>
        )}
     </div>,
     document.body

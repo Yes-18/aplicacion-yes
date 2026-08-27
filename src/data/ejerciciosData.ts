@@ -101,7 +101,7 @@ export const BIBLIOTECA_EJERCICIOS: Record<string, EjercicioBase> = {
     respiracion: 'Exhala al subir',
     sustitucion: 'Sentadilla normal',
     youtubeVideoId: 'UQIQJ2y3kcY',
-    startTime: 7,
+    startTime: 10,
     endTime: 32
   },
 
