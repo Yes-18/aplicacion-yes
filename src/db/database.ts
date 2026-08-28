@@ -14,14 +14,10 @@ export interface CheckInMiEspacio {
   energia: number;
   estres: number;
   sueno: number;
-  horasSueno?: number; // Horas reales de descanso
+  horasSueno?: number;
   emocionesPrincipales?: string[];
   notaReflexion?: string;
-  comparacion?: {
-    conQue: string;
-    emociones: string[];
-    notaDetalle: string;
-  };
+  comparacion?: { conQue: string; emociones: string[]; notaDetalle: string; };
 }
 
 export interface TransaccionDinero {
@@ -94,10 +90,132 @@ export interface BloqueDisponibilidad {
 
 export interface EntrenamientoLog {
   id?: number;
-  fecha: string;        
-  rutinaNombre: string; 
+  fecha: string;
+  rutinaNombre: string;
   modo: '15min' | 'completa';
   ejerciciosCount: number;
+}
+
+// Estilo & Yo Pro Universal
+export type AreaEstilo = 'skincare' | 'cabello' | 'autocuidado' | 'estilo' | 'maquillaje' | 'imagen';
+export type CategoriaRegistroEstilo = 'rutina' | 'tratamiento' | 'mascarilla' | 'lavado' | 'hidratacion' | 'protector_solar' | 'unas' | 'cuerpo' | 'depilacion' | 'maquillaje' | 'outfit' | 'otro';
+export type TipoPerfilEstilo = 'cabello' | 'estilo';
+export type AreaIdeaEstilo = 'skincare' | 'cabello' | 'autocuidado' | 'estilo' | 'maquillaje' | 'general';
+
+export interface PerfilEstilo {
+  id?: number;
+  tipo: TipoPerfilEstilo;
+  datos: Record<string, string>;
+  actualizadoEn: number;
+}
+
+export interface ProductoEstilo {
+  id?: number;
+  area: AreaEstilo;
+  categoria: string;
+  nombre: string;
+  marca?: string;
+  notas?: string;
+  favorito?: boolean;
+  imagen?: string;
+  creadoEn: number;
+}
+
+// TABLA UNIVERSAL DE IDEAS Y DESCUBRIMIENTOS (TikTok / IG / YouTube)
+export interface BibliotecaEstiloItem {
+  id?: number;
+  area: AreaIdeaEstilo;
+  titulo: string;
+  fuente: 'TikTok' | 'Instagram' | 'YouTube' | 'Enlace' | 'Nota';
+  objetivoOTag: string;
+  notas?: string;
+  estado: 'Por probar' | 'Probado' | 'Favorito' | 'Guardado';
+  timestamp: number;
+}
+
+export interface RutinaCabelloItem {
+  id?: number;
+  nombre: string;
+  tipo: 'Lavado' | 'Definición' | 'Tratamiento' | 'Noche' | 'Refresh' | 'Especial' | 'Receta';
+  objetivo: string;
+  pasos: string[];
+  frecuente?: boolean;
+}
+
+export interface RecetaCabelloItem {
+  id?: number;
+  nombre: string;
+  objetivo: string;
+  ingredientes: string[];
+  preparacion: string;
+  estado: 'Por probar' | 'Probada';
+  imagen?: string;
+}
+
+export interface PlanCabelloItem {
+  id?: number;
+  fechaISO: string;
+  diaSemana: string;
+  tituloActividad: string;
+  tipo: 'rutina' | 'receta' | 'refresh';
+  completado: boolean;
+  evaluacion?: {
+    estrellas: number;
+    gusta: boolean;
+    repetir: boolean;
+    comentario?: string;
+  };
+}
+
+export interface RegistroEstilo {
+  id?: number;
+  area: AreaEstilo;
+  categoria: CategoriaRegistroEstilo;
+  titulo: string;
+  fecha: string;
+  timestamp: number;
+  nota?: string;
+  imagen?: string;
+}
+
+export interface OutfitEstilo {
+  id?: number;
+  nombre: string;
+  descripcion: string;
+  categoria: string;
+  icono?: string;
+  favorito: boolean;
+  imagen?: string;
+  fechaCreacion: string;
+  timestamp: number;
+}
+
+export interface LookMaquillaje {
+  id?: number;
+  nombre: string;
+  categoria: string;
+  instrucciones?: string;
+  imagen?: string;
+  timestamp: number;
+}
+
+export interface RegistroEvolucion {
+  id?: number;
+  fecha: string;
+  categoria: 'piel' | 'cabello' | 'estilo' | 'autocuidado' | 'maquillaje' | 'general';
+  nota?: string;
+  imagen?: string;
+  timestamp: number;
+}
+
+export interface VisionPersonal {
+  id?: number;
+  verme: string;
+  sentirme: string;
+  mejorar: string;
+  conservar: string;
+  construirEstilo: string;
+  actualizadoEn: number;
 }
 
 export class YesDatabase extends Dexie {
@@ -108,19 +226,39 @@ export class YesDatabase extends Dexie {
   disponibilidad!: Table<BloqueDisponibilidad>;
   entrenamientos!: Table<EntrenamientoLog>;
 
+  perfilesEstilo!: Table<PerfilEstilo>;
+  productosEstilo!: Table<ProductoEstilo>;
+  bibliotecaEstilo!: Table<BibliotecaEstiloItem>; // Universal para cualquier área
+  rutinasCabello!: Table<RutinaCabelloItem>;
+  recetasCabello!: Table<RecetaCabelloItem>;
+  planCabello!: Table<PlanCabelloItem>;
+  registrosEstilo!: Table<RegistroEstilo>;
+  outfitsEstilo!: Table<OutfitEstilo>;
+  maquillajeItems!: Table<LookMaquillaje>;
+  evolucionRegistros!: Table<RegistroEvolucion>;
+  visionPersonal!: Table<VisionPersonal>;
+
   constructor() {
     super('Yes8MesesDB');
-    
-    this.version(6).stores({
+
+    this.version(12).stores({
       miEspacio: '++id, fecha, timestamp',
       finanzas: '++id, fecha, timestamp, tipo, categoria',
       metas: '++id, area, estado, prioridad',
       planificador: '++id, fechaISO, estado, prioridad, tipoHorario, metaId',
-      disponibilidad: '++id, diaSemana, esOcupado'
-    });
-
-    this.version(7).stores({
-      entrenamientos: '++id, fecha, rutinaNombre, modo'
+      disponibilidad: '++id, diaSemana, esOcupado',
+      entrenamientos: '++id, fecha, rutinaNombre, modo',
+      perfilesEstilo: '++id, tipo, actualizadoEn',
+      productosEstilo: '++id, area, categoria, favorito, creadoEn',
+      bibliotecaEstilo: '++id, area, estado, timestamp',
+      rutinasCabello: '++id, tipo, frecuente',
+      recetasCabello: '++id, nombre, estado',
+      planCabello: '++id, fechaISO, completado',
+      registrosEstilo: '++id, area, categoria, fecha, timestamp',
+      outfitsEstilo: '++id, categoria, favorito, fechaCreacion, timestamp',
+      maquillajeItems: '++id, categoria, timestamp',
+      evolucionRegistros: '++id, categoria, fecha, timestamp',
+      visionPersonal: '++id, actualizadoEn',
     });
   }
 }
