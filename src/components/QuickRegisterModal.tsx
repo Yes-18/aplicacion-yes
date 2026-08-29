@@ -1,5 +1,4 @@
-import React, { useState } from 'react';
-import { db } from '../db/database';
+import React from 'react';
 
 interface QuickRegisterModalProps {
   isOpen: boolean;

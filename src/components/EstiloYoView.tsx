@@ -23,7 +23,7 @@ type SeccionEstilo =
   | 'perfil_estilo'
   | 'biblioteca_global';
 
-type SubCabelloTab = 'semana' | 'rutinas' | 'productos' | 'recetas';
+type SubCabelloTab = 'ficha' | 'semana' | 'rutinas' | 'productos' | 'extras' | 'evolucion' | 'ia';
 
 interface ActivoSkincare {
   id: string;
@@ -45,6 +45,11 @@ interface RutinaAutocuidadoPersonalizada {
   accionesIds: string[];
 }
 
+interface ResultadoQMP {
+  titulo: string;
+  prendas: string[];
+}
+
 const obtenerFechaLocal = (): string => {
   const ahora = new Date();
   const year = ahora.getFullYear();
@@ -63,8 +68,9 @@ const formatearFecha = (fecha: string): string => {
 export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
   const { tema } = useTheme();
   const [seccion, setSeccion] = useState<SeccionEstilo>('hub');
-  const [subCabello, setSubCabello] = useState<SubCabelloTab>('semana');
+  const [subCabello, setSubCabello] = useState<SubCabelloTab>('ficha');
   const [toast, setToast] = useState<string | null>(null);
+  const [imagenAmpliada, setImagenAmpliada] = useState<string | null>(null);
 
   // ==========================================
   // DEXIE LIVE QUERIES
@@ -113,31 +119,81 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
   const [vistaCal, setVistaCal] = useState<'2semanas' | 'mes'>('2semanas');
   const [fechaCalBase, setFechaCalBase] = useState<Date>(new Date());
 
-  // ESTADOS BIBLIOTECA UNIVERSAL (TikTok / IG / YT)
+  // ESTADOS BIBLIOTECA UNIVERSAL (TikTok / IG / YT) MEJORADA
   const [libArea, setLibArea] = useState<AreaIdeaEstilo>('cabello');
   const [libTitulo, setLibTitulo] = useState('');
   const [libFuente, setLibFuente] = useState<'TikTok' | 'Instagram' | 'YouTube' | 'Enlace' | 'Nota'>('TikTok');
   const [libObjetivo, setLibObjetivo] = useState('Frizz');
   const [libNotas, setLibNotas] = useState('');
+  const [libUrl, setLibUrl] = useState('');
+  const [libImg, setLibImg] = useState<string | undefined>();
+  const [libBusqueda, setLibBusqueda] = useState('');
+  const [libFiltroArea, setLibFiltroArea] = useState<string>('todos');
+  const [libEditando, setLibEditando] = useState<{ id: number; titulo: string; fuente: any; objetivoOTag: string; notas?: string; imagen?: string; enlaceUrl?: string; estado?: string } | null>(null);
 
   // ESTADOS MÓDULO CABELLO PRO & PLANIFICADOR SEMANAL
-  const [fechaPlanBase, setFechaPlanBase] = useState<Date>(new Date());
+  const [fechaPlanBase] = useState<Date>(new Date());
   const [rutinaNombre, setRutinaNombre] = useState('');
   const [rutinaTipo, setRutinaTipo] = useState<'Lavado' | 'Definición' | 'Tratamiento' | 'Noche' | 'Refresh' | 'Especial' | 'Receta'>('Lavado');
   const [rutinaObjetivo, setRutinaObjetivo] = useState('Hidratación');
   const [pasosRutinaCabello, setPasosRutinaCabello] = useState<string[]>(['Shampoo', 'Acondicionador', 'Leave-in']);
   const [nuevoPasoCabello, setNuevoPasoCabello] = useState('');
 
+  // Estado editar rutina
+  const [rutinaEditando, setRutinaEditando] = useState<{ id: number; nombre: string; tipo: any; objetivo: string; pasos: string[] } | null>(null);
+  const [nuevoPasoEdit, setNuevoPasoEdit] = useState('');
+
   const [recetaNombre, setRecetaNombre] = useState('');
   const [recetaObjetivo, setRecetaObjetivo] = useState('Hidratación profunda');
   const [recetaIngredientes, setRecetaIngredientes] = useState('');
   const [recetaPrep, setRecetaPrep] = useState('');
+  const [recetaImg, setRecetaImg] = useState<string | undefined>();
+  const [recetaEditando, setRecetaEditando] = useState<{ id: number; nombre: string; objetivo: string; ingredientes: string[]; preparacion: string; imagen?: string } | null>(null);
+
+  // Estado inventario productos cabello con foto
+  const [prodCabelloCat, setProdCabelloCat] = useState('Shampoo');
+  const [prodCabelloNombre, setProdCabelloNombre] = useState('');
+  const [prodCabelloNota, setProdCabelloNota] = useState('');
+  const [prodCabelloEstado, setProdCabelloEstado] = useState<'⭐ Me funciona' | '🤍 Normal' | '❌ No me funciona'>('⭐ Me funciona');
+  const [prodCabelloImg, setProdCabelloImg] = useState<string | undefined>();
+  const [prodEditando, setProdEditando] = useState<{ id: number; categoria: string; nombre: string; notas?: string; imagen?: string } | null>(null);
+
+  // Estado Armario Prendas Editar
+  const [prendaEditando, setPrendaEditando] = useState<{ id: number; nombre: string; categoria: string; imagen?: string } | null>(null);
 
   const [rutinaActivaEjecucion, setRutinaActivaEjecucion] = useState<{ id: number; nombre: string; pasos: string[] } | null>(null);
   const [pasosEjecutadosMap, setPasosEjecutadosMap] = useState<Record<string, boolean>>({});
   const [estrellasEval, setEstrellasEval] = useState(5);
   const [comentarioEval, setComentarioEval] = useState('');
   const [mostrarModalEval, setMostrarModalEval] = useState(false);
+
+  // Estado para detalles al completar tareas del plan semanal
+  const [planItemEval, setPlanItemEval] = useState<{ id: number; titulo: string } | null>(null);
+  const [planNotaEval, setPlanNotaEval] = useState('');
+
+  // Estados Asistente IA Cabello
+  const [promptIA, setPromptIA] = useState('');
+  const [respuestaIA, setRespuestaIA] = useState<string | null>(null);
+
+  // Estados Ficha y Evolución de Cabello
+  const [texturaCabello, setTexturaCabello] = useState<string>(() => localStorage.getItem('yes_cabello_textura') || 'Ondulado');
+  const [largoCabello, setLargoCabello] = useState<string>(() => localStorage.getItem('yes_cabello_largo') || 'Largo');
+  const [porosidadCabello, setPorosidadCabello] = useState<string>(() => localStorage.getItem('yes_cabello_porosidad') || 'Media');
+  const [estadoPuntas, setEstadoPuntas] = useState<string>(() => localStorage.getItem('yes_cabello_puntas') || 'Sanas');
+  const [cueroCabelludo, setCueroCabelludo] = useState<string>(() => localStorage.getItem('yes_cabello_cuero') || 'Normal');
+  const [cuidadoNocturno, setCuidadoNocturno] = useState<string>(() => localStorage.getItem('yes_cabello_nocturno') || 'Piña suelta + funda satén');
+  const [objetivosCabello, setObjetivosCabello] = useState<string[]>(() => {
+    const saved = localStorage.getItem('yes_cabello_objetivos');
+    return saved ? JSON.parse(saved) : ['Reducir frizz', 'Tener más definición', 'Recuperar hidratación'];
+  });
+
+  const [evoluFrizz, setEvoluFrizz] = useState(3);
+  const [evoluDefinicion, setEvoluDefinicion] = useState(3);
+  const [evoluSuavidad, setEvoluSuavidad] = useState(3);
+  const [evoluVolumen, setEvoluVolumen] = useState(3);
+  const [evoluQueHice, setEvoluQueHice] = useState('');
+  const [evoluSentimiento, setEvoluSentimiento] = useState('');
+  const [evoluFoto, setEvoluFoto] = useState<string | undefined>();
 
   // Autocuidado & Galería
   const [galeriaInspiracion, setGaleriaInspiracion] = useState<string[]>(() => {
@@ -176,7 +232,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
   const [perfilEstilo, setPerfilEstilo] = useState({ estatura: '', silueta: '', evitar: '' });
   const [textoVision, setTextoVision] = useState('');
   useEffect(() => { if (vision?.verme) setTextoVision(vision.verme); }, [vision]);
-  const [resultadoQMP, setResultadoQMP] = useState<any | null>(null);
+  const [resultadoQMP, setResultadoQMP] = useState<ResultadoQMP | null>(null);
   const [evolucionNota, setEvolucionNota] = useState('');
   const [evolucionCat, setEvolucionCat] = useState<'piel' | 'cabello' | 'estilo' | 'autocuidado' | 'maquillaje' | 'general'>('general');
   const [evolucionImg, setEvolucionImg] = useState<string | undefined>();
@@ -187,7 +243,14 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
     localStorage.setItem('yes_auto_acciones', JSON.stringify(accionesAutocuidado));
     localStorage.setItem('yes_auto_rutinas', JSON.stringify(rutinasAutocuidado));
     localStorage.setItem('yes_galeria_inspiracion', JSON.stringify(galeriaInspiracion));
-  }, [activosSkincare, calendarioData, accionesAutocuidado, rutinasAutocuidado, galeriaInspiracion]);
+    localStorage.setItem('yes_cabello_textura', texturaCabello);
+    localStorage.setItem('yes_cabello_largo', largoCabello);
+    localStorage.setItem('yes_cabello_porosidad', porosidadCabello);
+    localStorage.setItem('yes_cabello_puntas', estadoPuntas);
+    localStorage.setItem('yes_cabello_cuero', cueroCabelludo);
+    localStorage.setItem('yes_cabello_nocturno', cuidadoNocturno);
+    localStorage.setItem('yes_cabello_objetivos', JSON.stringify(objetivosCabello));
+  }, [activosSkincare, calendarioData, accionesAutocuidado, rutinasAutocuidado, galeriaInspiracion, texturaCabello, largoCabello, porosidadCabello, estadoPuntas, cueroCabelludo, cuidadoNocturno, objetivosCabello]);
 
   const mostrarToast = (msg: string) => {
     setToast(msg);
@@ -230,6 +293,28 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
   const productosCabello = productos.filter(p => p.area === 'cabello');
   const armarioPrendas = productos.filter(p => p.area === 'estilo');
   const reaplicacionesSolHoy = registros.filter(r => r.area === 'skincare' && r.categoria === 'protector_solar' && r.fecha === hoyISO);
+  const registrosEvolucionCabello = evolucion.filter(e => e.categoria === 'cabello');
+
+  // Pendientes flexibles (tareas no completadas de hoy o fechas anteriores)
+  const pendientesFlexiblesCabello = planCabelloDb.filter(p => !p.completado && p.fechaISO <= hoyISO);
+
+  // Asistente IA Consultas
+  const ejecutarConsultaIA = (consulta: string) => {
+    sound.playArpegioMagico();
+    const q = consulta.toLowerCase();
+    const prodsTop = productosCabello.filter(p => p.categoria.includes('⭐')).map(p => p.nombre);
+    const recetasTop = recetasCabelloDb.map(r => r.nombre);
+
+    if (q.includes('frizz') || q.includes('seco')) {
+      setRespuestaIA(`Para combatir el frizz en tu cabello ${texturaCabello.toLowerCase()}, te sugiero aplicar una pequeña cantidad de leave-in con el cabello húmedo y hacer técnica de scrunch. ${prodsTop.length > 0 ? `Puedes usar tu producto estrella: ${prodsTop[0]}.` : ''} Recuerda protegerlo por la noche con tu rutina (${cuidadoNocturno}).`);
+    } else if (q.includes('prisa') || q.includes('sin lavar') || q.includes('hoy no quiero')) {
+      setRespuestaIA(`¡Día de refresh rápido! 🌸 No necesitas lavar tu cabello hoy. Rociar un poco de agua con leave-in en spray, amasar suavemente hacia arriba con las manos y dejar secar al aire mantendrá tus ondas perfectas sin esfuerzo.`);
+    } else if (q.includes('mascarilla') || q.includes('receta')) {
+      setRespuestaIA(`Tienes ${recetasCabelloDb.length} mascarillas caseras registradas. ${recetasTop.length > 0 ? `Te recomiendo probar hoy: "${recetasTop[0]}" para asegurar hidratación profunda.` : '¡Crea una nueva mascarilla en la pestaña Extras!'}`);
+    } else {
+      setRespuestaIA(`Analizando tu perfil (${texturaCabello}, porosidad ${porosidadCabello}): Mantén tu rutina base constante y no satures tu cabello con demasiados productos nuevos de TikTok. Concéntrate en tus objetivos (${objetivosCabello.slice(0, 2).join(', ')}). ¡Vas increíble en tu proyecto de 8 meses! 💖`);
+    }
+  };
 
   // Generador de 7 días de la semana actual basado en fechaPlanBase
   const obtenerSemanaPlan = () => {
@@ -339,6 +424,25 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
         </div>
       )}
 
+      {/* MODAL PARA AMPLIAR IMÁGENES A PANTALLA COMPLETA */}
+      {imagenAmpliada && (
+        <div 
+          className="fixed inset-0 z-[999999] bg-black/85 backdrop-blur-md flex items-center justify-center p-4 animate-fadeIn cursor-zoom-out"
+          onClick={() => setImagenAmpliada(null)}
+        >
+          <div className="relative max-w-lg w-full max-h-[90vh] flex items-center justify-center">
+            <img src={imagenAmpliada} alt="Vista ampliada" className="max-w-full max-h-[85vh] rounded-3xl object-contain shadow-2xl border border-white/20" />
+            <button 
+              type="button" 
+              onClick={() => setImagenAmpliada(null)} 
+              className="absolute top-3 right-3 bg-black/70 text-white w-9 h-9 rounded-full font-black text-sm flex items-center justify-center hover:bg-black transition shadow-lg"
+            >
+              ✕
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* ========================================== */}
       {/* 1. DASHBOARD / HUB PRINCIPAL               */}
       {/* ========================================== */}
@@ -350,7 +454,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
               <button
                 type="button"
                 onClick={onVolver}
-                className="w-9 h-9 rounded-2xl bg-pink-500/20 border border-pink-500/30 flex items-center justify-center text-pink-500 text-base font-bold hover:scale-105 transition"
+                className="w-10 h-10 rounded-2xl bg-pink-500/20 border border-pink-500/30 flex items-center justify-center text-pink-500 text-lg font-bold hover:scale-105 transition shadow-sm"
               >
                 ‹
               </button>
@@ -362,7 +466,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
             <button
               type="button"
               onClick={() => { sound.playClick(); setSeccion('perfil_estilo'); }}
-              className="px-3 py-1.5 rounded-xl bg-pink-500/10 text-pink-500 font-bold text-xs"
+              className="px-3.5 py-2 rounded-xl bg-pink-500/10 text-pink-500 font-bold text-xs shadow-sm"
             >
               ✨ Para ti
             </button>
@@ -373,14 +477,14 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
           }`}>
             <div className="flex justify-between items-center">
               <h2 className="text-xs font-black uppercase tracking-wider text-pink-500">✨ Hoy ({formatearFecha(hoyISO)})</h2>
-              <span className="text-[10px] bg-pink-500/10 text-pink-500 px-2 py-0.5 rounded-full font-bold">En curso</span>
+              <span className="text-[10px] bg-pink-500/10 text-pink-500 px-2.5 py-1 rounded-full font-bold">En curso</span>
             </div>
             <div className="grid grid-cols-2 gap-2 pt-1 text-xs">
-              <div className="p-2 rounded-xl bg-white/60 dark:bg-zinc-900/60 border border-pink-100 dark:border-zinc-800 flex items-center justify-between">
+              <div className="p-2.5 rounded-xl bg-white/60 dark:bg-zinc-900/60 border border-pink-100 dark:border-zinc-800 flex items-center justify-between shadow-sm">
                 <span>☀️ Skincare AM</span>
                 <span className="text-pink-500 font-bold">✓</span>
               </div>
-              <div className="p-2 rounded-xl bg-white/60 dark:bg-zinc-900/60 border border-pink-100 dark:border-zinc-800 flex items-center justify-between">
+              <div className="p-2.5 rounded-xl bg-white/60 dark:bg-zinc-900/60 border border-pink-100 dark:border-zinc-800 flex items-center justify-between shadow-sm">
                 <span>💇🏻‍♀️ Cabello</span>
                 <span className="text-purple-500 font-bold">○</span>
               </div>
@@ -417,7 +521,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
             <button
               type="button"
               onClick={() => { sound.playClick(); setSeccion('que_me_pongo'); }}
-              className={`p-3 rounded-2xl border text-left flex items-center gap-3 ${cardBg}`}
+              className={`p-3.5 rounded-2xl border text-left flex items-center gap-3 ${cardBg}`}
             >
               <span className="text-xl">🤖</span>
               <div>
@@ -428,7 +532,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
             <button
               type="button"
               onClick={() => { sound.playClick(); setSeccion('estilo'); }}
-              className={`p-3 rounded-2xl border text-left flex items-center gap-3 ${cardBg}`}
+              className={`p-3.5 rounded-2xl border text-left flex items-center gap-3 ${cardBg}`}
             >
               <span className="text-xl">📸</span>
               <div>
@@ -445,24 +549,25 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
       )}
 
       {/* ========================================== */}
-      {/* BIBLIOTECA & DESCUBRIMIENTOS GLOBAL 💡      */}
+      {/* BIBLIOTECA & DESCUBRIMIENTOS GLOBAL 💡 (CON BÚSQUEDA, FILTROS, FAVORITOS, ESTATUS Y ENLACES) */}
       {/* ========================================== */}
       {seccion === 'biblioteca_global' && (
         <div className="space-y-4 animate-fadeIn">
           <div className={`p-4 rounded-3xl border shadow-sm flex items-center justify-between ${cardBg}`}>
-            <button onClick={() => setSeccion('hub')} className="text-xs font-black text-pink-500">‹ Volver</button>
+            <button onClick={() => setSeccion('hub')} className="px-3.5 py-2 rounded-xl bg-pink-500/10 text-xs font-black text-pink-500 shadow-sm">‹ Volver</button>
             <span className="text-xs font-black uppercase tracking-wider text-pink-500">💡 Biblioteca & TikTok</span>
             <span className="w-6" />
           </div>
 
+          {/* Formulario Guardar Inspiración */}
           <div className={`p-4 rounded-3xl border space-y-3 ${cardBg}`}>
             <h3 className="text-xs font-black uppercase text-pink-500">📌 Guardar inspiración de TikTok / IG / YouTube</h3>
             <p className={`text-[11px] ${subText}`}>Guarda cualquier rutina, outfit, peinado o tip para probarlo cuando quieras.</p>
 
-            <div className="space-y-2 pt-1 text-xs">
-              <input type="text" placeholder="Título (ej. Outfit para universidad)..." value={libTitulo} onChange={e => setLibTitulo(e.target.value)} className={`w-full p-2.5 rounded-xl border outline-none ${inputBg}`} />
+            <div className="space-y-2.5 pt-1 text-xs">
+              <input type="text" placeholder="Título (ej. Outfit para universidad o Peinado)..." value={libTitulo} onChange={e => setLibTitulo(e.target.value)} className={`w-full p-3 rounded-xl border outline-none ${inputBg}`} />
               <div className="grid grid-cols-2 gap-2">
-                <select value={libArea} onChange={e => setLibArea(e.target.value as any)} className={`p-2.5 rounded-xl border outline-none ${inputBg}`}>
+                <select value={libArea} onChange={e => setLibArea(e.target.value as any)} className={`p-3 rounded-xl border outline-none ${inputBg}`}>
                   <option value="skincare">🧴 Piel / Skincare</option>
                   <option value="cabello">💇🏻‍♀️ Cabello</option>
                   <option value="autocuidado">🫧 Autocuidado</option>
@@ -470,7 +575,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
                   <option value="maquillaje">💄 Maquillaje</option>
                   <option value="general">✨ General</option>
                 </select>
-                <select value={libFuente} onChange={e => setLibFuente(e.target.value as any)} className={`p-2.5 rounded-xl border outline-none ${inputBg}`}>
+                <select value={libFuente} onChange={e => setLibFuente(e.target.value as any)} className={`p-3 rounded-xl border outline-none ${inputBg}`}>
                   <option value="TikTok">TikTok</option>
                   <option value="Instagram">Instagram</option>
                   <option value="YouTube">YouTube</option>
@@ -478,8 +583,15 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
                   <option value="Nota">Nota</option>
                 </select>
               </div>
-              <input type="text" placeholder="Objetivo o Tag (Ej. Universidad, Frizz)..." value={libObjetivo} onChange={e => setLibObjetivo(e.target.value)} className={`w-full p-2.5 rounded-xl border outline-none ${inputBg}`} />
-              <textarea placeholder="Notas, pasos o detalles..." value={libNotas} onChange={e => setLibNotas(e.target.value)} className={`w-full p-2.5 rounded-xl border outline-none resize-none h-20 ${inputBg}`} />
+              <input type="text" placeholder="Enlace directo (URL ej. https://tiktok.com/...)" value={libUrl} onChange={e => setLibUrl(e.target.value)} className={`w-full p-3 rounded-xl border outline-none ${inputBg}`} />
+              <input type="text" placeholder="Objetivo o Tag (Ej. Peinado, Frizz, Universidad)..." value={libObjetivo} onChange={e => setLibObjetivo(e.target.value)} className={`w-full p-3 rounded-xl border outline-none ${inputBg}`} />
+              <textarea placeholder="Notas, pasos o detalles..." value={libNotas} onChange={e => setLibNotas(e.target.value)} className={`w-full p-3 rounded-xl border outline-none resize-none h-20 ${inputBg}`} />
+              
+              <label className="w-full h-20 rounded-2xl border-2 border-dashed border-pink-300 flex items-center justify-center cursor-pointer overflow-hidden text-xs text-pink-500 font-bold bg-pink-50/20 shadow-sm">
+                {libImg ? <img src={libImg} alt="" className="w-full h-full object-cover" /> : '📷 Agregar imagen o captura de recomendación (Opcional)'}
+                <input type="file" accept="image/*" onChange={async e => { const f = e.target.files?.[0]; if (f) { const b64 = await convertirImagenABlob(f); setLibImg(b64); } }} className="hidden" />
+              </label>
+
               <button
                 type="button"
                 onClick={async () => {
@@ -492,41 +604,206 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
                     notas: libNotas.trim() || undefined,
                     estado: 'Por probar',
                     timestamp: Date.now()
-                  });
-                  setLibTitulo(''); setLibObjetivo(''); setLibNotas('');
+                  } as any);
+                  setLibTitulo(''); setLibObjetivo(''); setLibNotas(''); setLibUrl(''); setLibImg(undefined);
                   sound.playPorNombre('chime_floral');
                   mostrarToast('💡 Idea guardada en biblioteca');
                 }}
-                className="w-full py-2.5 bg-pink-500 text-white rounded-xl font-black shadow-md"
+                className="w-full py-3.5 bg-pink-500 text-white rounded-2xl font-black shadow-md text-xs"
               >
                 + Guardar en mi biblioteca 📌
               </button>
             </div>
           </div>
 
+          {/* Barra de Búsqueda y Filtros Rápidos (Pills) */}
           <div className={`p-4 rounded-3xl border space-y-3 ${cardBg}`}>
-            <h3 className="text-xs font-black uppercase text-pink-500">📚 Mis Descubrimientos ({bibliotecaGlobal.length})</h3>
-            <div className="space-y-3 text-xs">
-              {bibliotecaGlobal.length === 0 ? (
-                <p className={`text-xs ${subText} italic`}>Aún no has guardado ninguna idea. ¡Agrega tu primera inspiración arriba! ✨</p>
-              ) : (
-                bibliotecaGlobal.map(item => (
-                  <div key={item.id} className={`p-3 rounded-2xl border space-y-1.5 ${subCardBg}`}>
-                    <div className="flex justify-between items-center">
-                      <span className="font-bold text-sm">{item.titulo}</span>
-                      <button type="button" onClick={() => db.bibliotecaEstilo.delete(item.id!)} className="text-zinc-400 hover:text-rose-500 font-bold">✕</button>
-                    </div>
-                    <div className="flex gap-2 text-[10px]">
-                      <span className="px-2 py-0.5 rounded bg-pink-500/10 text-pink-600 dark:text-pink-300 font-bold uppercase">{item.area}</span>
-                      <span className="px-2 py-0.5 rounded bg-purple-500/10 text-purple-600 dark:text-purple-300 font-bold">{item.fuente}</span>
-                      <span className="px-2 py-0.5 rounded bg-amber-500/10 text-amber-600 font-bold">📌 {item.objetivoOTag}</span>
-                    </div>
-                    {item.notas && <p className={subText}>{item.notas}</p>}
-                  </div>
-                ))
-              )}
+            <div className="flex justify-between items-center">
+              <h3 className="text-xs font-black uppercase text-pink-500">📚 Mis Descubrimientos</h3>
+              <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-pink-500/10 text-pink-500">{bibliotecaGlobal.length} guardados</span>
+            </div>
+
+            <input
+              type="text"
+              placeholder="🔍 Buscar por palabra clave (ej. frizz, peinado, outfit)..."
+              value={libBusqueda}
+              onChange={e => setLibBusqueda(e.target.value)}
+              className={`w-full p-3 rounded-xl border text-xs outline-none ${inputBg}`}
+            />
+
+            <div className="flex overflow-x-auto gap-1.5 pb-1 text-[11px] font-bold scrollbar-none">
+              {[
+                { id: 'todos', label: '✨ Todos' },
+                { id: 'cabello', label: '💇🏻‍♀️ Cabello' },
+                { id: 'skincare', label: '🧴 Piel' },
+                { id: 'autocuidado', label: '🫧 Autocuidado' },
+                { id: 'estilo', label: '👗 Estilo' },
+                { id: 'maquillaje', label: '💄 Maquillaje' },
+                { id: 'general', label: '📌 General' },
+              ].map(filtro => (
+                <button
+                  key={filtro.id}
+                  type="button"
+                  onClick={() => setLibFiltroArea(filtro.id)}
+                  className={`px-3.5 py-1.5 rounded-xl whitespace-nowrap transition shadow-sm ${libFiltroArea === filtro.id ? 'bg-pink-500 text-white font-black' : subCardBg}`}
+                >
+                  {filtro.label}
+                </button>
+              ))}
             </div>
           </div>
+
+          {/* Lista de Ideas Filtradas */}
+          <div className="space-y-3">
+            {bibliotecaGlobal.filter(item => {
+              const matchArea = libFiltroArea === 'todos' || item.area === libFiltroArea;
+              const matchBusqueda = !libBusqueda.trim() || 
+                item.titulo.toLowerCase().includes(libBusqueda.toLowerCase()) ||
+                item.objetivoOTag.toLowerCase().includes(libBusqueda.toLowerCase()) ||
+                (item.notas && item.notas.toLowerCase().includes(libBusqueda.toLowerCase()));
+              return matchArea && matchBusqueda;
+            }).sort((a: any, b: any) => (b.estado === 'Favorito' ? 1 : 0) - (a.estado === 'Favorito' ? 1 : 0)).length === 0 ? (
+              <div className={`p-6 rounded-3xl border text-center ${cardBg}`}>
+                <p className={`text-xs ${subText} italic`}>No se encontraron descubrimientos con ese filtro o búsqueda. ✨</p>
+              </div>
+            ) : (
+              bibliotecaGlobal.filter(item => {
+                const matchArea = libFiltroArea === 'todos' || item.area === libFiltroArea;
+                const matchBusqueda = !libBusqueda.trim() || 
+                  item.titulo.toLowerCase().includes(libBusqueda.toLowerCase()) ||
+                  item.objetivoOTag.toLowerCase().includes(libBusqueda.toLowerCase()) ||
+                  (item.notas && item.notas.toLowerCase().includes(libBusqueda.toLowerCase()));
+                return matchArea && matchBusqueda;
+              }).sort((a: any, b: any) => (b.estado === 'Favorito' ? 1 : 0) - (a.estado === 'Favorito' ? 1 : 0)).map((item: any) => (
+                <div key={item.id} className={`p-4 rounded-3xl border space-y-2.5 shadow-sm ${cardBg}`}>
+                  {item.imagen && (
+                    <img 
+                      src={item.imagen} 
+                      alt="" 
+                      className="w-full h-44 rounded-2xl object-cover cursor-pointer hover:opacity-95 transition shadow-sm border" 
+                      onClick={() => setImagenAmpliada(item.imagen!)}
+                      title="Ver imagen completa"
+                    />
+                  )}
+                  
+                  <div className="flex justify-between items-start gap-2">
+                    <div>
+                      <span className="font-black text-sm">{item.titulo}</span>
+                      <div className="flex flex-wrap gap-1.5 pt-1 text-[10px]">
+                        <span className="px-2 py-0.5 rounded-full bg-pink-500/10 text-pink-600 dark:text-pink-300 font-bold uppercase">{item.area}</span>
+                        <span className="px-2 py-0.5 rounded-full bg-purple-500/10 text-purple-600 dark:text-purple-300 font-bold">{item.fuente}</span>
+                        <span className="px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-600 font-bold">📌 {item.objetivoOTag}</span>
+                      </div>
+                    </div>
+                    
+                    <div className="flex items-center gap-1.5">
+                      {/* Botón Favorito */}
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          const esFav = item.estado === 'Favorito';
+                          await db.bibliotecaEstilo.update(item.id!, { estado: esFav ? 'Por probar' : 'Favorito' } as any);
+                          mostrarToast(esFav ? 'Removido de favoritos' : '⭐ ¡Marcado como favorito!');
+                        }}
+                        className={`w-8 h-8 rounded-xl flex items-center justify-center text-sm transition shadow-sm ${item.estado === 'Favorito' ? 'bg-amber-400 text-white' : subCardBg}`}
+                        title="Marcar como favorito"
+                      >
+                        ★
+                      </button>
+                      
+                      <button type="button" onClick={() => setLibEditando({ id: item.id!, titulo: item.titulo, fuente: item.fuente, objetivoOTag: item.objetivoOTag, notas: item.notas, imagen: item.imagen, enlaceUrl: item.enlaceUrl, estado: item.estado })} className="px-2.5 py-1 bg-pink-500/20 text-pink-600 dark:text-pink-300 rounded-xl text-[10px] font-bold">Editar ✏️</button>
+                      <button type="button" onClick={() => db.bibliotecaEstilo.delete(item.id!)} className={`w-8 h-8 rounded-xl flex items-center justify-center text-xs font-bold shadow-sm ${tema === 'light' ? 'bg-zinc-100 text-zinc-600 hover:bg-rose-100 hover:text-rose-600' : 'bg-zinc-800 text-zinc-300 hover:bg-rose-950 hover:text-rose-300'}`}>✕</button>
+                    </div>
+                  </div>
+
+                  {item.notas && <p className={`text-xs whitespace-pre-line leading-relaxed ${subText}`}>{item.notas}</p>}
+
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-pink-100 dark:border-zinc-800 text-xs">
+                    {/* Botón Estatus Interactivo */}
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        const nuevoEstado = item.estado === 'Probado' ? 'Por probar' : 'Probado';
+                        await db.bibliotecaEstilo.update(item.id!, { estado: nuevoEstado } as any);
+                        mostrarToast(`Estatus actualizado: ${nuevoEstado}`);
+                      }}
+                      className={`px-3 py-1.5 rounded-xl font-bold text-[10px] transition shadow-sm ${
+                        item.estado === 'Probado'
+                          ? 'bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-300/40'
+                          : 'bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-300/40'
+                      }`}
+                    >
+                      {item.estado === 'Probado' ? '¡Ya lo probé! ✨' : 'Por probar ⏳'}
+                    </button>
+
+                    {item.enlaceUrl && (
+                      <a
+                        href={item.enlaceUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="px-3 py-1.5 rounded-xl bg-pink-500 text-white font-bold text-[10px] shadow-sm hover:opacity-90 flex items-center gap-1"
+                      >
+                        Ver enlace ↗️
+                      </a>
+                    )}
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+
+          {/* Modal Editar Biblioteca */}
+          {libEditando && (
+            <div className="fixed inset-0 z-[99999] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 animate-fadeIn">
+              <div className={`max-w-sm w-full p-6 rounded-3xl border shadow-2xl space-y-4 ${cardBg} max-h-[90vh] overflow-y-auto`}>
+                <div className="flex justify-between items-center">
+                  <h3 className="text-sm font-black text-pink-500">✏️ Editar Idea</h3>
+                  <button type="button" onClick={() => setLibEditando(null)} className="text-zinc-400 hover:text-rose-500 font-bold">✕</button>
+                </div>
+                <div className="space-y-3 text-xs">
+                  <div>
+                    <label className="font-bold block mb-1">Título:</label>
+                    <input type="text" value={libEditando.titulo} onChange={e => setLibEditando({ ...libEditando, titulo: e.target.value })} className={`w-full p-3 rounded-xl border outline-none ${inputBg}`} />
+                  </div>
+                  <div>
+                    <label className="font-bold block mb-1">Enlace (URL):</label>
+                    <input type="text" value={libEditando.enlaceUrl || ''} onChange={e => setLibEditando({ ...libEditando, enlaceUrl: e.target.value })} placeholder="https://..." className={`w-full p-3 rounded-xl border outline-none ${inputBg}`} />
+                  </div>
+                  <div>
+                    <label className="font-bold block mb-1">Tag u Objetivo:</label>
+                    <input type="text" value={libEditando.objetivoOTag} onChange={e => setLibEditando({ ...libEditando, objetivoOTag: e.target.value })} className={`w-full p-3 rounded-xl border outline-none ${inputBg}`} />
+                  </div>
+                  <div>
+                    <label className="font-bold block mb-1">Notas o pasos:</label>
+                    <textarea value={libEditando.notas || ''} onChange={e => setLibEditando({ ...libEditando, notas: e.target.value })} className={`w-full p-3 rounded-xl border outline-none resize-none h-20 ${inputBg}`} />
+                  </div>
+                  
+                  <label className="w-full h-20 rounded-2xl border-2 border-dashed border-pink-300 flex items-center justify-center cursor-pointer overflow-hidden text-xs text-pink-500 font-bold bg-pink-50/20">
+                    {libEditando.imagen ? <img src={libEditando.imagen} alt="" className="w-full h-full object-cover" /> : '📷 Cambiar imagen'}
+                    <input type="file" accept="image/*" onChange={async e => { const f = e.target.files?.[0]; if (f) { const b64 = await convertirImagenABlob(f); setLibEditando({ ...libEditando, imagen: b64 }); } }} className="hidden" />
+                  </label>
+                </div>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    await db.bibliotecaEstilo.update(libEditando.id, {
+                      titulo: libEditando.titulo,
+                      objetivoOTag: libEditando.objetivoOTag,
+                      notas: libEditando.notas,
+                      imagen: libEditando.imagen,
+                      enlaceUrl: libEditando.enlaceUrl,
+                      estado: libEditando.estado
+                    } as any);
+                    setLibEditando(null);
+                    mostrarToast('✨ Idea actualizada');
+                  }}
+                  className="w-full py-3.5 bg-pink-500 text-white rounded-2xl text-xs font-black shadow-md"
+                >
+                  Guardar cambios 💖
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       )}
 
@@ -536,7 +813,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
       {seccion === 'piel' && (
         <div className="space-y-4 animate-fadeIn">
           <div className={`p-4 rounded-3xl border shadow-sm flex items-center justify-between ${cardBg}`}>
-            <button onClick={() => setSeccion('hub')} className="text-xs font-black text-pink-500">‹ Volver</button>
+            <button onClick={() => setSeccion('hub')} className="px-3.5 py-2 rounded-xl bg-pink-500/10 text-xs font-black text-pink-500 shadow-sm">‹ Volver</button>
             <span className="text-xs font-black uppercase tracking-wider text-pink-500">🧴 Piel & Skincare</span>
             <span className="w-6" />
           </div>
@@ -548,9 +825,9 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
                 <p className={`text-[11px] italic ${subText}`}>No hay ideas de skincare guardadas aún.</p>
               ) : (
                 bibliotecaGlobal.filter(b => b.area === 'skincare' || b.area === 'general').map(b => (
-                  <div key={b.id} className={`p-2.5 rounded-xl border flex justify-between items-center ${subCardBg}`}>
+                  <div key={b.id} className={`p-3 rounded-xl border flex justify-between items-center ${subCardBg}`}>
                     <span>✨ <b>{b.titulo}</b> <span className="text-[10px] opacity-70">({b.fuente})</span></span>
-                    <button type="button" onClick={() => db.bibliotecaEstilo.delete(b.id!)} className="text-zinc-400 hover:text-rose-500 text-xs font-bold">✕</button>
+                    <button type="button" onClick={() => db.bibliotecaEstilo.delete(b.id!)} className="px-2 py-1 text-zinc-400 hover:text-rose-500 font-bold">✕</button>
                   </div>
                 ))
               )}
@@ -567,7 +844,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
                 <button
                   type="button"
                   onClick={() => setVistaCal(vistaCal === '2semanas' ? 'mes' : '2semanas')}
-                  className="px-2 py-1 bg-pink-500/10 text-pink-500 rounded-lg text-[10px] font-bold"
+                  className="px-2.5 py-1.5 bg-pink-500/10 text-pink-500 rounded-xl text-[10px] font-bold shadow-sm"
                 >
                   {vistaCal === '2semanas' ? 'Ver Mes' : 'Ver 2 Sem.'}
                 </button>
@@ -578,7 +855,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
                     nueva.setDate(nueva.getDate() - (vistaCal === '2semanas' ? 14 : 30));
                     setFechaCalBase(nueva);
                   }}
-                  className={`w-7 h-7 rounded-lg flex items-center justify-center font-bold text-xs ${tema === 'light' ? 'bg-pink-100 text-pink-600' : 'bg-zinc-800 text-pink-400'}`}
+                  className={`w-8 h-8 rounded-xl flex items-center justify-center font-bold text-xs shadow-sm ${tema === 'light' ? 'bg-pink-100 text-pink-600' : 'bg-zinc-800 text-pink-400'}`}
                 >
                   ‹
                 </button>
@@ -589,7 +866,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
                     nueva.setDate(nueva.getDate() + (vistaCal === '2semanas' ? 14 : 30));
                     setFechaCalBase(nueva);
                   }}
-                  className={`w-7 h-7 rounded-lg flex items-center justify-center font-bold text-xs ${tema === 'light' ? 'bg-pink-100 text-pink-600' : 'bg-zinc-800 text-pink-400'}`}
+                  className={`w-8 h-8 rounded-xl flex items-center justify-center font-bold text-xs shadow-sm ${tema === 'light' ? 'bg-pink-100 text-pink-600' : 'bg-zinc-800 text-pink-400'}`}
                 >
                   ›
                 </button>
@@ -600,7 +877,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
               {activosSkincare.map((act) => (
                 <div
                   key={act.id}
-                  className={`px-2.5 py-1 rounded-xl text-[10px] font-bold text-white flex items-center gap-1.5 transition ${activoSelId === act.id ? 'ring-2 ring-pink-500 scale-105' : 'opacity-75'}`}
+                  className={`px-3 py-1.5 rounded-xl text-[10px] font-bold text-white flex items-center gap-1.5 transition shadow-sm ${activoSelId === act.id ? 'ring-2 ring-pink-500 scale-105' : 'opacity-75'}`}
                   style={{ backgroundColor: act.color }}
                 >
                   <span onClick={() => setActivoSelId(act.id)} className="cursor-pointer">{act.nombre}</span>
@@ -613,7 +890,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
                       }
                       mostrarToast('Activo eliminado');
                     }}
-                    className="hover:text-zinc-200 font-bold ml-0.5"
+                    className="hover:text-zinc-200 font-bold ml-1 px-1"
                   >
                     ✕
                   </button>
@@ -627,13 +904,13 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
                 placeholder="Nuevo activo (Ej. Niacinamida)..."
                 value={nuevoActivoNom}
                 onChange={e => setNuevoActivoNom(e.target.value)}
-                className={`flex-1 p-2 rounded-xl border text-xs outline-none ${inputBg}`}
+                className={`flex-1 p-3 rounded-xl border text-xs outline-none ${inputBg}`}
               />
               <input
                 type="color"
                 value={nuevoActivoCol}
                 onChange={e => setNuevoActivoCol(e.target.value)}
-                className="w-9 h-9 p-1 rounded-xl bg-transparent cursor-pointer border"
+                className="w-10 h-10 p-1 rounded-xl bg-transparent cursor-pointer border shadow-sm"
               />
               <button
                 type="button"
@@ -644,7 +921,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
                   setNuevoActivoNom('');
                   mostrarToast('✨ Activo añadido');
                 }}
-                className="px-3 py-2 bg-pink-500 text-white rounded-xl text-xs font-bold"
+                className="px-4 py-2 bg-pink-500 text-white rounded-xl text-xs font-bold shadow-sm"
               >
                 +
               </button>
@@ -669,7 +946,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
                       }
                       setCalendarioData({ ...calendarioData, [d.fechaIso]: actualizado });
                     }}
-                    className={`py-2 rounded-xl font-bold text-xs flex flex-col items-center justify-center transition relative ${
+                    className={`py-2.5 rounded-xl font-bold text-xs flex flex-col items-center justify-center transition relative shadow-sm ${
                       esHoy
                         ? 'border-2 border-pink-500 bg-pink-100/60 dark:bg-pink-950/40'
                         : tema === 'light' ? 'bg-pink-50/60 text-zinc-800' : 'bg-zinc-800/40 text-zinc-300'
@@ -709,12 +986,12 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
                   type="time"
                   value={horaSunscreen}
                   onChange={(e) => setHoraSunscreen(e.target.value)}
-                  className={`p-1.5 rounded-xl border text-xs font-bold text-center outline-none ${tema === 'light' ? 'bg-white border-amber-300 text-zinc-900' : 'bg-zinc-900 border-amber-500/40 text-white'}`}
+                  className={`p-2 rounded-xl border text-xs font-bold text-center outline-none ${tema === 'light' ? 'bg-white border-amber-300 text-zinc-900' : 'bg-zinc-900 border-amber-500/40 text-white'}`}
                 />
                 <button
                   type="button"
                   onClick={() => registrarActividad('skincare', 'protector_solar', `☀️ Protector solar reaplicado a las ${horaSunscreen}`)}
-                  className="px-3 py-2 bg-amber-500 text-white rounded-xl text-xs font-black shadow-md"
+                  className="px-3.5 py-2.5 bg-amber-500 text-white rounded-xl text-xs font-black shadow-md"
                 >
                   Registrar ⏰
                 </button>
@@ -724,15 +1001,16 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
             {reaplicacionesSolHoy.length > 0 && (
               <div className="flex flex-wrap gap-1.5 pt-2 border-t border-amber-200/50">
                 {reaplicacionesSolHoy.map((r) => (
-                  <span key={r.id} className="px-2.5 py-1 rounded-lg bg-amber-500/20 text-amber-800 dark:text-amber-300 font-bold text-[11px] flex items-center gap-1.5">
+                  <span key={r.id} className="px-3 py-1.5 rounded-xl bg-amber-500/20 text-amber-800 dark:text-amber-300 font-bold text-[11px] flex items-center gap-1.5 shadow-sm">
                     <span>🕒</span> {r.titulo.replace('☀️ Protector solar reaplicado a las ', '')}
-                    <button type="button" onClick={() => eliminarRegistro(r.id)} className="text-amber-900 dark:text-amber-200 hover:text-rose-500 ml-1 font-bold">✕</button>
+                    <button type="button" onClick={() => eliminarRegistro(r.id)} className="text-amber-900 dark:text-amber-200 hover:text-rose-500 ml-1.5 font-bold px-1">✕</button>
                   </span>
                 ))}
               </div>
             )}
           </div>
 
+          {/* Rutina AM con desmarcar */}
           <div className={`p-4 rounded-3xl border space-y-3 ${cardBg}`}>
             <h3 className="text-xs font-black uppercase tracking-wider text-pink-500">☀️ Rutina de Mañana (AM)</h3>
             <div className="space-y-2 text-xs">
@@ -742,7 +1020,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
                 const hecho = !!regHoy;
 
                 return (
-                  <div key={idx} className={`p-2.5 rounded-2xl border flex justify-between items-center transition ${hecho ? 'bg-pink-500/10 border-pink-300 text-pink-900 dark:text-pink-200' : subCardBg}`}>
+                  <div key={idx} className={`p-3 rounded-2xl border flex justify-between items-center transition shadow-sm ${hecho ? 'bg-pink-500/10 border-pink-300 text-pink-900 dark:text-pink-200' : subCardBg}`}>
                     <span className={`font-semibold ${hecho ? 'line-through opacity-80' : ''}`}>{paso}</span>
                     <div className="flex items-center gap-2">
                       <button
@@ -755,24 +1033,25 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
                             await registrarActividad('skincare', 'rutina', tituloReg);
                           }
                         }}
-                        className={`px-2.5 py-1 rounded-xl text-[10px] font-bold transition ${
+                        className={`px-3 py-1.5 rounded-xl text-[10px] font-bold transition shadow-sm ${
                           hecho ? 'bg-pink-500 text-white hover:bg-pink-600' : 'bg-pink-500/10 text-pink-600 dark:text-pink-400 hover:bg-pink-500/20'
                         }`}
                       >
                         {hecho ? 'Hecho ✓ (Desmarcar)' : 'Registrar ✓'}
                       </button>
-                      <button type="button" onClick={() => setPasosAM(pasosAM.filter((_, i) => i !== idx))} className="text-zinc-400 hover:text-rose-500">✕</button>
+                      <button type="button" onClick={() => setPasosAM(pasosAM.filter((_, i) => i !== idx))} className="px-2 py-1 text-zinc-400 hover:text-rose-500 font-bold">✕</button>
                     </div>
                   </div>
                 );
               })}
             </div>
             <div className="flex gap-2 pt-1">
-              <input value={tipoPasoSkin === 'am' ? nuevoPasoSkin : ''} onChange={e => { setTipoPasoSkin('am'); setNuevoPasoSkin(e.target.value); }} placeholder="Nuevo paso AM..." className={`flex-1 p-2 rounded-xl border text-xs outline-none ${inputBg}`} />
-              <button type="button" onClick={() => { if (!nuevoPasoSkin.trim() || tipoPasoSkin !== 'am') return; setPasosAM([...pasosAM, nuevoPasoSkin.trim()]); setNuevoPasoSkin(''); mostrarToast('✨ Paso AM añadido'); }} className="px-3 py-2 bg-pink-500 text-white font-black text-xs rounded-xl">+</button>
+              <input value={tipoPasoSkin === 'am' ? nuevoPasoSkin : ''} onChange={e => { setTipoPasoSkin('am'); setNuevoPasoSkin(e.target.value); }} placeholder="Nuevo paso AM..." className={`flex-1 p-3 rounded-xl border text-xs outline-none ${inputBg}`} />
+              <button type="button" onClick={() => { if (!nuevoPasoSkin.trim() || tipoPasoSkin !== 'am') return; setPasosAM([...pasosAM, nuevoPasoSkin.trim()]); setNuevoPasoSkin(''); mostrarToast('✨ Paso AM añadido'); }} className="px-4 py-2.5 bg-pink-500 text-white font-black text-xs rounded-xl shadow-sm">+</button>
             </div>
           </div>
 
+          {/* Rutina PM con desmarcar */}
           <div className={`p-4 rounded-3xl border space-y-3 ${cardBg}`}>
             <h3 className="text-xs font-black uppercase tracking-wider text-purple-500 dark:text-purple-400">🌙 Rutina de Noche (PM)</h3>
             <div className="space-y-2 text-xs">
@@ -782,7 +1061,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
                 const hecho = !!regHoy;
 
                 return (
-                  <div key={idx} className={`p-2.5 rounded-2xl border flex justify-between items-center transition ${hecho ? 'bg-purple-500/10 border-purple-300 text-purple-900 dark:text-purple-200' : subCardBg}`}>
+                  <div key={idx} className={`p-3 rounded-2xl border flex justify-between items-center transition shadow-sm ${hecho ? 'bg-purple-500/10 border-purple-300 text-purple-900 dark:text-purple-200' : subCardBg}`}>
                     <span className={`font-semibold ${hecho ? 'line-through opacity-80' : ''}`}>{paso}</span>
                     <div className="flex items-center gap-2">
                       <button
@@ -795,21 +1074,21 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
                             await registrarActividad('skincare', 'rutina', tituloReg);
                           }
                         }}
-                        className={`px-2.5 py-1 rounded-xl text-[10px] font-bold transition ${
+                        className={`px-3 py-1.5 rounded-xl text-[10px] font-bold transition shadow-sm ${
                           hecho ? 'bg-purple-600 text-white hover:bg-purple-700' : 'bg-purple-500/10 text-purple-600 dark:text-purple-400 hover:bg-purple-500/20'
                         }`}
                       >
                         {hecho ? 'Hecho ✓ (Desmarcar)' : 'Registrar ✓'}
                       </button>
-                      <button type="button" onClick={() => setPasosPM(pasosPM.filter((_, i) => i !== idx))} className="text-zinc-400 hover:text-rose-500">✕</button>
+                      <button type="button" onClick={() => setPasosPM(pasosPM.filter((_, i) => i !== idx))} className="px-2 py-1 text-zinc-400 hover:text-rose-500 font-bold">✕</button>
                     </div>
                   </div>
                 );
               })}
             </div>
             <div className="flex gap-2 pt-1">
-              <input value={tipoPasoSkin === 'pm' ? nuevoPasoSkin : ''} onChange={e => { setTipoPasoSkin('pm'); setNuevoPasoSkin(e.target.value); }} placeholder="Nuevo paso PM..." className={`flex-1 p-2 rounded-xl border text-xs outline-none ${inputBg}`} />
-              <button type="button" onClick={() => { if (!nuevoPasoSkin.trim() || tipoPasoSkin !== 'pm') return; setPasosPM([...pasosPM, nuevoPasoSkin.trim()]); setNuevoPasoSkin(''); mostrarToast('✨ Paso PM añadido'); }} className="px-3 py-2 bg-purple-600 text-white font-black text-xs rounded-xl">+</button>
+              <input value={tipoPasoSkin === 'pm' ? nuevoPasoSkin : ''} onChange={e => { setTipoPasoSkin('pm'); setNuevoPasoSkin(e.target.value); }} placeholder="Nuevo paso PM..." className={`flex-1 p-3 rounded-xl border text-xs outline-none ${inputBg}`} />
+              <button type="button" onClick={() => { if (!nuevoPasoSkin.trim() || tipoPasoSkin !== 'pm') return; setPasosPM([...pasosPM, nuevoPasoSkin.trim()]); setNuevoPasoSkin(''); mostrarToast('✨ Paso PM añadido'); }} className="px-4 py-2.5 bg-purple-600 text-white font-black text-xs rounded-xl shadow-sm">+</button>
             </div>
           </div>
 
@@ -817,15 +1096,15 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
             <h3 className="text-xs font-black uppercase tracking-wider text-pink-500">🛍️ Mis Productos de Piel ({productosSkincare.length})</h3>
             <div className="space-y-2 text-xs">
               {productosSkincare.map(prod => (
-                <div key={prod.id} className={`flex justify-between items-center p-2 rounded-xl border ${subCardBg}`}>
+                <div key={prod.id} className={`flex justify-between items-center p-3 rounded-xl border shadow-sm ${subCardBg}`}>
                   <span><b>{prod.categoria}</b> · {prod.nombre}</span>
-                  <button type="button" onClick={() => eliminarProducto(prod.id)} className="text-zinc-400 hover:text-rose-500 text-xs">✕</button>
+                  <button type="button" onClick={() => eliminarProducto(prod.id)} className="px-2 py-1 text-zinc-400 hover:text-rose-500 font-bold">✕</button>
                 </div>
               ))}
             </div>
             <div className="grid grid-cols-2 gap-2 pt-2">
-              <input type="text" placeholder="Categoría..." value={nuevaCatProd} onChange={e => setNuevaCatProd(e.target.value)} className={`p-2 rounded-xl border text-xs outline-none ${inputBg}`} />
-              <input type="text" placeholder="Nombre..." value={nuevoNombreProd} onChange={e => setNuevoNombreProd(e.target.value)} className={`p-2 rounded-xl border text-xs outline-none ${inputBg}`} />
+              <input type="text" placeholder="Categoría..." value={nuevaCatProd} onChange={e => setNuevaCatProd(e.target.value)} className={`p-3 rounded-xl border text-xs outline-none ${inputBg}`} />
+              <input type="text" placeholder="Nombre..." value={nuevoNombreProd} onChange={e => setNuevoNombreProd(e.target.value)} className={`p-3 rounded-xl border text-xs outline-none ${inputBg}`} />
             </div>
             <button
               type="button"
@@ -836,7 +1115,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
                 sound.playPorNombre('chime_floral');
                 mostrarToast('✨ Producto guardado');
               }}
-              className="w-full py-2 bg-pink-500 text-white rounded-xl text-xs font-black"
+              className="w-full py-3.5 bg-pink-500 text-white rounded-2xl text-xs font-black shadow-md"
             >
               + Agregar producto de piel
             </button>
@@ -845,166 +1124,319 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
       )}
 
       {/* ========================================== */}
-      {/* 3. SECCIÓN CABELLO PRO (PLANIFICADOR 7 DÍAS) */}
+      {/* 3. SECCIÓN CABELLO PRO (INTOCABLE Y APROBADA) */}
       {/* ========================================== */}
       {seccion === 'cabello' && (
         <div className="space-y-4 animate-fadeIn">
           <div className={`p-4 rounded-3xl border shadow-sm flex items-center justify-between ${cardBg}`}>
-            <button onClick={() => setSeccion('hub')} className="text-xs font-black text-pink-500">‹ Volver</button>
+            <button onClick={() => setSeccion('hub')} className="px-3.5 py-2 rounded-xl bg-purple-500/10 text-xs font-black text-purple-600 dark:text-purple-300 shadow-sm">‹ Volver</button>
             <span className="text-xs font-black uppercase tracking-wider text-purple-500">💇🏻‍♀️ Cabello Pro</span>
             <span className="w-6" />
           </div>
 
-          <div className="grid grid-cols-4 gap-1 bg-purple-500/10 p-1.5 rounded-2xl text-[11px] font-bold text-center">
+          {/* BARRA DE PESTAÑAS DESLIZABLE HORIZONTAL */}
+          <div className="flex overflow-x-auto gap-2 bg-purple-500/10 p-2 rounded-2xl text-xs font-bold scrollbar-none">
             {[
+              { id: 'ficha' as SubCabelloTab, label: '🌷 Ficha & Metas' },
               { id: 'semana' as SubCabelloTab, label: '📅 Plan 7 Días' },
-              { id: 'rutinas' as SubCabelloTab, label: '🧩 Rutinas' },
-              { id: 'productos' as SubCabelloTab, label: '🧴 Prod.' },
-              { id: 'recetas' as SubCabelloTab, label: '🍃 Recetas' },
+              { id: 'rutinas' as SubCabelloTab, label: '🚿 Rutinas' },
+              { id: 'productos' as SubCabelloTab, label: '🧴 Productos' },
+              { id: 'extras' as SubCabelloTab, label: '✨ Extras' },
+              { id: 'evolucion' as SubCabelloTab, label: '📸 Evolución' },
+              { id: 'ia' as SubCabelloTab, label: '🤖 IA Asistente' },
             ].map(tab => (
               <button
                 key={tab.id}
                 type="button"
                 onClick={() => { sound.playClick(); setSubCabello(tab.id); }}
-                className={`py-2 rounded-xl transition ${subCabello === tab.id ? 'bg-purple-600 text-white shadow-sm' : 'text-purple-600 dark:text-purple-300 hover:bg-purple-500/10'}`}
+                className={`px-4 py-2.5 rounded-xl whitespace-nowrap transition-all shadow-sm ${subCabello === tab.id ? 'bg-purple-600 text-white font-black shadow-md' : 'text-purple-600 dark:text-purple-300 hover:bg-purple-500/20'}`}
               >
                 {tab.label}
               </button>
             ))}
           </div>
 
-          {subCabello === 'semana' && (
-            <div className={`p-4 rounded-3xl border space-y-3 ${cardBg}`}>
-              <div className="flex justify-between items-center">
+          {/* 3.1 FICHA / DIAGNÓSTICO PERSONAL */}
+          {subCabello === 'ficha' && (
+            <div className={`p-4 rounded-3xl border space-y-4 ${cardBg}`}>
+              <h3 className="text-xs font-black uppercase text-purple-600 dark:text-purple-400">🌷 Diagnóstico & Objetivos de Cabello</h3>
+              <p className={`text-[11px] ${subText}`}>Tus características clave y metas personales para estos 8 meses.</p>
+
+              <div className="space-y-3 text-xs">
                 <div>
-                  <h3 className="text-xs font-black uppercase text-purple-600 dark:text-purple-400">📅 Planificador Semanal (7 Días)</h3>
-                  <p className={`text-[10px] ${subText}`}>Visualiza toda tu semana de Lunes a Domingo y planifica en orden.</p>
+                  <label className="font-bold block mb-1">Textura:</label>
+                  <div className="grid grid-cols-3 gap-2">
+                    {['Liso', 'Ondulado', 'Rizado'].map(t => (
+                      <button
+                        key={t}
+                        type="button"
+                        onClick={() => setTexturaCabello(t)}
+                        className={`py-2.5 rounded-xl border font-bold transition shadow-sm ${texturaCabello === t ? 'bg-purple-600 text-white border-purple-600' : subCardBg}`}
+                      >
+                        {t}
+                      </button>
+                    ))}
+                  </div>
                 </div>
-                <div className="flex items-center gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const prev = new Date(fechaPlanBase);
-                      prev.setDate(prev.getDate() - 7);
-                      setFechaPlanBase(prev);
-                    }}
-                    className={`w-7 h-7 rounded-lg flex items-center justify-center font-bold text-xs ${tema === 'light' ? 'bg-purple-100 text-purple-600' : 'bg-zinc-800 text-purple-400'}`}
-                  >
-                    ‹
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const next = new Date(fechaPlanBase);
-                      next.setDate(next.getDate() + 7);
-                      setFechaPlanBase(next);
-                    }}
-                    className={`w-7 h-7 rounded-lg flex items-center justify-center font-bold text-xs ${tema === 'light' ? 'bg-purple-100 text-purple-600' : 'bg-zinc-800 text-purple-400'}`}
-                  >
-                    ›
-                  </button>
+
+                <div>
+                  <label className="font-bold block mb-1">Largo:</label>
+                  <div className="grid grid-cols-3 gap-2">
+                    {['Corto', 'Medio', 'Largo'].map(l => (
+                      <button
+                        key={l}
+                        type="button"
+                        onClick={() => setLargoCabello(l)}
+                        className={`py-2.5 rounded-xl border font-bold transition shadow-sm ${largoCabello === l ? 'bg-purple-600 text-white border-purple-600' : subCardBg}`}
+                      >
+                        {l}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2 pt-1">
+                  <div>
+                    <label className="font-bold block mb-1">Porosidad:</label>
+                    <select value={porosidadCabello} onChange={e => setPorosidadCabello(e.target.value)} className={`w-full p-2.5 rounded-xl border text-xs outline-none ${inputBg}`}>
+                      <option value="Baja">Baja</option>
+                      <option value="Media">Media</option>
+                      <option value="Alta">Alta</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="font-bold block mb-1">Estado de puntas:</label>
+                    <select value={estadoPuntas} onChange={e => setEstadoPuntas(e.target.value)} className={`w-full p-2.5 rounded-xl border text-xs outline-none ${inputBg}`}>
+                      <option value="Sanas">Sanas</option>
+                      <option value="Abiertas">Abiertas</option>
+                      <option value="Secas">Secas</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="font-bold block mb-1">Cuero cabelludo:</label>
+                    <select value={cueroCabelludo} onChange={e => setCueroCabelludo(e.target.value)} className={`w-full p-2.5 rounded-xl border text-xs outline-none ${inputBg}`}>
+                      <option value="Normal">Normal</option>
+                      <option value="Graso">Graso</option>
+                      <option value="Seco">Seco</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="font-bold block mb-1">Cuidado nocturno:</label>
+                    <input type="text" value={cuidadoNocturno} onChange={e => setCuidadoNocturno(e.target.value)} className={`w-full p-2.5 rounded-xl border text-xs outline-none ${inputBg}`} placeholder="Ej. Piña + funda satén" />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="font-bold block mb-1">🎯 Mis Objetivos Capilares:</label>
+                  <div className="flex flex-wrap gap-2 pt-1">
+                    {['Reducir frizz', 'Tener más definición', 'Recuperar hidratación', 'Brillo intenso', 'Cuidar puntas', 'Dejarlo crecer'].map(obj => {
+                      const activo = objetivosCabello.includes(obj);
+                      return (
+                        <button
+                          key={obj}
+                          type="button"
+                          onClick={() => {
+                            if (activo) setObjetivosCabello(objetivosCabello.filter(x => x !== obj));
+                            else setObjetivosCabello([...objetivosCabello, obj]);
+                          }}
+                          className={`px-3.5 py-2 rounded-xl border text-xs font-bold transition shadow-sm ${activo ? 'bg-purple-500 text-white border-purple-500' : subCardBg}`}
+                        >
+                          {activo ? '☑' : '☐'} {obj}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
               </div>
+            </div>
+          )}
 
-              {/* Vista de los 7 días de la semana */}
-              <div className="space-y-2 pt-1 text-xs">
-                {diasSemanaPlan.map(dia => {
-                  const planDia = planCabelloDb.filter(p => p.fechaISO === dia.fechaIso);
-                  const ideasCabello = bibliotecaGlobal.filter(b => b.area === 'cabello' || b.area === 'general');
-                  const esHoy = dia.fechaIso === hoyISO;
-
-                  return (
-                    <div key={dia.fechaIso} className={`p-3 rounded-2xl border space-y-2 ${esHoy ? 'border-2 border-purple-500 bg-purple-50/50 dark:bg-purple-950/30' : subCardBg}`}>
-                      <div className="flex justify-between items-center font-bold text-purple-600 dark:text-purple-300">
-                        <span>🗓️ {dia.nombreDia} ({dia.etiqueta}) {esHoy && <span className="text-[9px] bg-purple-600 text-white px-2 py-0.5 rounded-full ml-1">Hoy</span>}</span>
-                        <select
-                          onChange={async (e) => {
-                            const val = e.target.value;
-                            if (!val) return;
-                            await db.planCabello.add({
-                              fechaISO: dia.fechaIso,
-                              diaSemana: dia.nombreDia,
-                              tituloActividad: val,
-                              tipo: 'rutina',
-                              completado: false
-                            });
-                            mostrarToast(`✨ Asignado a ${dia.nombreDia}`);
-                          }}
-                          className="p-1 rounded-lg border text-[11px] bg-white dark:bg-zinc-900 outline-none max-w-[150px] truncate"
-                          defaultValue=""
+          {/* 3.2 PLANIFICADOR SEMANAL DE 7 DÍAS CON PENDIENTES FLEXIBLES */}
+          {subCabello === 'semana' && (
+            <div className="space-y-4">
+              {/* Recordatorios / Pendientes Flexibles para hoy */}
+              {pendientesFlexiblesCabello.length > 0 && (
+                <div className={`p-4 rounded-3xl border space-y-2 shadow-sm ${tema === 'light' ? 'bg-purple-50 border-purple-200 text-zinc-900' : 'bg-purple-950/40 border-purple-500/30 text-white'}`}>
+                  <h4 className="text-xs font-black uppercase text-purple-600 dark:text-purple-400">✨ Pendientes flexibles para hoy</h4>
+                  <p className={`text-[10px] ${subText}`}>Actividades programadas que aún no marcas como hechas:</p>
+                  <div className="space-y-1.5 pt-1">
+                    {pendientesFlexiblesCabello.map(item => (
+                      <div key={item.id} className={`flex justify-between items-center p-3 rounded-2xl border shadow-sm ${subCardBg}`}>
+                        <span className="font-bold text-xs">💇🏻‍♀️ {item.tituloActividad} <span className="text-[10px] opacity-70">({formatearFecha(item.fechaISO)})</span></span>
+                        <button
+                          type="button"
+                          onClick={() => setPlanItemEval({ id: item.id!, titulo: item.tituloActividad })}
+                          className="px-3.5 py-1.5 bg-purple-600 text-white rounded-xl text-[10px] font-bold shadow-sm"
                         >
-                          <option value="" disabled>+ Planificar...</option>
-                          <optgroup label="🧩 Mis Rutinas">
-                            {rutinasCabelloDb.map(r => <option key={r.id} value={r.nombre}>{r.nombre}</option>)}
-                          </optgroup>
-                          <optgroup label="🍃 Recetas Caseras">
-                            {recetasCabelloDb.map(rc => <option key={rc.id} value={rc.nombre}>{rc.nombre}</option>)}
-                          </optgroup>
-                          <optgroup label="💡 Ideas TikTok / IG">
-                            {ideasCabello.map(b => <option key={b.id} value={b.titulo}>💡 {b.titulo} ({b.fuente})</option>)}
-                          </optgroup>
-                        </select>
+                          Completar ✓
+                        </button>
                       </div>
+                    ))}
+                  </div>
+                </div>
+              )}
 
-                      {planDia.length === 0 ? (
-                        <p className={`text-[10px] italic ${subText}`}>Sin actividades este día</p>
-                      ) : (
-                        <div className="space-y-1.5">
-                          {planDia.map(p => (
-                            <div key={p.id} className="flex justify-between items-center bg-white dark:bg-zinc-900 p-2 rounded-xl border">
-                              <span className={p.completado ? 'line-through opacity-70' : 'font-semibold'}>💇🏻‍♀️ {p.tituloActividad}</span>
-                              <div className="flex items-center gap-1.5">
-                                {!p.completado ? (
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      const rutinaMatch = rutinasCabelloDb.find(r => r.nombre === p.tituloActividad);
-                                      if (rutinaMatch) {
-                                        setRutinaActivaEjecucion({ id: p.id!, nombre: rutinaMatch.nombre, pasos: rutinaMatch.pasos });
-                                        setPasosEjecutadosMap({});
-                                      } else {
-                                        mostrarToast('✨ Actividad completada');
-                                        db.planCabello.update(p.id!, { completado: true });
-                                      }
-                                    }}
-                                    className="px-2.5 py-1 bg-purple-600 text-white rounded-lg text-[10px] font-bold"
-                                  >
-                                    ▶ Comenzar
-                                  </button>
-                                ) : (
-                                  <span className="text-[10px] text-emerald-500 font-bold">Completado ✓</span>
-                                )}
-                                <button type="button" onClick={() => db.planCabello.delete(p.id!)} className="text-zinc-400 hover:text-rose-500 text-xs">✕</button>
-                              </div>
-                            </div>
-                          ))}
+              <div className={`p-4 rounded-3xl border space-y-3 ${cardBg}`}>
+                <div className="flex justify-between items-center">
+                  <div>
+                    <h3 className="text-xs font-black uppercase text-purple-600 dark:text-purple-400">📅 Planificador Semanal (Lunes a Domingo)</h3>
+                    <p className={`text-[10px] ${subText}`}>Elige qué rutina, receta o idea de TikTok usar cada día.</p>
+                  </div>
+                </div>
+
+                <div className="space-y-2 pt-1 text-xs">
+                  {diasSemanaPlan.map(dia => {
+                    const planDia = planCabelloDb.filter(p => p.fechaISO === dia.fechaIso);
+                    const ideasCabello = bibliotecaGlobal.filter(b => b.area === 'cabello' || b.area === 'general');
+                    const esHoy = dia.fechaIso === hoyISO;
+
+                    return (
+                      <div key={dia.fechaIso} className={`p-3.5 rounded-2xl border space-y-2.5 ${esHoy ? 'border-2 border-purple-500 bg-purple-50/70 dark:bg-purple-950/30' : subCardBg}`}>
+                        <div className="flex justify-between items-center font-bold text-purple-700 dark:text-purple-300">
+                          <span>🗓️ {dia.nombreDia} ({dia.etiqueta}) {esHoy && <span className="text-[9px] bg-purple-600 text-white px-2.5 py-0.5 rounded-full ml-1">Hoy</span>}</span>
+                          <select
+                            onChange={async (e) => {
+                              const val = e.target.value;
+                              if (!val) return;
+                              await db.planCabello.add({
+                                fechaISO: dia.fechaIso,
+                                diaSemana: dia.nombreDia,
+                                tituloActividad: val,
+                                tipo: 'rutina',
+                                completado: false
+                              });
+                              mostrarToast(`✨ Asignado a ${dia.nombreDia}`);
+                            }}
+                            className={`p-2 rounded-xl border text-xs outline-none max-w-[150px] truncate font-semibold shadow-sm ${tema === 'light' ? 'bg-white border-purple-200 text-zinc-900' : 'bg-zinc-900 border-zinc-700 text-white'}`}
+                            defaultValue=""
+                          >
+                            <option value="" disabled>+ Planificar...</option>
+                            <optgroup label="🚿 Mis Rutinas">
+                              {rutinasCabelloDb.map(r => <option key={r.id} value={r.nombre}>{r.nombre}</option>)}
+                            </optgroup>
+                            <optgroup label="🍃 Recetas Caseras">
+                              {recetasCabelloDb.map(rc => <option key={rc.id} value={rc.nombre}>{rc.nombre}</option>)}
+                            </optgroup>
+                            <optgroup label="💡 Ideas TikTok / IG">
+                              {ideasCabello.map(b => <option key={b.id} value={b.titulo}>💡 {b.titulo} ({b.fuente})</option>)}
+                            </optgroup>
+                          </select>
                         </div>
-                      )}
-                    </div>
-                  );
-                })}
+
+                        {planDia.length === 0 ? (
+                          <p className={`text-[10px] italic ${subText}`}>Sin actividades este día</p>
+                        ) : (
+                          <div className="space-y-2">
+                            {planDia.map(p => {
+                              const rutinaMatch = rutinasCabelloDb.find(r => r.nombre === p.tituloActividad);
+                              return (
+                                <div key={p.id} className={`p-3 rounded-2xl border space-y-2 shadow-sm ${tema === 'light' ? 'bg-white border-purple-100 text-zinc-900' : 'bg-zinc-900 border-zinc-800 text-white'}`}>
+                                  <div className="flex justify-between items-center">
+                                    <span className={p.completado ? 'line-through opacity-70 font-semibold text-xs' : 'font-bold text-xs'}>
+                                      💇🏻‍♀️ {p.tituloActividad}
+                                    </span>
+                                    <div className="flex items-center gap-2">
+                                      <span className={`text-[10px] font-black px-2 py-0.5 rounded-full ${p.completado ? 'bg-emerald-500/10 text-emerald-600' : 'bg-amber-500/10 text-amber-600'}`}>
+                                        {p.completado ? 'Completado' : 'Pendiente'}
+                                      </span>
+                                      <button type="button" onClick={() => db.planCabello.delete(p.id!)} className="px-2 py-1 text-zinc-400 hover:text-rose-500 text-xs font-bold">✕</button>
+                                    </div>
+                                  </div>
+
+                                  {/* Mostrar pasos visibles si es una rutina guardada */}
+                                  {rutinaMatch && rutinaMatch.pasos && rutinaMatch.pasos.length > 0 && (
+                                    <div className="text-[11px] pl-2 border-l-2 border-purple-400/40 space-y-0.5 opacity-80">
+                                      <p className="font-semibold text-purple-600 dark:text-purple-400">Pasos:</p>
+                                      <ul className="list-disc pl-4 space-y-0.5">
+                                        {rutinaMatch.pasos.map((paso: string, idx: number) => (
+                                          <li key={idx}>{paso}</li>
+                                        ))}
+                                      </ul>
+                                    </div>
+                                  )}
+
+                                  {!p.completado && (
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        if (rutinaMatch) {
+                                          setRutinaActivaEjecucion({ id: p.id!, nombre: rutinaMatch.nombre, pasos: rutinaMatch.pasos });
+                                          setPasosEjecutadosMap({});
+                                        } else {
+                                          setPlanItemEval({ id: p.id!, titulo: p.tituloActividad });
+                                        }
+                                      }}
+                                      className="w-full py-2 bg-purple-600 text-white rounded-xl text-[11px] font-black shadow-sm"
+                                    >
+                                      ▶ Comenzar / Registrar detalles
+                                    </button>
+                                  )}
+                                </div>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* MODAL PARA DETALLES AL COMPLETAR UNA TAREA DEL PLAN */}
+          {planItemEval && (
+            <div className="fixed inset-0 z-[99999] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 animate-fadeIn">
+              <div className={`max-w-sm w-full p-6 rounded-3xl border shadow-2xl space-y-4 ${cardBg}`}>
+                <div className="flex justify-between items-center">
+                  <h3 className="text-sm font-black text-purple-600 dark:text-purple-400">✨ Detalles de: {planItemEval.titulo}</h3>
+                  <button type="button" onClick={() => setPlanItemEval(null)} className="text-zinc-400 hover:text-rose-500 font-bold">✕</button>
+                </div>
+                <p className={`text-[11px] ${subText}`}>¿Cómo te fue con esta rutina o tratamiento? Agrega notas o detalles:</p>
+                <textarea
+                  placeholder="Ej. Me puse mascarilla y dejé actuar 20 min, mi cabello quedó súper suave..."
+                  value={planNotaEval}
+                  onChange={e => setPlanNotaEval(e.target.value)}
+                  className={`w-full p-3.5 rounded-2xl border text-xs outline-none resize-none h-24 ${inputBg}`}
+                />
+                <button
+                  type="button"
+                  onClick={async () => {
+                    await db.planCabello.update(planItemEval.id, { completado: true });
+                    await registrarActividad('cabello', 'tratamiento', `💇🏻‍♀️ ${planItemEval.titulo}`, planNotaEval.trim() || undefined);
+                    setPlanItemEval(null);
+                    setPlanNotaEval('');
+                    mostrarToast('🎉 ¡Registrado con éxito!');
+                  }}
+                  className="w-full py-3.5 bg-purple-600 text-white rounded-2xl text-xs font-black shadow-md"
+                >
+                  Guardar y completar 💖
+                </button>
               </div>
             </div>
           )}
 
           {rutinaActivaEjecucion && (
-            <div className="fixed inset-0 z-[999999] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 animate-fadeIn">
+            <div className="fixed inset-0 z-[99999] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 animate-fadeIn">
               <div className={`max-w-sm w-full p-6 rounded-3xl border shadow-2xl space-y-4 ${cardBg}`}>
                 <div className="flex justify-between items-center">
                   <h3 className="text-sm font-black text-purple-600 dark:text-purple-400">▶ Ejecutando: {rutinaActivaEjecucion.nombre}</h3>
-                  <button type="button" onClick={() => setRutinaActivaEjecucion(null)} className="text-zinc-400 hover:text-rose-500 font-bold">✕</button>
+                  <button type="button" onClick={() => setRutinaActivaEjecucion(null)} className="px-2 py-1 text-zinc-400 hover:text-rose-500 font-bold">✕</button>
                 </div>
                 <p className={`text-[11px] ${subText}`}>Marca cada paso conforme lo vayas realizando:</p>
 
                 <div className="space-y-2 text-xs max-h-60 overflow-y-auto pr-1">
-                  {rutinaActivaEjecucion.pasos.map((paso, idx) => {
+                  {rutinaActivaEjecucion.pasos.map((paso: string, idx: number) => {
                     const hecho = pasosEjecutadosMap[paso] || false;
                     return (
                       <button
                         key={idx}
                         type="button"
                         onClick={() => setPasosEjecutadosMap({ ...pasosEjecutadosMap, [paso]: !hecho })}
-                        className={`w-full p-2.5 rounded-xl border text-left flex justify-between items-center transition ${hecho ? 'bg-purple-500/10 border-purple-300 line-through opacity-80' : subCardBg}`}
+                        className={`w-full p-3.5 rounded-2xl border text-left flex justify-between items-center transition shadow-sm ${hecho ? 'bg-purple-500/10 border-purple-300 line-through opacity-80' : subCardBg}`}
                       >
                         <span className="font-semibold">{idx + 1}. {paso}</span>
                         <span className="font-bold">{hecho ? '✓ Hecho' : '○ Pendiente'}</span>
@@ -1016,7 +1448,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
                 <button
                   type="button"
                   onClick={() => setMostrarModalEval(true)}
-                  className="w-full py-2.5 bg-purple-600 text-white rounded-xl text-xs font-black shadow-md"
+                  className="w-full py-3.5 bg-purple-600 text-white rounded-2xl text-xs font-black shadow-md"
                 >
                   ✅ Rutina Completada
                 </button>
@@ -1025,7 +1457,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
           )}
 
           {mostrarModalEval && (
-            <div className="fixed inset-0 z-[999999] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 animate-fadeIn">
+            <div className="fixed inset-0 z-[99999] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 animate-fadeIn">
               <div className={`max-w-sm w-full p-6 rounded-3xl border shadow-2xl space-y-4 ${cardBg}`}>
                 <h3 className="text-sm font-black text-purple-600 dark:text-purple-400">✨ ¿Cómo funcionó tu rutina?</h3>
                 <div className="flex justify-center gap-2 text-2xl py-2">
@@ -1037,24 +1469,20 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
                   placeholder="¿Te gustó? ¿Cómo quedó tu cabello?"
                   value={comentarioEval}
                   onChange={e => setComentarioEval(e.target.value)}
-                  className={`w-full p-2.5 rounded-xl border text-xs outline-none resize-none h-20 ${inputBg}`}
+                  className={`w-full p-3.5 rounded-2xl border text-xs outline-none resize-none h-20 ${inputBg}`}
                 />
                 <button
                   type="button"
                   onClick={async () => {
                     if (rutinaActivaEjecucion) {
-                      await db.planCabello.update(rutinaActivaEjecucion.id, {
-                        completado: true,
-                        evaluacion: { estrellas: estrellasEval, gusta: true, repetir: true, comentario: comentarioEval }
-                      });
-                      await registrarActividad('cabello', 'rutina', `💇🏻‍♀️ Rutina completada: ${rutinaActivaEjecucion.nombre}`, `Calificación: ${estrellasEval}★`);
+                      await registrarActividad('cabello', 'rutina', `💇🏻‍♀️ Rutina completada: ${rutinaActivaEjecucion.nombre}`, `Calificación: ${estrellasEval}★ - ${comentarioEval}`);
                     }
                     setRutinaActivaEjecucion(null);
                     setMostrarModalEval(false);
                     setComentarioEval('');
-                    mostrarToast('🎉 ¡Evaluación guardada con éxito!');
+                    mostrarToast('🎉 ¡Evaluación guardada con fecha de hoy!');
                   }}
-                  className="w-full py-2.5 bg-purple-600 text-white rounded-xl text-xs font-black shadow-md"
+                  className="w-full py-3.5 bg-purple-600 text-white rounded-2xl text-xs font-black shadow-md"
                 >
                   Guardar y finalizar 💖
                 </button>
@@ -1062,124 +1490,364 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
             </div>
           )}
 
+          {/* 3.3 RUTINAS */}
           {subCabello === 'rutinas' && (
-            <div className={`p-4 rounded-3xl border space-y-3 ${cardBg}`}>
-              <h3 className="text-xs font-black uppercase text-purple-600 dark:text-purple-400">🧩 Mis Rutinas Capilares ({rutinasCabelloDb.length})</h3>
-              <div className="space-y-3 text-xs">
-                {rutinasCabelloDb.map(rut => (
-                  <div key={rut.id} className={`p-3 rounded-2xl border space-y-2 ${subCardBg}`}>
-                    <div className="flex justify-between items-center">
-                      <div>
-                        <span className="font-bold text-sm">{rut.nombre}</span>
-                        <span className="block text-[10px] text-purple-600 dark:text-purple-400 font-semibold">{rut.tipo} · 🎯 {rut.objetivo}</span>
+            <div className="space-y-4">
+              <div className={`p-4 rounded-3xl border space-y-3 ${cardBg}`}>
+                <h3 className="text-xs font-black uppercase text-purple-600 dark:text-purple-400">🚿 Mis Rutinas Base</h3>
+                <div className="space-y-2.5 text-xs">
+                  {rutinasCabelloDb.map(rut => (
+                    <div key={rut.id} className={`p-4 rounded-2xl border space-y-2 shadow-sm ${subCardBg}`}>
+                      <div className="flex justify-between items-center">
+                        <div>
+                          <span className="font-bold text-sm">{rut.nombre}</span>
+                          <span className="block text-[10px] text-purple-600 dark:text-purple-400 font-semibold">{rut.tipo} · 🎯 {rut.objetivo}</span>
+                        </div>
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => setRutinaEditando({ id: rut.id!, nombre: rut.nombre, tipo: rut.tipo, objetivo: rut.objetivo, pasos: [...rut.pasos] })}
+                            className="px-2.5 py-1 bg-purple-500/20 text-purple-700 dark:text-purple-300 rounded-lg text-[10px] font-bold"
+                          >
+                            Editar ✏️
+                          </button>
+                          <button type="button" onClick={() => db.rutinasCabello.delete(rut.id!)} className="px-2.5 py-1 text-zinc-400 hover:text-rose-500 font-bold">✕</button>
+                        </div>
                       </div>
-                      <button type="button" onClick={() => db.rutinasCabello.delete(rut.id!)} className="text-zinc-400 hover:text-rose-500 font-bold">✕</button>
+                      <ul className="list-disc pl-5 space-y-0.5 text-[11px] opacity-90">
+                        {rut.pasos.map((p, i) => <li key={i}>{p}</li>)}
+                      </ul>
                     </div>
-                    <ul className="list-disc pl-4 space-y-0.5 text-[11px] opacity-80">
-                      {rut.pasos.map((p, i) => <li key={i}>{p}</li>)}
-                    </ul>
+                  ))}
+                </div>
+
+                {/* Formulario Nueva Rutina */}
+                <div className="space-y-2.5 pt-2 border-t border-purple-100 dark:border-zinc-800 text-xs">
+                  <input type="text" placeholder="Nombre de rutina..." value={rutinaNombre} onChange={e => setRutinaNombre(e.target.value)} className={`w-full p-3 rounded-xl border outline-none ${inputBg}`} />
+                  <div className="grid grid-cols-2 gap-2">
+                    <select value={rutinaTipo} onChange={e => setRutinaTipo(e.target.value as any)} className={`p-3 rounded-xl border outline-none ${inputBg}`}>
+                      <option value="Lavado">Lavado</option>
+                      <option value="Definición">Definición</option>
+                      <option value="Tratamiento">Tratamiento</option>
+                      <option value="Refresh">Refresh</option>
+                      <option value="Noche">Noche</option>
+                      <option value="Especial">Especial</option>
+                    </select>
+                    <input type="text" placeholder="Objetivo..." value={rutinaObjetivo} onChange={e => setRutinaObjetivo(e.target.value)} className={`w-full p-3 rounded-xl border outline-none ${inputBg}`} />
+                  </div>
+                  <div className="space-y-1">
+                    <p className="font-bold text-[11px]">Pasos de la rutina:</p>
+                    {pasosRutinaCabello.map((paso, idx) => (
+                      <div key={idx} className={`flex justify-between items-center p-2 rounded-xl border shadow-sm ${subCardBg}`}>
+                        <span>{idx + 1}. {paso}</span>
+                        <button type="button" onClick={() => setPasosRutinaCabello(pasosRutinaCabello.filter((_, i) => i !== idx))} className="px-2 py-0.5 text-zinc-400 hover:text-rose-500 text-xs font-bold">✕</button>
+                      </div>
+                    ))}
+                    <div className="flex gap-2 pt-1">
+                      <input type="text" placeholder="Añadir paso..." value={nuevoPasoCabello} onChange={e => setNuevoPasoCabello(e.target.value)} className={`flex-1 p-3 rounded-xl border outline-none ${inputBg}`} />
+                      <button type="button" onClick={() => { if (!nuevoPasoCabello.trim()) return; setPasosRutinaCabello([...pasosRutinaCabello, nuevoPasoCabello.trim()]); setNuevoPasoCabello(''); }} className="px-4 py-2.5 bg-purple-600 text-white font-bold rounded-xl">+</button>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      if (!rutinaNombre.trim()) return;
+                      await db.rutinasCabello.add({ nombre: rutinaNombre.trim(), tipo: rutinaTipo, objetivo: rutinaObjetivo, pasos: pasosRutinaCabello, frecuente: true });
+                      setRutinaNombre(''); setPasosRutinaCabello(['Shampoo', 'Acondicionador']);
+                      sound.playPorNombre('chime_floral');
+                      mostrarToast('🚿 Rutina guardada');
+                    }}
+                    className="w-full py-3.5 bg-purple-600 text-white rounded-2xl text-xs font-black shadow-md"
+                  >
+                    + Guardar rutina base
+                  </button>
+                </div>
+              </div>
+
+              {/* Modal Editar Rutina */}
+              {rutinaEditando && (
+                <div className="fixed inset-0 z-[99999] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 animate-fadeIn">
+                  <div className={`max-w-sm w-full p-6 rounded-3xl border shadow-2xl space-y-4 ${cardBg} max-h-[90vh] overflow-y-auto`}>
+                    <div className="flex justify-between items-center">
+                      <h3 className="text-sm font-black text-purple-600 dark:text-purple-400">✏️ Editar Rutina: {rutinaEditando.nombre}</h3>
+                      <button type="button" onClick={() => setRutinaEditando(null)} className="text-zinc-400 hover:text-rose-500 font-bold">✕</button>
+                    </div>
+
+                    <div className="space-y-3 text-xs">
+                      <div>
+                        <label className="font-bold block mb-1">Nombre:</label>
+                        <input type="text" value={rutinaEditando.nombre} onChange={e => setRutinaEditando({ ...rutinaEditando, nombre: e.target.value })} className={`w-full p-3 rounded-xl border outline-none ${inputBg}`} />
+                      </div>
+                      <div className="grid grid-cols-2 gap-2">
+                        <div>
+                          <label className="font-bold block mb-1">Tipo:</label>
+                          <select value={rutinaEditando.tipo} onChange={e => setRutinaEditando({ ...rutinaEditando, tipo: e.target.value as any })} className={`w-full p-3 rounded-xl border outline-none ${inputBg}`}>
+                            <option value="Lavado">Lavado</option>
+                            <option value="Definición">Definición</option>
+                            <option value="Tratamiento">Tratamiento</option>
+                            <option value="Refresh">Refresh</option>
+                            <option value="Noche">Noche</option>
+                            <option value="Especial">Especial</option>
+                          </select>
+                        </div>
+                        <div>
+                          <label className="font-bold block mb-1">Objetivo:</label>
+                          <input type="text" value={rutinaEditando.objetivo} onChange={e => setRutinaEditando({ ...rutinaEditando, objetivo: e.target.value })} className={`w-full p-3 rounded-xl border outline-none ${inputBg}`} />
+                        </div>
+                      </div>
+
+                      <div className="space-y-1.5 pt-1">
+                        <label className="font-bold block">Pasos de la rutina:</label>
+                        {rutinaEditando.pasos.map((paso, idx) => (
+                          <div key={idx} className={`flex justify-between items-center p-2.5 rounded-xl border shadow-sm ${subCardBg}`}>
+                            <span>{idx + 1}. {paso}</span>
+                            <button type="button" onClick={() => setRutinaEditando({ ...rutinaEditando, pasos: rutinaEditando.pasos.filter((_, i) => i !== idx) })} className="px-2 py-0.5 text-zinc-400 hover:text-rose-500 text-xs font-bold">✕</button>
+                          </div>
+                        ))}
+                        <div className="flex gap-2 pt-1">
+                          <input type="text" placeholder="Nuevo paso..." value={nuevoPasoEdit} onChange={e => setNuevoPasoEdit(e.target.value)} className={`flex-1 p-3 rounded-xl border outline-none ${inputBg}`} />
+                          <button type="button" onClick={() => { if (!nuevoPasoEdit.trim()) return; setRutinaEditando({ ...rutinaEditando, pasos: [...rutinaEditando.pasos, nuevoPasoEdit.trim()] }); setNuevoPasoEdit(''); }} className="px-4 py-2 bg-purple-600 text-white font-bold rounded-xl">+</button>
+                        </div>
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        if (!rutinaEditando.nombre.trim()) return;
+                        await db.rutinasCabello.update(rutinaEditando.id, {
+                          nombre: rutinaEditando.nombre.trim(),
+                          tipo: rutinaEditando.tipo,
+                          objetivo: rutinaEditando.objetivo,
+                          pasos: rutinaEditando.pasos
+                        });
+                        setRutinaEditando(null);
+                        sound.playPorNombre('chime_floral');
+                        mostrarToast('✨ Rutina actualizada con éxito');
+                      }}
+                      className="w-full py-3.5 bg-purple-600 text-white rounded-2xl text-xs font-black shadow-md"
+                    >
+                      Guardar cambios 💖
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {/* Ideas de TikTok / IG para incorporar */}
+              <div className={`p-4 rounded-3xl border space-y-2.5 ${cardBg}`}>
+                <h3 className="text-xs font-black uppercase text-purple-600 dark:text-purple-400">💡 Ideas de TikTok por incorporar</h3>
+                <div className="space-y-2 text-xs">
+                  {bibliotecaGlobal.filter(b => b.area === 'cabello' || b.area === 'general').length === 0 ? (
+                    <p className={`text-[11px] italic ${subText}`}>No hay ideas de cabello guardadas en la Biblioteca Global.</p>
+                  ) : (
+                    bibliotecaGlobal.filter(b => b.area === 'cabello' || b.area === 'general').map(b => (
+                      <div key={b.id} className={`p-3.5 rounded-2xl border flex justify-between items-center shadow-sm ${subCardBg}`}>
+                        <span>💡 <b>{b.titulo}</b> <span className="text-[10px] opacity-70">({b.fuente})</span></span>
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            await db.rutinasCabello.add({
+                              nombre: b.titulo,
+                              tipo: 'Especial',
+                              objetivo: b.objetivoOTag,
+                              pasos: b.notas ? [b.notas] : ['Seguir recomendación de TikTok'],
+                              frecuente: false
+                            });
+                            mostrarToast('✨ ¡Idea incorporada a tus rutinas!');
+                          }}
+                          className="px-3.5 py-1.5 bg-purple-600 text-white rounded-xl text-[10px] font-bold shadow-sm"
+                        >
+                          + Incorporar
+                        </button>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* 3.3 PRODUCTOS */}
+          {subCabello === 'productos' && (
+            <div className={`p-4 rounded-3xl border space-y-3 ${cardBg}`}>
+              <h3 className="text-xs font-black uppercase text-purple-600 dark:text-purple-400">🧴 Inventario de Productos ({productosCabello.length})</h3>
+              <div className="space-y-2.5 text-xs">
+                {productosCabello.map(prod => (
+                  <div key={prod.id} className={`flex justify-between items-center p-3.5 rounded-2xl border shadow-sm ${subCardBg}`}>
+                    <div className="flex items-center gap-3">
+                      {prod.imagen && (
+                        <img 
+                          src={prod.imagen} 
+                          alt="" 
+                          className="w-12 h-12 rounded-xl object-cover border cursor-pointer hover:opacity-90 transition shadow-sm" 
+                          onClick={() => setImagenAmpliada(prod.imagen!)}
+                          title="Ver imagen completa"
+                        />
+                      )}
+                      <div>
+                        <span className="font-bold block text-sm"><b>{prod.categoria}</b> · {prod.nombre}</span>
+                        {prod.notas && <span className={`text-[11px] ${subText}`}>💡 {prod.notas}</span>}
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <button type="button" onClick={() => setProdEditando({ id: prod.id!, categoria: prod.categoria, nombre: prod.nombre, notas: prod.notas, imagen: prod.imagen })} className="px-2 py-1 bg-purple-500/20 text-purple-600 dark:text-purple-300 rounded-lg text-[10px] font-bold">Editar ✏️</button>
+                      <button type="button" onClick={() => eliminarProducto(prod.id)} className="px-2.5 py-1 text-zinc-400 hover:text-rose-500 font-bold">✕</button>
+                    </div>
                   </div>
                 ))}
               </div>
 
-              <div className="space-y-2 pt-2 border-t border-purple-100 dark:border-zinc-800 text-xs">
-                <input type="text" placeholder="Nombre de la rutina (ej. Rutina anti-frizz)..." value={rutinaNombre} onChange={e => setRutinaNombre(e.target.value)} className={`w-full p-2 rounded-xl border outline-none ${inputBg}`} />
-                <div className="grid grid-cols-2 gap-2">
-                  <select value={rutinaTipo} onChange={e => setRutinaTipo(e.target.value as any)} className={`p-2 rounded-xl border outline-none ${inputBg}`}>
-                    <option value="Lavado">Lavado</option>
-                    <option value="Definición">Definición</option>
-                    <option value="Tratamiento">Tratamiento</option>
-                    <option value="Refresh">Refresh</option>
-                    <option value="Especial">Especial</option>
-                  </select>
-                  <input type="text" placeholder="Objetivo..." value={rutinaObjetivo} onChange={e => setRutinaObjetivo(e.target.value)} className={`w-full p-2 rounded-xl border outline-none ${inputBg}`} />
-                </div>
-                <div className="space-y-1">
-                  <p className="font-bold text-[11px]">Pasos de la rutina:</p>
-                  {pasosRutinaCabello.map((paso, idx) => (
-                    <div key={idx} className="flex justify-between items-center p-1.5 rounded-lg border bg-white dark:bg-zinc-900">
-                      <span>{idx + 1}. {paso}</span>
-                      <button type="button" onClick={() => setPasosRutinaCabello(pasosRutinaCabello.filter((_, i) => i !== idx))} className="text-zinc-400 hover:text-rose-500 text-[10px]">✕</button>
+              {/* Modal Editar Producto */}
+              {prodEditando && (
+                <div className="fixed inset-0 z-[99999] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 animate-fadeIn">
+                  <div className={`max-w-sm w-full p-6 rounded-3xl border shadow-2xl space-y-4 ${cardBg}`}>
+                    <div className="flex justify-between items-center">
+                      <h3 className="text-sm font-black text-purple-600">✏️ Editar Producto</h3>
+                      <button type="button" onClick={() => setProdEditando(null)} className="text-zinc-400 hover:text-rose-500 font-bold">✕</button>
                     </div>
-                  ))}
-                  <div className="flex gap-2 pt-1">
-                    <input type="text" placeholder="Añadir paso..." value={nuevoPasoCabello} onChange={e => setNuevoPasoCabello(e.target.value)} className={`flex-1 p-2 rounded-xl border outline-none ${inputBg}`} />
-                    <button type="button" onClick={() => { if (!nuevoPasoCabello.trim()) return; setPasosRutinaCabello([...pasosRutinaCabello, nuevoPasoCabello.trim()]); setNuevoPasoCabello(''); }} className="px-3 py-2 bg-purple-600 text-white font-bold rounded-xl">+</button>
+                    <div className="space-y-3 text-xs">
+                      <input type="text" value={prodEditando.nombre} onChange={e => setProdEditando({ ...prodEditando, nombre: e.target.value })} className={`w-full p-3 rounded-xl border outline-none ${inputBg}`} />
+                      <input type="text" value={prodEditando.categoria} onChange={e => setProdEditando({ ...prodEditando, categoria: e.target.value })} className={`w-full p-3 rounded-xl border outline-none ${inputBg}`} />
+                      <input type="text" value={prodEditando.notas || ''} onChange={e => setProdEditando({ ...prodEditando, notas: e.target.value })} className={`w-full p-3 rounded-xl border outline-none ${inputBg}`} placeholder="Notas..." />
+                    </div>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        await db.productosEstilo.update(prodEditando.id, { nombre: prodEditando.nombre, categoria: prodEditando.categoria, notas: prodEditando.notas });
+                        setProdEditando(null);
+                        mostrarToast('✨ Producto actualizado');
+                      }}
+                      className="w-full py-3 bg-purple-600 text-white rounded-xl text-xs font-black shadow-md"
+                    >
+                      Guardar cambios 💖
+                    </button>
                   </div>
                 </div>
+              )}
+
+              <div className="space-y-2.5 pt-2 border-t border-purple-100 dark:border-zinc-800 text-xs">
+                <input type="text" placeholder="Categoría (Shampoo, Acondicionador)..." value={prodCabelloCat} onChange={e => setProdCabelloCat(e.target.value)} className={`w-full p-3 rounded-xl border outline-none ${inputBg}`} />
+                <input type="text" placeholder="Nombre del producto..." value={prodCabelloNombre} onChange={e => setProdCabelloNombre(e.target.value)} className={`w-full p-3 rounded-xl border outline-none ${inputBg}`} />
+                <input type="text" placeholder="Nota o definición (Ej. Control frizz)..." value={prodCabelloNota} onChange={e => setProdCabelloNota(e.target.value)} className={`w-full p-3 rounded-xl border outline-none ${inputBg}`} />
+                
+                <div>
+                  <label className="font-bold block mb-1">Estatus del producto:</label>
+                  <select value={prodCabelloEstado} onChange={e => setProdCabelloEstado(e.target.value as any)} className={`w-full p-3 rounded-xl border outline-none ${inputBg}`}>
+                    <option value="⭐ Me funciona">⭐ Me funciona</option>
+                    <option value="🤍 Normal">🤍 Normal</option>
+                    <option value="❌ No me funciona">❌ No me funciona</option>
+                  </select>
+                </div>
+
+                <label className="w-full h-20 rounded-2xl border-2 border-dashed border-purple-300 flex items-center justify-center cursor-pointer overflow-hidden text-xs text-purple-600 font-bold bg-purple-50/20 shadow-sm">
+                  {prodCabelloImg ? <img src={prodCabelloImg} alt="" className="w-full h-full object-cover" /> : '📷 Foto del producto (Opcional)'}
+                  <input type="file" accept="image/*" onChange={async e => { const f = e.target.files?.[0]; if (f) { const b64 = await convertirImagenABlob(f); setProdCabelloImg(b64); } }} className="hidden" />
+                </label>
+
                 <button
                   type="button"
                   onClick={async () => {
-                    if (!rutinaNombre.trim()) return;
-                    await db.rutinasCabello.add({ nombre: rutinaNombre.trim(), tipo: rutinaTipo, objetivo: rutinaObjetivo, pasos: pasosRutinaCabello, frecuente: true });
-                    setRutinaNombre(''); setPasosRutinaCabello(['Shampoo', 'Acondicionador']);
+                    if (!prodCabelloNombre.trim()) return;
+                    await db.productosEstilo.add({
+                      area: 'cabello',
+                      categoria: `${prodCabelloCat} (${prodCabelloEstado})`,
+                      nombre: prodCabelloNombre.trim(),
+                      notas: prodCabelloNota.trim() || undefined,
+                      imagen: prodCabelloImg,
+                      creadoEn: Date.now()
+                    });
+                    setProdCabelloNombre(''); setProdCabelloNota(''); setProdCabelloImg(undefined);
                     sound.playPorNombre('chime_floral');
-                    mostrarToast('🧩 Rutina guardada');
+                    mostrarToast('🧴 Producto guardado con foto');
                   }}
-                  className="w-full py-2.5 bg-purple-600 text-white rounded-xl text-xs font-black shadow-md"
+                  className="w-full py-3.5 bg-purple-600 text-white rounded-2xl text-xs font-black shadow-md"
                 >
-                  + Guardar nueva rutina
+                  + Guardar producto capilar
                 </button>
               </div>
             </div>
           )}
 
-          {subCabello === 'productos' && (
-            <div className={`p-4 rounded-3xl border space-y-3 ${cardBg}`}>
-              <h3 className="text-xs font-black uppercase text-purple-600 dark:text-purple-400">🧴 Mis Productos de Cabello</h3>
-              <div className="space-y-2 text-xs">
-                {productosCabello.map(prod => (
-                  <div key={prod.id} className={`flex justify-between items-center p-2.5 rounded-xl border ${subCardBg}`}>
-                    <div>
-                      <span className="font-bold block"><b>{prod.categoria}</b> · {prod.nombre}</span>
-                      {prod.notas && <span className={`text-[10px] ${subText}`}>💡 {prod.notas}</span>}
-                    </div>
-                    <button type="button" onClick={() => eliminarProducto(prod.id)} className="text-zinc-400 hover:text-rose-500 text-xs font-bold">✕</button>
-                  </div>
-                ))}
-              </div>
-              <div className="grid grid-cols-2 gap-2 pt-2 text-xs">
-                <input type="text" placeholder="Categoría (Shampoo)..." value={nuevaCatProd} onChange={e => setNuevaCatProd(e.target.value)} className={`p-2 rounded-xl border outline-none ${inputBg}`} />
-                <input type="text" placeholder="Nombre del producto..." value={nuevoNombreProd} onChange={e => setNuevoNombreProd(e.target.value)} className={`p-2 rounded-xl border outline-none ${inputBg}`} />
-              </div>
-              <button
-                type="button"
-                onClick={async () => {
-                  if (!nuevoNombreProd.trim()) return;
-                  await db.productosEstilo.add({ area: 'cabello', categoria: nuevaCatProd, nombre: nuevoNombreProd.trim(), creadoEn: Date.now() });
-                  setNuevoNombreProd('');
-                  sound.playPorNombre('chime_floral');
-                  mostrarToast('🧴 Producto de cabello guardado');
-                }}
-                className="w-full py-2.5 bg-purple-600 text-white rounded-xl text-xs font-black"
-              >
-                + Guardar producto
-              </button>
-            </div>
-          )}
-
-          {subCabello === 'recetas' && (
-            <div className={`p-4 rounded-3xl border space-y-3 ${cardBg}`}>
-              <h3 className="text-xs font-black uppercase text-purple-600 dark:text-purple-400">🍃 Recetas & Tratamientos Caseros ({recetasCabelloDb.length})</h3>
+          {/* 3.4 EXTRAS (Recetas Caseras con Viñetas Limpias & Opcional Imagen) */}
+          {subCabello === 'extras' && (
+            <div className={`p-4 rounded-3xl border space-y-4 ${cardBg}`}>
+              <h3 className="text-xs font-black uppercase text-purple-600 dark:text-purple-400">✨ Recetas Caseras ({recetasCabelloDb.length})</h3>
+              
               <div className="space-y-3 text-xs">
                 {recetasCabelloDb.map(rc => (
-                  <div key={rc.id} className={`p-3 rounded-2xl border space-y-1.5 ${subCardBg}`}>
+                  <div key={rc.id} className={`p-4 rounded-2xl border space-y-2.5 shadow-sm ${subCardBg}`}>
                     <div className="flex justify-between items-center">
-                      <span className="font-bold text-sm">{rc.nombre}</span>
-                      <button type="button" onClick={() => db.recetasCabello.delete(rc.id!)} className="text-zinc-400 hover:text-rose-500 font-bold">✕</button>
+                      <span className="font-bold text-sm">🍃 {rc.nombre}</span>
+                      <div className="flex items-center gap-1.5">
+                        <button type="button" onClick={() => setRecetaEditando({ id: rc.id!, nombre: rc.nombre, objetivo: rc.objetivo, ingredientes: [...rc.ingredientes], preparacion: rc.preparacion, imagen: rc.imagen })} className="px-2.5 py-1 bg-purple-500/20 text-purple-600 dark:text-purple-300 rounded-lg text-[10px] font-bold">Editar ✏️</button>
+                        <button type="button" onClick={() => db.recetasCabello.delete(rc.id!)} className="px-2 py-1 text-zinc-400 hover:text-rose-500 font-bold">✕</button>
+                      </div>
                     </div>
-                    <p className="text-[10px] text-purple-600 dark:text-purple-400 font-bold">🎯 {rc.objetivo}</p>
-                    <p className={subText}><b>Ingredientes:</b> {rc.ingredientes.join(', ')}</p>
-                    <p className={subText}><b>Preparación:</b> {rc.preparacion}</p>
+                    {rc.imagen && (
+                      <img 
+                        src={rc.imagen} 
+                        alt="" 
+                        className="w-full h-40 rounded-xl object-cover cursor-pointer hover:opacity-95 transition shadow-sm border" 
+                        onClick={() => setImagenAmpliada(rc.imagen!)}
+                        title="Ver imagen completa"
+                      />
+                    )}
+                    <p className="text-[10px] text-purple-600 dark:text-purple-400 font-bold">🎯 Objetivo: {rc.objetivo}</p>
+                    
+                    <div className="space-y-1 pt-1">
+                      <p className="font-bold text-[11px]">Ingredientes:</p>
+                      <ul className="list-disc pl-5 space-y-0.5 text-[11px] opacity-90">
+                        {rc.ingredientes.map((ing, i) => <li key={i}>{ing}</li>)}
+                      </ul>
+                    </div>
+
+                    <div className="space-y-1 pt-1">
+                      <p className="font-bold text-[11px]">Preparación y modo de uso:</p>
+                      <p className={`text-[11px] whitespace-pre-line leading-relaxed ${subText}`}>{rc.preparacion}</p>
+                    </div>
                   </div>
                 ))}
               </div>
 
-              <div className="space-y-2 pt-2 border-t border-purple-100 dark:border-zinc-800 text-xs">
-                <input type="text" placeholder="Nombre de mascarilla casera..." value={recetaNombre} onChange={e => setRecetaNombre(e.target.value)} className={`w-full p-2 rounded-xl border outline-none ${inputBg}`} />
-                <input type="text" placeholder="Objetivo (Hidratación, Brillo...)" value={recetaObjetivo} onChange={e => setRecetaObjetivo(e.target.value)} className={`w-full p-2 rounded-xl border outline-none ${inputBg}`} />
-                <textarea placeholder="Ingredientes (separados por coma)..." value={recetaIngredientes} onChange={e => setRecetaIngredientes(e.target.value)} className={`w-full p-2 rounded-xl border outline-none resize-none ${inputBg}`} />
-                <textarea placeholder="Preparación y modo de uso..." value={recetaPrep} onChange={e => setRecetaPrep(e.target.value)} className={`w-full p-2 rounded-xl border outline-none resize-none ${inputBg}`} />
+              {/* Modal Editar Receta */}
+              {recetaEditando && (
+                <div className="fixed inset-0 z-[99999] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 animate-fadeIn">
+                  <div className={`max-w-sm w-full p-6 rounded-3xl border shadow-2xl space-y-4 ${cardBg} max-h-[90vh] overflow-y-auto`}>
+                    <div className="flex justify-between items-center">
+                      <h3 className="text-sm font-black text-purple-600">✏️ Editar Receta</h3>
+                      <button type="button" onClick={() => setRecetaEditando(null)} className="text-zinc-400 hover:text-rose-500 font-bold">✕</button>
+                    </div>
+                    <div className="space-y-3 text-xs">
+                      <input type="text" value={recetaEditando.nombre} onChange={e => setRecetaEditando({ ...recetaEditando, nombre: e.target.value })} className={`w-full p-3 rounded-xl border outline-none ${inputBg}`} />
+                      <input type="text" value={recetaEditando.objetivo} onChange={e => setRecetaEditando({ ...recetaEditando, objetivo: e.target.value })} className={`w-full p-3 rounded-xl border outline-none ${inputBg}`} />
+                      <textarea value={recetaEditando.preparacion} onChange={e => setRecetaEditando({ ...recetaEditando, preparacion: e.target.value })} className={`w-full p-3 rounded-xl border outline-none resize-none h-24 ${inputBg}`} />
+                    </div>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        await db.recetasCabello.update(recetaEditando.id, { nombre: recetaEditando.nombre, objetivo: recetaEditando.objetivo, preparacion: recetaEditando.preparacion });
+                        setRecetaEditando(null);
+                        mostrarToast('✨ Receta actualizada');
+                      }}
+                      className="w-full py-3 bg-purple-600 text-white rounded-xl text-xs font-black shadow-md"
+                    >
+                      Guardar cambios 💖
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              <div className="space-y-2.5 pt-2 border-t border-purple-100 dark:border-zinc-800 text-xs">
+                <input type="text" placeholder="Nombre de mascarilla..." value={recetaNombre} onChange={e => setRecetaNombre(e.target.value)} className={`w-full p-3 rounded-xl border outline-none ${inputBg}`} />
+                <input type="text" placeholder="Objetivo..." value={recetaObjetivo} onChange={e => setRecetaObjetivo(e.target.value)} className={`w-full p-3 rounded-xl border outline-none ${inputBg}`} />
+                <textarea placeholder="Ingredientes (separados por coma)..." value={recetaIngredientes} onChange={e => setRecetaIngredientes(e.target.value)} className={`w-full p-3 rounded-xl border outline-none resize-none h-20 ${inputBg}`} />
+                <textarea placeholder="Preparación detallada..." value={recetaPrep} onChange={e => setRecetaPrep(e.target.value)} className={`w-full p-3 rounded-xl border outline-none resize-none h-24 ${inputBg}`} />
+                
+                <label className="w-full h-20 rounded-2xl border-2 border-dashed border-purple-300 flex items-center justify-center cursor-pointer overflow-hidden text-xs text-purple-600 font-bold bg-purple-50/20 shadow-sm">
+                  {recetaImg ? <img src={recetaImg} alt="" className="w-full h-full object-cover" /> : '📷 Foto de la receta (Opcional)'}
+                  <input type="file" accept="image/*" onChange={async e => { const f = e.target.files?.[0]; if (f) { const b64 = await convertirImagenABlob(f); setRecetaImg(b64); } }} className="hidden" />
+                </label>
+
                 <button
                   type="button"
                   onClick={async () => {
@@ -1187,19 +1855,173 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
                     await db.recetasCabello.add({
                       nombre: recetaNombre.trim(),
                       objetivo: recetaObjetivo,
-                      ingredientes: recetaIngredientes.split(',').map(s => s.trim()),
+                      ingredientes: recetaIngredientes.split(',').map((s: string) => s.trim()),
                       preparacion: recetaPrep.trim(),
-                      estado: 'Por probar'
+                      estado: 'Por probar',
+                      imagen: recetaImg
                     });
-                    setRecetaNombre(''); setRecetaIngredientes(''); setRecetaPrep('');
+                    setRecetaNombre(''); setRecetaIngredientes(''); setRecetaPrep(''); setRecetaImg(undefined);
                     sound.playPorNombre('chime_floral');
                     mostrarToast('🍃 Receta guardada');
                   }}
-                  className="w-full py-2.5 bg-purple-600 text-white rounded-xl text-xs font-black shadow-md"
+                  className="w-full py-3.5 bg-purple-600 text-white rounded-2xl text-xs font-black shadow-md"
                 >
-                  + Guardar receta capilar
+                  + Guardar receta casera
                 </button>
               </div>
+            </div>
+          )}
+
+          {/* 3.5 EVOLUCIÓN & INSIGHTS */}
+          {subCabello === 'evolucion' && (
+            <div className={`p-4 rounded-3xl border space-y-4 ${cardBg}`}>
+              <h3 className="text-xs font-black uppercase text-purple-600 dark:text-purple-400">📸 Mi Evolución Capilar (8 Meses)</h3>
+              <p className={`text-[11px] ${subText}`}>Registra tus avances mensuales con fotos y calificaciones de 1 a 5 estrellas.</p>
+
+              {/* Panel de Insights Resumen */}
+              <div className={`p-4 rounded-2xl border shadow-sm space-y-2 ${tema === 'light' ? 'bg-purple-50/80 border-purple-200 text-purple-950' : 'bg-purple-950/30 border-purple-500/30 text-purple-200'}`}>
+                <h4 className="text-xs font-black uppercase tracking-wider">📊 Lo que mejor funciona (Insights)</h4>
+                <div className="grid grid-cols-2 gap-2 text-[11px] pt-1">
+                  <div className="p-2 rounded-xl bg-white/60 dark:bg-zinc-900/60 border border-purple-200 dark:border-zinc-800">
+                    <span>✨ Registros totales: <b>{registrosEvolucionCabello.length}</b></span>
+                  </div>
+                  <div className="p-2 rounded-xl bg-white/60 dark:bg-zinc-900/60 border border-purple-200 dark:border-zinc-800">
+                    <span>⭐ Productos con ⭐: <b>{productosCabello.filter(p => p.categoria.includes('⭐')).length}</b></span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="space-y-3 text-xs">
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="p-3 rounded-xl border bg-purple-500/5 space-y-1 shadow-sm">
+                    <label className="font-bold block">Frizz: {evoluFrizz}★</label>
+                    <input type="range" min="1" max="5" value={evoluFrizz} onChange={e => setEvoluFrizz(Number(e.target.value))} className="w-full accent-purple-600" />
+                  </div>
+                  <div className="p-3 rounded-xl border bg-purple-500/5 space-y-1 shadow-sm">
+                    <label className="font-bold block">Definición: {evoluDefinicion}★</label>
+                    <input type="range" min="1" max="5" value={evoluDefinicion} onChange={e => setEvoluDefinicion(Number(e.target.value))} className="w-full accent-purple-600" />
+                  </div>
+                  <div className="p-3 rounded-xl border bg-purple-500/5 space-y-1 shadow-sm">
+                    <label className="font-bold block">Suavidad: {evoluSuavidad}★</label>
+                    <input type="range" min="1" max="5" value={evoluSuavidad} onChange={e => setEvoluSuavidad(Number(e.target.value))} className="w-full accent-purple-600" />
+                  </div>
+                  <div className="p-3 rounded-xl border bg-purple-500/5 space-y-1 shadow-sm">
+                    <label className="font-bold block">Volumen: {evoluVolumen}★</label>
+                    <input type="range" min="1" max="5" value={evoluVolumen} onChange={e => setEvoluVolumen(Number(e.target.value))} className="w-full accent-purple-600" />
+                  </div>
+                </div>
+
+                <input type="text" placeholder="¿Qué hice hoy? (ej. Usé crema + gel)" value={evoluQueHice} onChange={e => setEvoluQueHice(e.target.value)} className={`w-full p-3 rounded-xl border outline-none ${inputBg}`} />
+                <input type="text" placeholder="¿Cómo me sentí? (ej. Me encantó el resultado)" value={evoluSentimiento} onChange={e => setEvoluSentimiento(e.target.value)} className={`w-full p-3 rounded-xl border outline-none ${inputBg}`} />
+
+                <label className="w-full h-24 rounded-2xl border-2 border-dashed border-purple-300 flex items-center justify-center cursor-pointer overflow-hidden text-xs text-purple-600 font-bold bg-purple-50/20 shadow-sm">
+                  {evoluFoto ? <img src={evoluFoto} alt="" className="w-full h-full object-cover" /> : '📷 Foto de evolución capilar'}
+                  <input type="file" accept="image/*" onChange={async e => { const f = e.target.files?.[0]; if (f) { const b64 = await convertirImagenABlob(f); setEvoluFoto(b64); } }} className="hidden" />
+                </label>
+
+                <button
+                  type="button"
+                  onClick={async () => {
+                    await db.evolucionRegistros.add({
+                      fecha: hoyISO,
+                      categoria: 'cabello',
+                      nota: `Frizz:${evoluFrizz}★ | Def:${evoluDefinicion}★ | Suave:${evoluSuavidad}★\n¿Qué hice?: ${evoluQueHice}\nSentimiento: ${evoluSentimiento}`,
+                      imagen: evoluFoto,
+                      timestamp: Date.now()
+                    });
+                    setEvoluQueHice(''); setEvoluSentimiento(''); setEvoluFoto(undefined);
+                    sound.playPorNombre('chime_floral');
+                    mostrarToast('📸 Evolución capilar guardada');
+                  }}
+                  className="w-full py-3.5 bg-purple-600 text-white rounded-2xl text-xs font-black shadow-md"
+                >
+                  Guardar registro de hoy ✨
+                </button>
+              </div>
+
+              <div className="space-y-3 pt-3 border-t border-purple-100 dark:border-zinc-800">
+                <h4 className="text-xs font-black uppercase text-purple-600 dark:text-purple-400">⏳ Historial de Evolución ({registrosEvolucionCabello.length})</h4>
+                {registrosEvolucionCabello.map(ev => (
+                  <div key={ev.id} className={`p-3.5 rounded-2xl border space-y-2 shadow-sm ${subCardBg}`}>
+                    <div className="flex justify-between items-center text-[10px] font-bold text-purple-600">
+                      <span>📅 {formatearFecha(ev.fecha)}</span>
+                      <button type="button" onClick={() => db.evolucionRegistros.delete(ev.id!)} className="px-2 py-1 text-zinc-400 hover:text-rose-500">✕</button>
+                    </div>
+                    {ev.imagen && (
+                      <img 
+                        src={ev.imagen} 
+                        alt="" 
+                        className="w-full h-52 rounded-2xl object-cover cursor-pointer hover:opacity-95 transition shadow-sm border" 
+                        onClick={() => setImagenAmpliada(ev.imagen!)}
+                        title="Ver imagen completa"
+                      />
+                    )}
+                    {ev.nota && <p className={`text-xs whitespace-pre-line ${subText}`}>{ev.nota}</p>}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* 3.6 ASISTENTE IA */}
+          {subCabello === 'ia' && (
+            <div className={`p-4 rounded-3xl border space-y-4 ${cardBg}`}>
+              <div className="flex items-center gap-2.5">
+                <span className="text-2xl">🤖</span>
+                <div>
+                  <h3 className="text-xs font-black uppercase text-purple-600 dark:text-purple-400">Asistente Inteligente de Cabello</h3>
+                  <p className={`text-[10px] ${subText}`}>Tus consultas rápidas basadas en tus datos y rutinas.</p>
+                </div>
+              </div>
+
+              <div className="space-y-1.5 pt-1">
+                <p className="text-[11px] font-bold">Preguntas frecuentes:</p>
+                <div className="flex flex-wrap gap-1.5">
+                  {[
+                    "¿Qué rutina hago hoy si tengo frizz?",
+                    "Tengo prisa, ¿qué hago hoy?",
+                    "Analiza mi estado actual",
+                    "¿Cuál mascarilla casera me conviene?"
+                  ].map((pregunta, idx) => (
+                    <button
+                      key={idx}
+                      type="button"
+                      onClick={() => ejecutarConsultaIA(pregunta)}
+                      className={`px-3.5 py-2 rounded-xl text-[11px] font-bold border transition shadow-sm ${subCardBg} hover:border-purple-500`}
+                    >
+                      💬 {pregunta}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="space-y-2.5 pt-2 border-t border-purple-100 dark:border-zinc-800">
+                <input
+                  type="text"
+                  placeholder="Escribe tu duda sobre tu cabello hoy..."
+                  value={promptIA}
+                  onChange={e => setPromptIA(e.target.value)}
+                  className={`w-full p-3 rounded-xl border text-xs outline-none ${inputBg}`}
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (!promptIA.trim()) return;
+                    ejecutarConsultaIA(promptIA.trim());
+                    setPromptIA('');
+                  }}
+                  className="w-full py-3.5 bg-purple-600 text-white rounded-2xl text-xs font-black shadow-md"
+                >
+                  Consultar con mi Asistente ✨
+                </button>
+              </div>
+
+              {respuestaIA && (
+                <div className={`p-4 rounded-2xl border space-y-2 animate-fadeIn shadow-sm ${tema === 'light' ? 'bg-purple-50/80 border-purple-200 text-purple-950' : 'bg-purple-950/40 border-purple-500/40 text-purple-200'}`}>
+                  <span className="text-xs font-black uppercase block text-purple-600 dark:text-purple-400">✨ Respuesta de tu Asistente:</span>
+                  <p className="text-xs whitespace-pre-line leading-relaxed">{respuestaIA}</p>
+                </div>
+              )}
             </div>
           )}
         </div>
@@ -1211,7 +2033,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
       {seccion === 'autocuidado' && (
         <div className="space-y-4 animate-fadeIn">
           <div className={`p-4 rounded-3xl border shadow-sm flex items-center justify-between ${cardBg}`}>
-            <button onClick={() => setSeccion('hub')} className="text-xs font-black text-pink-500">‹ Volver</button>
+            <button onClick={() => setSeccion('hub')} className="px-3.5 py-1.5 rounded-xl bg-rose-500/10 text-xs font-black text-rose-500 shadow-sm">‹ Volver</button>
             <span className="text-xs font-black uppercase tracking-wider text-rose-500">🫧 Autocuidado Dinámico</span>
             <span className="w-6" />
           </div>
@@ -1223,9 +2045,9 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
                 <p className={`text-[11px] italic ${subText}`}>No hay ideas de autocuidado guardadas aún.</p>
               ) : (
                 bibliotecaGlobal.filter(b => b.area === 'autocuidado' || b.area === 'general').map(b => (
-                  <div key={b.id} className={`p-2.5 rounded-xl border flex justify-between items-center ${subCardBg}`}>
+                  <div key={b.id} className={`p-3 rounded-xl border flex justify-between items-center ${subCardBg}`}>
                     <span>✨ <b>{b.titulo}</b> <span className="text-[10px] opacity-70">({b.fuente})</span></span>
-                    <button type="button" onClick={() => db.bibliotecaEstilo.delete(b.id!)} className="text-zinc-400 hover:text-rose-500 text-xs font-bold">✕</button>
+                    <button type="button" onClick={() => db.bibliotecaEstilo.delete(b.id!)} className="px-2 py-1 text-zinc-400 hover:text-rose-500 font-bold">✕</button>
                   </div>
                 ))
               )}
@@ -1236,7 +2058,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
             <h3 className="text-xs font-black uppercase tracking-wider text-rose-500">🌸 Mis Rutinas de Autocuidado</h3>
             
             {rutinasAutocuidado.map(rutina => (
-              <div key={rutina.id} className={`p-3.5 rounded-2xl border space-y-2.5 ${subCardBg}`}>
+              <div key={rutina.id} className={`p-3.5 rounded-2xl border space-y-2.5 shadow-sm ${subCardBg}`}>
                 <div className="flex justify-between items-center">
                   <span className="font-black text-xs text-rose-600 dark:text-rose-400">{rutina.titulo}</span>
                   <button
@@ -1245,7 +2067,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
                       setRutinasAutocuidado(rutinasAutocuidado.filter(r => r.id !== rutina.id));
                       mostrarToast('Rutina eliminada');
                     }}
-                    className="text-zinc-400 hover:text-rose-500 text-xs font-bold"
+                    className="px-2 py-1 text-zinc-400 hover:text-rose-500 text-xs font-bold"
                   >
                     ✕
                   </button>
@@ -1259,7 +2081,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
                     const hecho = !!regHoy;
 
                     return (
-                      <div key={accId} className={`p-2.5 rounded-xl border flex justify-between items-center text-xs transition ${hecho ? 'bg-rose-500/10 border-rose-300 text-rose-900 dark:text-rose-200' : 'bg-white dark:bg-zinc-900 border-zinc-200 dark:border-zinc-800'}`}>
+                      <div key={accId} className={`p-3 rounded-xl border flex justify-between items-center text-xs transition shadow-sm ${hecho ? 'bg-rose-500/10 border-rose-300 text-rose-900 dark:text-rose-200' : 'bg-white dark:bg-zinc-900 border-zinc-200 dark:border-zinc-800'}`}>
                         <span className={`font-semibold ${hecho ? 'line-through opacity-80' : ''}`}>
                           {acc.icono || '✨'} {acc.nombre}
                         </span>
@@ -1274,7 +2096,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
                               await registrarActividad('autocuidado', 'otro', acc.nombre);
                             }
                           }}
-                          className={`px-2.5 py-1 rounded-xl text-[10px] font-bold transition ${
+                          className={`px-3 py-1.5 rounded-xl text-[10px] font-bold transition shadow-sm ${
                             hecho 
                               ? 'bg-rose-500 text-white hover:bg-rose-600' 
                               : 'bg-rose-500/10 text-rose-600 dark:text-rose-400 hover:bg-rose-500/20'
@@ -1289,13 +2111,13 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
               </div>
             ))}
 
-            <div className="space-y-2 pt-2 border-t border-rose-100 dark:border-zinc-800 text-xs">
+            <div className="space-y-2.5 pt-2 border-t border-rose-100 dark:border-zinc-800 text-xs">
               <input
                 type="text"
                 placeholder="Título de nueva rutina (Ej. Domingo de reset)..."
                 value={nuevaRutinaTitulo}
                 onChange={e => setNuevaRutinaTitulo(e.target.value)}
-                className={`w-full p-2 rounded-xl border outline-none ${inputBg}`}
+                className={`w-full p-3 rounded-xl border outline-none ${inputBg}`}
               />
               <button
                 type="button"
@@ -1310,7 +2132,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
                   setNuevaRutinaTitulo('');
                   mostrarToast('✨ Rutina creada');
                 }}
-                className="w-full py-2 bg-rose-500 text-white rounded-xl text-xs font-black"
+                className="w-full py-3.5 bg-rose-500 text-white rounded-2xl text-xs font-black shadow-md"
               >
                 + Crear nueva rutina
               </button>
@@ -1321,19 +2143,19 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
             <h3 className="text-xs font-black uppercase tracking-wider text-rose-500">✨ Mis Acciones y Hábitos ({accionesAutocuidado.length})</h3>
             <div className="space-y-2 text-xs">
               {accionesAutocuidado.map(acc => (
-                <div key={acc.id} className="flex justify-between items-center p-2 rounded-xl border border-rose-100 dark:border-zinc-800">
+                <div key={acc.id} className="flex justify-between items-center p-3 rounded-xl border border-rose-100 dark:border-zinc-800 shadow-sm">
                   <span>{acc.icono || '✨'} <b>{acc.nombre}</b> <span className="text-[10px] opacity-70">({acc.categoria})</span></span>
-                  <button type="button" onClick={() => { setAccionesAutocuidado(accionesAutocuidado.filter(a => a.id !== acc.id)); mostrarToast('Acción eliminada'); }} className="text-zinc-400 hover:text-rose-500 text-xs font-bold">✕</button>
+                  <button type="button" onClick={() => { setAccionesAutocuidado(accionesAutocuidado.filter(a => a.id !== acc.id)); mostrarToast('Acción eliminada'); }} className="px-2 py-1 text-zinc-400 hover:text-rose-500 font-bold">✕</button>
                 </div>
               ))}
             </div>
 
-            <div className="space-y-2 pt-2 border-t border-rose-100 dark:border-zinc-800 text-xs">
+            <div className="space-y-2.5 pt-2 border-t border-rose-100 dark:border-zinc-800 text-xs">
               <div className="grid grid-cols-3 gap-2">
-                <input type="text" placeholder="Emoji" value={nuevoIconoAccion} onChange={e => setNuevoIconoAccion(e.target.value)} className={`p-2 rounded-xl border outline-none text-center ${inputBg}`} maxLength={2} />
-                <input type="text" placeholder="Nombre de acción..." value={nuevoNombreAccion} onChange={e => setNuevoNombreAccion(e.target.value)} className={`col-span-2 p-2 rounded-xl border outline-none ${inputBg}`} />
+                <input type="text" placeholder="Emoji" value={nuevoIconoAccion} onChange={e => setNuevoIconoAccion(e.target.value)} className={`p-3 rounded-xl border outline-none text-center ${inputBg}`} maxLength={2} />
+                <input type="text" placeholder="Nombre de acción..." value={nuevoNombreAccion} onChange={e => setNuevoNombreAccion(e.target.value)} className={`col-span-2 p-3 rounded-xl border outline-none ${inputBg}`} />
               </div>
-              <select value={nuevaCatAccion} onChange={e => setNuevaCatAccion(e.target.value)} className={`w-full p-2 rounded-xl border outline-none ${inputBg}`}>
+              <select value={nuevaCatAccion} onChange={e => setNuevaCatAccion(e.target.value)} className={`w-full p-3 rounded-xl border outline-none ${inputBg}`}>
                 {categoriasAuto.map(cat => <option key={cat} value={cat}>{cat}</option>)}
               </select>
               <button
@@ -1351,7 +2173,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
                   setNuevoNombreAccion('');
                   mostrarToast('✨ Acción guardada');
                 }}
-                className="w-full py-2 bg-rose-500 text-white rounded-xl text-xs font-black"
+                className="w-full py-3.5 bg-rose-500 text-white rounded-2xl text-xs font-black shadow-md"
               >
                 + Agregar acción de autocuidado
               </button>
@@ -1360,7 +2182,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
 
           <div className={`p-4 rounded-3xl border space-y-3 ${cardBg}`}>
             <h3 className="text-xs font-black text-rose-500">📸 Galería de Inspiración & Resultados</h3>
-            <label className="w-full h-24 rounded-2xl border-2 border-dashed border-rose-300 flex items-center justify-center cursor-pointer overflow-hidden text-xs text-rose-500 font-bold bg-rose-50/20">
+            <label className="w-full h-24 rounded-2xl border-2 border-dashed border-rose-300 flex items-center justify-center cursor-pointer overflow-hidden text-xs text-rose-500 font-bold bg-rose-50/20 shadow-sm">
               📷 Subir foto de inspiración / resultados
               <input type="file" accept="image/*" onChange={async (e) => {
                 const f = e.target.files?.[0];
@@ -1373,9 +2195,15 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
             </label>
             <div className="grid grid-cols-3 gap-2">
               {galeriaInspiracion.map((img, idx) => (
-                <div key={idx} className="relative w-full h-20 rounded-xl overflow-hidden border">
-                  <img src={img} alt="" className="w-full h-full object-cover" />
-                  <button type="button" onClick={() => setGaleriaInspiracion(galeriaInspiracion.filter((_, i) => i !== idx))} className="absolute top-1 right-1 bg-black/60 text-white w-4 h-4 rounded-full text-[9px]">✕</button>
+                <div key={idx} className="relative w-full h-20 rounded-xl overflow-hidden border shadow-sm">
+                  <img 
+                    src={img} 
+                    alt="" 
+                    className="w-full h-full object-cover cursor-pointer hover:opacity-95 transition" 
+                    onClick={() => setImagenAmpliada(img)}
+                    title="Ver imagen completa"
+                  />
+                  <button type="button" onClick={() => setGaleriaInspiracion(galeriaInspiracion.filter((_, i) => i !== idx))} className="absolute top-1 right-1 bg-black/60 text-white w-5 h-5 rounded-full text-[10px] flex items-center justify-center font-black">✕</button>
                 </div>
               ))}
             </div>
@@ -1389,7 +2217,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
       {seccion === 'estilo' && (
         <div className="space-y-4 animate-fadeIn">
           <div className={`p-4 rounded-3xl border shadow-sm flex items-center justify-between ${cardBg}`}>
-            <button onClick={() => setSeccion('hub')} className="text-xs font-black text-pink-500">‹ Volver</button>
+            <button onClick={() => setSeccion('hub')} className="px-3.5 py-1.5 rounded-xl bg-amber-500/10 text-xs font-black text-amber-500 shadow-sm">‹ Volver</button>
             <span className="text-xs font-black uppercase tracking-wider text-amber-500">👗 Estilo & Armario</span>
             <span className="w-6" />
           </div>
@@ -1401,9 +2229,9 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
                 <p className={`text-[11px] italic ${subText}`}>No hay ideas de estilo guardadas aún.</p>
               ) : (
                 bibliotecaGlobal.filter(b => b.area === 'estilo' || b.area === 'general').map(b => (
-                  <div key={b.id} className={`p-2.5 rounded-xl border flex justify-between items-center ${subCardBg}`}>
+                  <div key={b.id} className={`p-3 rounded-xl border flex justify-between items-center ${subCardBg}`}>
                     <span>✨ <b>{b.titulo}</b> <span className="text-[10px] opacity-70">({b.fuente})</span></span>
-                    <button type="button" onClick={() => db.bibliotecaEstilo.delete(b.id!)} className="text-zinc-400 hover:text-rose-500 text-xs font-bold">✕</button>
+                    <button type="button" onClick={() => db.bibliotecaEstilo.delete(b.id!)} className="px-2 py-1 text-zinc-400 hover:text-rose-500 font-bold">✕</button>
                   </div>
                 ))
               )}
@@ -1414,25 +2242,69 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
             <h3 className="text-xs font-black uppercase tracking-wider text-amber-500">📸 Mi Armario ({armarioPrendas.length} prendas)</h3>
             <div className="grid grid-cols-2 gap-2">
               {armarioPrendas.map(p => (
-                <div key={p.id} className={`p-2.5 rounded-2xl border space-y-1 ${subCardBg}`}>
-                  {p.imagen && <img src={p.imagen} alt="" className="w-full h-24 rounded-xl object-cover" />}
+                <div key={p.id} className={`p-3.5 rounded-2xl border space-y-2 shadow-sm ${subCardBg}`}>
+                  {p.imagen && (
+                    <img 
+                      src={p.imagen} 
+                      alt="" 
+                      className="w-full h-28 rounded-xl object-cover cursor-pointer hover:opacity-95 transition shadow-sm border" 
+                      onClick={() => setImagenAmpliada(p.imagen!)}
+                      title="Ver imagen completa"
+                    />
+                  )}
                   <div className="flex justify-between items-center text-xs">
                     <span className="font-bold truncate">{p.nombre}</span>
-                    <button type="button" onClick={() => eliminarProducto(p.id)} className="text-zinc-400 hover:text-rose-500 text-xs">✕</button>
+                    <div className="flex items-center gap-1">
+                      <button type="button" onClick={() => setPrendaEditando({ id: p.id!, nombre: p.nombre, categoria: p.categoria, imagen: p.imagen })} className="px-2 py-0.5 bg-amber-500/20 text-amber-600 dark:text-amber-300 rounded text-[10px] font-bold">✏️</button>
+                      <button type="button" onClick={() => eliminarProducto(p.id)} className="px-2 py-0.5 text-zinc-400 hover:text-rose-500 font-bold">✕</button>
+                    </div>
                   </div>
                   <span className="inline-block px-2 py-0.5 rounded bg-amber-500/10 text-amber-500 text-[9px] font-bold uppercase">{p.categoria}</span>
                 </div>
               ))}
             </div>
-            <div className="space-y-2 pt-2 border-t border-amber-100 dark:border-zinc-800 text-xs">
-              <input type="text" placeholder="Nombre de prenda..." value={nombrePrenda} onChange={e => setNombrePrenda(e.target.value)} className={`w-full p-2 rounded-xl border outline-none ${inputBg}`} />
-              <select value={catPrenda} onChange={e => setCatPrenda(e.target.value)} className={`w-full p-2 rounded-xl border outline-none ${inputBg}`}>
+
+            {/* Modal Editar Prenda */}
+            {prendaEditando && (
+              <div className="fixed inset-0 z-[99999] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 animate-fadeIn">
+                <div className={`max-w-sm w-full p-6 rounded-3xl border shadow-2xl space-y-4 ${cardBg}`}>
+                  <div className="flex justify-between items-center">
+                    <h3 className="text-sm font-black text-amber-500">✏️ Editar Prenda</h3>
+                    <button type="button" onClick={() => setPrendaEditando(null)} className="text-zinc-400 hover:text-rose-500 font-bold">✕</button>
+                  </div>
+                  <div className="space-y-3 text-xs">
+                    <input type="text" value={prendaEditando.nombre} onChange={e => setPrendaEditando({ ...prendaEditando, nombre: e.target.value })} className={`w-full p-3 rounded-xl border outline-none ${inputBg}`} />
+                    <select value={prendaEditando.categoria} onChange={e => setPrendaEditando({ ...prendaEditando, categoria: e.target.value })} className={`w-full p-3 rounded-xl border outline-none ${inputBg}`}>
+                      <option value="Tops">Tops</option>
+                      <option value="Pantalones">Pantalones</option>
+                      <option value="Vestidos">Vestidos</option>
+                      <option value="Zapatos">Zapatos</option>
+                    </select>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      await db.productosEstilo.update(prendaEditando.id, { nombre: prendaEditando.nombre, categoria: prendaEditando.categoria });
+                      setPrendaEditando(null);
+                      mostrarToast('✨ Prenda actualizada');
+                    }}
+                    className="w-full py-3 bg-amber-500 text-white rounded-xl text-xs font-black shadow-md"
+                  >
+                    Guardar cambios 💖
+                  </button>
+                </div>
+              </div>
+            )}
+
+            <div className="space-y-2.5 pt-2 border-t border-amber-100 dark:border-zinc-800 text-xs">
+              <input type="text" placeholder="Nombre de prenda..." value={nombrePrenda} onChange={e => setNombrePrenda(e.target.value)} className={`w-full p-3 rounded-xl border outline-none ${inputBg}`} />
+              <select value={catPrenda} onChange={e => setCatPrenda(e.target.value)} className={`w-full p-3 rounded-xl border outline-none ${inputBg}`}>
                 <option value="Tops">Tops</option>
                 <option value="Pantalones">Pantalones</option>
                 <option value="Vestidos">Vestidos</option>
                 <option value="Zapatos">Zapatos</option>
               </select>
-              <label className="w-full h-16 rounded-xl border-2 border-dashed border-amber-300 flex items-center justify-center cursor-pointer overflow-hidden text-xs text-amber-600 font-bold bg-amber-50/20">
+              <label className="w-full h-20 rounded-2xl border-2 border-dashed border-amber-300 flex items-center justify-center cursor-pointer overflow-hidden text-xs text-amber-600 font-bold bg-amber-50/20 shadow-sm">
                 {imgPrenda ? <img src={imgPrenda} alt="" className="w-full h-full object-cover" /> : '📷 Foto de prenda'}
                 <input type="file" accept="image/*" onChange={async e => { const f = e.target.files?.[0]; if (f) { const b64 = await convertirImagenABlob(f); setImgPrenda(b64); } }} className="hidden" />
               </label>
@@ -1445,7 +2317,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
                   sound.playPorNombre('chime_floral');
                   mostrarToast('📸 Prenda guardada');
                 }}
-                className="w-full py-2 bg-amber-500 text-white rounded-xl font-black"
+                className="w-full py-3.5 bg-amber-500 text-white rounded-2xl font-black text-xs shadow-md"
               >
                 + Guardar prenda
               </button>
@@ -1456,21 +2328,29 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
             <h3 className="text-xs font-black uppercase tracking-wider text-pink-500">✨ Mis Outfits ({outfits.length})</h3>
             <div className="space-y-3 text-xs">
               {outfits.map(o => (
-                <div key={o.id} className={`p-3 rounded-2xl border space-y-2 ${subCardBg}`}>
-                  {o.imagen && <img src={o.imagen} alt="" className="w-full h-40 rounded-xl object-cover" />}
+                <div key={o.id} className={`p-3.5 rounded-2xl border space-y-2 shadow-sm ${subCardBg}`}>
+                  {o.imagen && (
+                    <img 
+                      src={o.imagen} 
+                      alt="" 
+                      className="w-full h-44 rounded-xl object-cover cursor-pointer hover:opacity-95 transition shadow-sm border" 
+                      onClick={() => setImagenAmpliada(o.imagen!)}
+                      title="Ver imagen completa"
+                    />
+                  )}
                   <div className="flex justify-between items-center font-black">
                     <span>{o.icono || '✨'} {o.nombre}</span>
-                    <button type="button" onClick={async () => { await db.outfitsEstilo.delete(o.id!); mostrarToast('Outfit eliminado'); }} className="text-zinc-400 hover:text-rose-500 text-[10px]">Eliminar</button>
+                    <button type="button" onClick={async () => { await db.outfitsEstilo.delete(o.id!); mostrarToast('Outfit eliminado'); }} className="px-2 py-1 text-zinc-400 hover:text-rose-500 font-bold text-xs">Eliminar</button>
                   </div>
                   <p className={subText}>{o.descripcion}</p>
                 </div>
               ))}
             </div>
 
-            <div className="space-y-2 pt-2 border-t border-pink-100 dark:border-zinc-800 text-xs">
-              <input type="text" placeholder="Nombre del look..." value={nombreOutfit} onChange={e => setNombreOutfit(e.target.value)} className={`w-full p-2 rounded-xl border outline-none ${inputBg}`} />
-              <input type="text" placeholder="Descripción de prendas..." value={descOutfit} onChange={e => setDescOutfit(e.target.value)} className={`w-full p-2 rounded-xl border outline-none ${inputBg}`} />
-              <label className="w-full h-16 rounded-xl border-2 border-dashed border-pink-300 flex items-center justify-center cursor-pointer overflow-hidden text-xs text-pink-500 font-bold bg-pink-50/20">
+            <div className="space-y-2.5 pt-2 border-t border-pink-100 dark:border-zinc-800 text-xs">
+              <input type="text" placeholder="Nombre del look..." value={nombreOutfit} onChange={e => setNombreOutfit(e.target.value)} className={`w-full p-3 rounded-xl border outline-none ${inputBg}`} />
+              <input type="text" placeholder="Descripción de prendas..." value={descOutfit} onChange={e => setDescOutfit(e.target.value)} className={`w-full p-3 rounded-xl border outline-none ${inputBg}`} />
+              <label className="w-full h-20 rounded-2xl border-2 border-dashed border-pink-300 flex items-center justify-center cursor-pointer overflow-hidden text-xs text-pink-500 font-bold bg-pink-50/20 shadow-sm">
                 {imgOutfit ? <img src={imgOutfit} alt="" className="w-full h-full object-cover" /> : '📷 Foto del outfit'}
                 <input type="file" accept="image/*" onChange={async e => { const f = e.target.files?.[0]; if (f) { const b64 = await convertirImagenABlob(f); setImgOutfit(b64); } }} className="hidden" />
               </label>
@@ -1483,7 +2363,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
                   sound.playPorNombre('chime_floral');
                   mostrarToast('👗 Look guardado');
                 }}
-                className="w-full py-2 bg-pink-500 text-white rounded-xl font-black"
+                className="w-full py-3.5 bg-pink-500 text-white rounded-2xl font-black text-xs shadow-md"
               >
                 + Guardar outfit
               </button>
@@ -1498,7 +2378,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
       {seccion === 'maquillaje' && (
         <div className="space-y-4 animate-fadeIn">
           <div className={`p-4 rounded-3xl border shadow-sm flex items-center justify-between ${cardBg}`}>
-            <button onClick={() => setSeccion('hub')} className="text-xs font-black text-pink-500">‹ Volver</button>
+            <button onClick={() => setSeccion('hub')} className="px-3.5 py-1.5 rounded-xl bg-pink-500/10 text-xs font-black text-pink-500 shadow-sm">‹ Volver</button>
             <span className="text-xs font-black uppercase tracking-wider text-pink-600">💄 Maquillaje & Cosas por Probar</span>
             <span className="w-6" />
           </div>
@@ -1510,9 +2390,9 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
                 <p className={`text-[11px] italic ${subText}`}>No hay ideas de maquillaje guardadas aún.</p>
               ) : (
                 bibliotecaGlobal.filter(b => b.area === 'maquillaje' || b.area === 'general').map(b => (
-                  <div key={b.id} className={`p-2.5 rounded-xl border flex justify-between items-center ${subCardBg}`}>
+                  <div key={b.id} className={`p-3 rounded-xl border flex justify-between items-center ${subCardBg}`}>
                     <span>✨ <b>{b.titulo}</b> <span className="text-[10px] opacity-70">({b.fuente})</span></span>
-                    <button type="button" onClick={() => db.bibliotecaEstilo.delete(b.id!)} className="text-zinc-400 hover:text-rose-500 text-xs font-bold">✕</button>
+                    <button type="button" onClick={() => db.bibliotecaEstilo.delete(b.id!)} className="px-2 py-1 text-zinc-400 hover:text-rose-500 font-bold">✕</button>
                   </div>
                 ))
               )}
@@ -1523,21 +2403,29 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
             <h3 className="text-xs font-black uppercase tracking-wider text-pink-500">✨ Biblioteca & Inspiración ({maquis.length})</h3>
             <div className="space-y-3 text-xs">
               {maquis.map(m => (
-                <div key={m.id} className={`p-3 rounded-2xl border space-y-1 ${subCardBg}`}>
-                  {m.imagen && <img src={m.imagen} alt="" className="w-full h-32 rounded-xl object-cover" />}
+                <div key={m.id} className={`p-3.5 rounded-2xl border space-y-2 shadow-sm ${subCardBg}`}>
+                  {m.imagen && (
+                    <img 
+                      src={m.imagen} 
+                      alt="" 
+                      className="w-full h-36 rounded-xl object-cover cursor-pointer hover:opacity-95 transition shadow-sm border" 
+                      onClick={() => setImagenAmpliada(m.imagen!)}
+                      title="Ver imagen completa"
+                    />
+                  )}
                   <div className="flex justify-between items-center font-bold">
                     <span>{m.nombre}</span>
-                    <button type="button" onClick={async () => { await db.maquillajeItems.delete(m.id!); mostrarToast('Eliminado'); }} className="text-zinc-400 hover:text-rose-500 text-[10px]">✕</button>
+                    <button type="button" onClick={async () => { await db.maquillajeItems.delete(m.id!); mostrarToast('Eliminado'); }} className="px-2 py-1 text-zinc-400 hover:text-rose-500 font-bold">✕</button>
                   </div>
                   <p className={subText}>{m.instrucciones}</p>
                 </div>
               ))}
             </div>
 
-            <div className="space-y-2 pt-2 border-t border-pink-100 dark:border-zinc-800 text-xs">
-              <input type="text" placeholder="Nombre (ej. Labial nude / Delineado)..." value={maquiNombre} onChange={e => setMaquiNombre(e.target.value)} className={`w-full p-2 rounded-xl border outline-none ${inputBg}`} />
-              <textarea placeholder="Instrucciones o notas..." value={maquiInstrucciones} onChange={e => setMaquiInstrucciones(e.target.value)} className={`w-full p-2 rounded-xl border outline-none resize-none ${inputBg}`} />
-              <label className="w-full h-16 rounded-xl border-2 border-dashed border-pink-300 flex items-center justify-center cursor-pointer overflow-hidden text-xs text-pink-500 font-bold bg-pink-50/20">
+            <div className="space-y-2.5 pt-2 border-t border-pink-100 dark:border-zinc-800 text-xs">
+              <input type="text" placeholder="Nombre (ej. Labial nude / Delineado)..." value={maquiNombre} onChange={e => setMaquiNombre(e.target.value)} className={`w-full p-3 rounded-xl border outline-none ${inputBg}`} />
+              <textarea placeholder="Instrucciones o notas..." value={maquiInstrucciones} onChange={e => setMaquiInstrucciones(e.target.value)} className={`w-full p-3 rounded-xl border outline-none resize-none ${inputBg}`} />
+              <label className="w-full h-20 rounded-2xl border-2 border-dashed border-pink-300 flex items-center justify-center cursor-pointer overflow-hidden text-xs text-pink-500 font-bold bg-pink-50/20 shadow-sm">
                 {maquiImg ? <img src={maquiImg} alt="" className="w-full h-full object-cover" /> : '📷 Foto de referencia / estilo'}
                 <input type="file" accept="image/*" onChange={async e => { const f = e.target.files?.[0]; if (f) { const b64 = await convertirImagenABlob(f); setMaquiImg(b64); } }} className="hidden" />
               </label>
@@ -1550,7 +2438,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
                   sound.playPorNombre('chime_floral');
                   mostrarToast('💄 Guardado en maquillaje');
                 }}
-                className="w-full py-2 bg-pink-500 text-white rounded-xl font-black"
+                className="w-full py-3.5 bg-pink-500 text-white rounded-2xl font-black text-xs shadow-md"
               >
                 + Guardar maquillaje / look
               </button>
@@ -1565,7 +2453,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
       {seccion === 'imagen' && (
         <div className="space-y-4 animate-fadeIn">
           <div className={`p-4 rounded-3xl border shadow-sm flex items-center justify-between ${cardBg}`}>
-            <button onClick={() => setSeccion('hub')} className="text-xs font-black text-pink-500">‹ Volver</button>
+            <button onClick={() => setSeccion('hub')} className="px-3.5 py-1.5 rounded-xl bg-purple-500/10 text-xs font-black text-purple-600 dark:text-purple-300 shadow-sm">‹ Volver</button>
             <span className="text-xs font-black uppercase tracking-wider text-purple-400">🪞 Mi Imagen & Visión</span>
             <span className="w-6" />
           </div>
@@ -1584,7 +2472,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
                 mostrarToast('✨ Visión guardada');
               }}
               placeholder="Escribe aquí tu visión personal..."
-              className={`w-full p-3 rounded-2xl border text-xs outline-none resize-none h-40 ${inputBg}`}
+              className={`w-full p-3.5 rounded-2xl border text-xs outline-none resize-none h-44 ${inputBg}`}
             />
             <p className="text-[10px] text-zinc-400 italic">💡 Se guarda automáticamente al hacer clic fuera del cuadro. Siempre lo verás aquí al entrar.</p>
           </div>
@@ -1597,22 +2485,22 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
       {seccion === 'evolucion' && (
         <div className="space-y-4 animate-fadeIn">
           <div className={`p-4 rounded-3xl border shadow-sm flex items-center justify-between ${cardBg}`}>
-            <button onClick={() => setSeccion('hub')} className="text-xs font-black text-pink-500">‹ Volver</button>
+            <button onClick={() => setSeccion('hub')} className="px-3.5 py-1.5 rounded-xl bg-amber-500/10 text-xs font-black text-amber-500 shadow-sm">‹ Volver</button>
             <span className="text-xs font-black uppercase tracking-wider text-amber-500">📸 Mi Evolución (Timeline)</span>
             <span className="w-6" />
           </div>
 
           <div className={`p-4 rounded-3xl border space-y-3 ${cardBg}`}>
             <h3 className="text-xs font-black uppercase tracking-wider text-amber-500">✨ Registrar foto de evolución</h3>
-            <select value={evolucionCat} onChange={e => setEvolucionCat(e.target.value as any)} className={`w-full p-2 rounded-xl border text-xs outline-none ${inputBg}`}>
+            <select value={evolucionCat} onChange={e => setEvolucionCat(e.target.value as any)} className={`w-full p-3 rounded-xl border text-xs outline-none ${inputBg}`}>
               <option value="piel">Piel</option>
               <option value="cabello">Cabello</option>
               <option value="estilo">Estilo</option>
               <option value="autocuidado">Autocuidado</option>
               <option value="general">General</option>
             </select>
-            <input type="text" placeholder="Nota o reflexión..." value={evolucionNota} onChange={e => setEvolucionNota(e.target.value)} className={`w-full p-2 rounded-xl border text-xs outline-none ${inputBg}`} />
-            <label className="w-full h-24 rounded-2xl border-2 border-dashed border-amber-300 flex items-center justify-center cursor-pointer overflow-hidden text-xs text-amber-600 font-bold bg-amber-50/20">
+            <input type="text" placeholder="Nota o reflexión..." value={evolucionNota} onChange={e => setEvolucionNota(e.target.value)} className={`w-full p-3 rounded-xl border text-xs outline-none ${inputBg}`} />
+            <label className="w-full h-24 rounded-2xl border-2 border-dashed border-amber-300 flex items-center justify-center cursor-pointer overflow-hidden text-xs text-amber-600 font-bold bg-amber-50/20 shadow-sm">
               {evolucionImg ? <img src={evolucionImg} alt="" className="w-full h-full object-cover" /> : '📷 Subir fotografía de evolución'}
               <input type="file" accept="image/*" onChange={async e => { const f = e.target.files?.[0]; if (f) { const b64 = await convertirImagenABlob(f); setEvolucionImg(b64); } }} className="hidden" />
             </label>
@@ -1624,7 +2512,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
                 sound.playPorNombre('chime_floral');
                 mostrarToast('📸 Registro de evolución guardado');
               }}
-              className="w-full py-2.5 bg-amber-500 text-white rounded-xl text-xs font-black"
+              className="w-full py-3.5 bg-amber-500 text-white rounded-2xl text-xs font-black shadow-md"
             >
               Guardar en mi evolución ✨
             </button>
@@ -1634,12 +2522,20 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
             <h3 className="text-xs font-black uppercase tracking-wider text-amber-500">⏳ Línea de tiempo ({evolucion.length})</h3>
             <div className="space-y-3 text-xs">
               {evolucion.map(ev => (
-                <div key={ev.id} className={`p-3 rounded-2xl border space-y-2 ${subCardBg}`}>
+                <div key={ev.id} className={`p-3.5 rounded-2xl border space-y-2 shadow-sm ${subCardBg}`}>
                   <div className="flex justify-between items-center font-bold">
                     <span className="text-amber-600 uppercase text-[10px]">{ev.categoria} · {formatearFecha(ev.fecha)}</span>
-                    <button type="button" onClick={async () => { await db.evolucionRegistros.delete(ev.id!); mostrarToast('Registro eliminado'); }} className="text-zinc-400 hover:text-rose-500 text-xs">✕</button>
+                    <button type="button" onClick={async () => { await db.evolucionRegistros.delete(ev.id!); mostrarToast('Registro eliminado'); }} className="px-2 py-1 text-zinc-400 hover:text-rose-500 text-xs">✕</button>
                   </div>
-                  {ev.imagen && <img src={ev.imagen} alt="" className="w-full h-48 rounded-xl object-cover" />}
+                  {ev.imagen && (
+                    <img 
+                      src={ev.imagen} 
+                      alt="" 
+                      className="w-full h-52 rounded-2xl object-cover cursor-pointer hover:opacity-95 transition shadow-sm border" 
+                      onClick={() => setImagenAmpliada(ev.imagen!)}
+                      title="Ver imagen completa"
+                    />
+                  )}
                   {ev.nota && <p className={subText}>{ev.nota}</p>}
                 </div>
               ))}
@@ -1654,7 +2550,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
       {seccion === 'capitulo' && (
         <div className="space-y-4 animate-fadeIn">
           <div className={`p-4 rounded-3xl border shadow-sm flex items-center justify-between ${cardBg}`}>
-            <button onClick={() => setSeccion('hub')} className="text-xs font-black text-pink-500">‹ Volver</button>
+            <button onClick={() => setSeccion('hub')} className="px-3.5 py-1.5 rounded-xl bg-pink-500/10 text-xs font-black text-pink-500 shadow-sm">‹ Volver</button>
             <span className="text-xs font-black uppercase tracking-wider text-pink-500">🎓 Mi Capítulo: YES — 8 MESES</span>
             <span className="w-6" />
           </div>
@@ -1690,7 +2586,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
       {seccion === 'que_me_pongo' && (
         <div className="space-y-4 animate-fadeIn">
           <div className={`p-4 rounded-3xl border shadow-sm flex items-center justify-between ${cardBg}`}>
-            <button onClick={() => setSeccion('hub')} className="text-xs font-black text-pink-500">‹ Volver</button>
+            <button onClick={() => setSeccion('hub')} className="px-3.5 py-1.5 rounded-xl bg-pink-500/10 text-xs font-black text-pink-500 shadow-sm">‹ Volver</button>
             <span className="text-xs font-black uppercase tracking-wider text-pink-500">¿Qué me pongo hoy?</span>
             <span className="w-6" />
           </div>
@@ -1700,14 +2596,14 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
             <button
               type="button"
               onClick={generarRecomendacionQMP}
-              className="w-full py-2.5 bg-pink-500 text-white rounded-xl text-xs font-black"
+              className="w-full py-3.5 bg-pink-500 text-white rounded-2xl text-xs font-black shadow-md"
             >
               Generar sugerencia ✨
             </button>
             {resultadoQMP && (
-              <div className={`p-3 rounded-2xl border space-y-1 text-xs ${tema === 'light' ? 'bg-pink-50/90 border-pink-200 text-zinc-900' : 'bg-zinc-950 border-zinc-800 text-white'}`}>
+              <div className={`p-3.5 rounded-2xl border space-y-1.5 text-xs ${tema === 'light' ? 'bg-pink-50/90 border-pink-200 text-zinc-900' : 'bg-zinc-950 border-zinc-800 text-white'}`}>
                 <p className="font-bold text-pink-500">{resultadoQMP.titulo}</p>
-                <ul className="list-disc pl-4 space-y-0.5">
+                <ul className="list-disc pl-4 space-y-1">
                   {resultadoQMP.prendas.map((p: string, i: number) => <li key={i}>{p}</li>)}
                 </ul>
               </div>
@@ -1722,15 +2618,15 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
       {seccion === 'perfil_estilo' && (
         <div className="space-y-4 animate-fadeIn">
           <div className={`p-4 rounded-3xl border shadow-sm flex items-center justify-between ${cardBg}`}>
-            <button onClick={() => setSeccion('hub')} className="text-xs font-black text-pink-500">‹ Volver</button>
+            <button onClick={() => setSeccion('hub')} className="px-3.5 py-1.5 rounded-xl bg-pink-500/10 text-xs font-black text-pink-500 shadow-sm">‹ Volver</button>
             <span className="text-xs font-black uppercase tracking-wider text-pink-500">✨ Para ti</span>
             <span className="w-6" />
           </div>
 
           <div className={`p-4 rounded-3xl border space-y-3 ${cardBg}`}>
             <h3 className="text-xs font-black text-pink-500">Preferencias de estilo</h3>
-            <input value={perfilEstilo.estatura} onChange={e => setPerfilEstilo({ ...perfilEstilo, estatura: e.target.value })} placeholder="Estatura (ej. 1.60 m)" className={`w-full p-2.5 rounded-xl border text-xs outline-none ${inputBg}`} />
-            <input value={perfilEstilo.silueta} onChange={e => setPerfilEstilo({ ...perfilEstilo, silueta: e.target.value })} placeholder="Silueta o proporciones (opcional)" className={`w-full p-2.5 rounded-xl border text-xs outline-none ${inputBg}`} />
+            <input value={perfilEstilo.estatura} onChange={e => setPerfilEstilo({ ...perfilEstilo, estatura: e.target.value })} placeholder="Estatura (ej. 1.60 m)" className={`w-full p-3 rounded-xl border text-xs outline-none ${inputBg}`} />
+            <input value={perfilEstilo.silueta} onChange={e => setPerfilEstilo({ ...perfilEstilo, silueta: e.target.value })} placeholder="Silueta o proporciones (opcional)" className={`w-full p-3 rounded-xl border text-xs outline-none ${inputBg}`} />
             <button
               type="button"
               onClick={async () => {
@@ -1741,7 +2637,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
                 sound.playPorNombre('chime_floral');
                 mostrarToast('✨ Perfil guardado');
               }}
-              className="w-full py-2.5 bg-pink-500 text-white rounded-xl text-xs font-black"
+              className="w-full py-3.5 bg-pink-500 text-white rounded-2xl text-xs font-black shadow-md"
             >
               Guardar mi estilo 🌷
             </button>
