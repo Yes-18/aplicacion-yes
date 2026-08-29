@@ -24,6 +24,7 @@ type SeccionEstilo =
   | 'biblioteca_global';
 
 type SubCabelloTab = 'ficha' | 'semana' | 'rutinas' | 'productos' | 'extras' | 'evolucion' | 'ia';
+type SubPielTab = 'facial' | 'corporal' | 'objetivos' | 'productos' | 'experimentos' | 'evolucion' | 'notas' | 'progreso';
 
 interface ActivoSkincare {
   id: string;
@@ -69,6 +70,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
   const { tema } = useTheme();
   const [seccion, setSeccion] = useState<SeccionEstilo>('hub');
   const [subCabello, setSubCabello] = useState<SubCabelloTab>('ficha');
+  const [subPiel, setSubPiel] = useState<SubPielTab>('facial');
   const [toast, setToast] = useState<string | null>(null);
   const [imagenAmpliada, setImagenAmpliada] = useState<string | null>(null);
 
@@ -91,15 +93,46 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
 
   const hoyISO = obtenerFechaLocal();
 
-  // Estados Formularios Skincare
+  // ESTADOS MÓDULO PIEL & SKINCARE
   const [nuevoNombreProd, setNuevoNombreProd] = useState('');
-  const [nuevaCatProd, setNuevaCatProd] = useState('hidratante');
+  const [nuevaCatProd, setNuevaCatProd] = useState('Facial');
+  const [prodSkincareImg, setProdSkincareImg] = useState<string | undefined>();
+  const [prodSkinEditando, setProdSkinEditando] = useState<{ id: number; categoria: string; nombre: string; imagen?: string } | null>(null);
+
   const horaActualDefault = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
   const [horaSunscreen, setHoraSunscreen] = useState(horaActualDefault);
-  const [pasosAM, setPasosAM] = useState<string[]>(['Limpieza facial suave', 'Hidratante', 'Protector solar ☀️']);
-  const [pasosPM, setPasosPM] = useState<string[]>(['Limpieza / Desmaquillado', 'Tratamiento nocturno', 'Crema hidratante']);
+  const [pasosAM, setPasosAM] = useState<string[]>(['Limpieza facial suave', 'Hidratante dermatológico', 'Protector solar ☀️']);
+  const [pasosPM, setPasosPM] = useState<string[]>(['Limpieza suave', 'Tratamiento indicado por dermatóloga', 'Crema hidratante nocturna']);
   const [nuevoPasoSkin, setNuevoPasoSkin] = useState('');
   const [tipoPasoSkin, setTipoPasoSkin] = useState<'am' | 'pm'>('am');
+
+  // Estados Cuidado Corporal corregidos y funcionales
+  const [pasosCorporalPostBano, setPasosCorporalPostBano] = useState<string[]>(['Crema corporal hidratante', 'Aceite corporal nutritivo', 'Protector solar corporal']);
+  const [pasosCorporalExfoliacion, setPasosCorporalExfoliacion] = useState<string[]>(['Exfoliación en piernas', 'Exfoliación en brazos', 'Exfoliación corporal general']);
+  const [nuevoPasoCorp, setNuevoPasoCorp] = useState('');
+  const [tipoPasoCorp, setTipoPasoCorp] = useState<'bano' | 'exfoliacion'>('bano');
+
+  // Estados Objetivos de Piel
+  const [objetivosPiel, setObjetivosPiel] = useState<string[]>(() => {
+    const saved = localStorage.getItem('yes_piel_objetivos');
+    return saved ? JSON.parse(saved) : ['Uniformar el tono', 'Mejorar textura', 'Mantener hidratación', 'Mantener protección solar'];
+  });
+  const [nuevoObjPiel, setNuevoObjPiel] = useState('');
+
+  // Estados Experimentos / TikTok Piel
+  const [expTitulo, setExpTitulo] = useState('');
+  const [expProductos, setExpProductos] = useState('');
+  const [expSemanas, setExpSemanas] = useState('3 semanas');
+  const [expEstado, setExpEstado] = useState<'Quiero probar' | 'Probando' | 'Me funcionó' | 'No me funcionó'>('Quiero probar');
+  const [experimentosPiel, setExperimentosPiel] = useState<any[]>(() => {
+    const saved = localStorage.getItem('yes_piel_experimentos');
+    return saved ? JSON.parse(saved) : [];
+  });
+
+  // Estados Notas y Dermatóloga (corregidos)
+  const [notaDermo, setNotaDermo] = useState<string>(() => localStorage.getItem('yes_piel_nota_dermo') || '');
+  const [diarioPielNota, setDiarioPielNota] = useState('');
+  const [diarioPielSensibilidad, setDiarioPielSensibilidad] = useState('Normal');
 
   const [activosSkincare, setActivosSkincare] = useState<ActivoSkincare[]>(() => {
     const saved = localStorage.getItem('yes_skincare_activos_lista');
@@ -118,8 +151,9 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
   });
   const [vistaCal, setVistaCal] = useState<'2semanas' | 'mes'>('2semanas');
   const [fechaCalBase, setFechaCalBase] = useState<Date>(new Date());
+  const [fechaPlanBase, setFechaPlanBase] = useState<Date>(new Date()); // Añadido para solucionar el error de referencia
 
-  // ESTADOS BIBLIOTECA UNIVERSAL (TikTok / IG / YT) MEJORADA
+  // ESTADOS BIBLIOTECA UNIVERSAL (TikTok / IG / YT) APROBADA
   const [libArea, setLibArea] = useState<AreaIdeaEstilo>('cabello');
   const [libTitulo, setLibTitulo] = useState('');
   const [libFuente, setLibFuente] = useState<'TikTok' | 'Instagram' | 'YouTube' | 'Enlace' | 'Nota'>('TikTok');
@@ -131,15 +165,12 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
   const [libFiltroArea, setLibFiltroArea] = useState<string>('todos');
   const [libEditando, setLibEditando] = useState<{ id: number; titulo: string; fuente: any; objetivoOTag: string; notas?: string; imagen?: string; enlaceUrl?: string; estado?: string } | null>(null);
 
-  // ESTADOS MÓDULO CABELLO PRO & PLANIFICADOR SEMANAL
-  const [fechaPlanBase] = useState<Date>(new Date());
+  // ESTADOS MÓDULO CABELLO PRO (LOCKED & APPROVED)
   const [rutinaNombre, setRutinaNombre] = useState('');
   const [rutinaTipo, setRutinaTipo] = useState<'Lavado' | 'Definición' | 'Tratamiento' | 'Noche' | 'Refresh' | 'Especial' | 'Receta'>('Lavado');
   const [rutinaObjetivo, setRutinaObjetivo] = useState('Hidratación');
   const [pasosRutinaCabello, setPasosRutinaCabello] = useState<string[]>(['Shampoo', 'Acondicionador', 'Leave-in']);
   const [nuevoPasoCabello, setNuevoPasoCabello] = useState('');
-
-  // Estado editar rutina
   const [rutinaEditando, setRutinaEditando] = useState<{ id: number; nombre: string; tipo: any; objetivo: string; pasos: string[] } | null>(null);
   const [nuevoPasoEdit, setNuevoPasoEdit] = useState('');
 
@@ -150,15 +181,12 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
   const [recetaImg, setRecetaImg] = useState<string | undefined>();
   const [recetaEditando, setRecetaEditando] = useState<{ id: number; nombre: string; objetivo: string; ingredientes: string[]; preparacion: string; imagen?: string } | null>(null);
 
-  // Estado inventario productos cabello con foto
   const [prodCabelloCat, setProdCabelloCat] = useState('Shampoo');
   const [prodCabelloNombre, setProdCabelloNombre] = useState('');
   const [prodCabelloNota, setProdCabelloNota] = useState('');
   const [prodCabelloEstado, setProdCabelloEstado] = useState<'⭐ Me funciona' | '🤍 Normal' | '❌ No me funciona'>('⭐ Me funciona');
   const [prodCabelloImg, setProdCabelloImg] = useState<string | undefined>();
   const [prodEditando, setProdEditando] = useState<{ id: number; categoria: string; nombre: string; notas?: string; imagen?: string } | null>(null);
-
-  // Estado Armario Prendas Editar
   const [prendaEditando, setPrendaEditando] = useState<{ id: number; nombre: string; categoria: string; imagen?: string } | null>(null);
 
   const [rutinaActivaEjecucion, setRutinaActivaEjecucion] = useState<{ id: number; nombre: string; pasos: string[] } | null>(null);
@@ -167,15 +195,12 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
   const [comentarioEval, setComentarioEval] = useState('');
   const [mostrarModalEval, setMostrarModalEval] = useState(false);
 
-  // Estado para detalles al completar tareas del plan semanal
   const [planItemEval, setPlanItemEval] = useState<{ id: number; titulo: string } | null>(null);
   const [planNotaEval, setPlanNotaEval] = useState('');
 
-  // Estados Asistente IA Cabello
   const [promptIA, setPromptIA] = useState('');
   const [respuestaIA, setRespuestaIA] = useState<string | null>(null);
 
-  // Estados Ficha y Evolución de Cabello
   const [texturaCabello, setTexturaCabello] = useState<string>(() => localStorage.getItem('yes_cabello_textura') || 'Ondulado');
   const [largoCabello, setLargoCabello] = useState<string>(() => localStorage.getItem('yes_cabello_largo') || 'Largo');
   const [porosidadCabello, setPorosidadCabello] = useState<string>(() => localStorage.getItem('yes_cabello_porosidad') || 'Media');
@@ -195,7 +220,12 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
   const [evoluSentimiento, setEvoluSentimiento] = useState('');
   const [evoluFoto, setEvoluFoto] = useState<string | undefined>();
 
-  // Autocuidado & Galería
+  // Estados Evolución Piel
+  const [evoluPielZona, setEvoluPielZona] = useState('Rostro - General');
+  const [evoluPielNota, setEvoluPielNota] = useState('');
+  const [evoluPielFoto, setEvoluPielFoto] = useState<string | undefined>();
+  const registrosEvolucionPiel = evolucion.filter(e => e.categoria === 'piel');
+
   const [galeriaInspiracion, setGaleriaInspiracion] = useState<string[]>(() => {
     const saved = localStorage.getItem('yes_galeria_inspiracion');
     return saved ? JSON.parse(saved) : [];
@@ -219,7 +249,6 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
   const [nuevoIconoAccion, setNuevoIconoAccion] = useState('✨');
   const [nuevaRutinaTitulo, setNuevaRutinaTitulo] = useState('');
 
-  // Estilo, Armario, Maquillaje, Visión, Evolución
   const [nombrePrenda, setNombrePrenda] = useState('');
   const [catPrenda, setCatPrenda] = useState('Tops');
   const [imgPrenda, setImgPrenda] = useState<string | undefined>();
@@ -243,14 +272,10 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
     localStorage.setItem('yes_auto_acciones', JSON.stringify(accionesAutocuidado));
     localStorage.setItem('yes_auto_rutinas', JSON.stringify(rutinasAutocuidado));
     localStorage.setItem('yes_galeria_inspiracion', JSON.stringify(galeriaInspiracion));
-    localStorage.setItem('yes_cabello_textura', texturaCabello);
-    localStorage.setItem('yes_cabello_largo', largoCabello);
-    localStorage.setItem('yes_cabello_porosidad', porosidadCabello);
-    localStorage.setItem('yes_cabello_puntas', estadoPuntas);
-    localStorage.setItem('yes_cabello_cuero', cueroCabelludo);
-    localStorage.setItem('yes_cabello_nocturno', cuidadoNocturno);
-    localStorage.setItem('yes_cabello_objetivos', JSON.stringify(objetivosCabello));
-  }, [activosSkincare, calendarioData, accionesAutocuidado, rutinasAutocuidado, galeriaInspiracion, texturaCabello, largoCabello, porosidadCabello, estadoPuntas, cueroCabelludo, cuidadoNocturno, objetivosCabello]);
+    localStorage.setItem('yes_piel_objetivos', JSON.stringify(objetivosPiel));
+    localStorage.setItem('yes_piel_experimentos', JSON.stringify(experimentosPiel));
+    localStorage.setItem('yes_piel_nota_dermo', notaDermo);
+  }, [activosSkincare, calendarioData, accionesAutocuidado, rutinasAutocuidado, galeriaInspiracion, objetivosPiel, experimentosPiel, notaDermo]);
 
   const mostrarToast = (msg: string) => {
     setToast(msg);
@@ -288,17 +313,14 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
     mostrarToast('Producto eliminado');
   };
 
-  // Derivados
+  // Derivados Piel
   const productosSkincare = productos.filter(p => p.area === 'skincare');
   const productosCabello = productos.filter(p => p.area === 'cabello');
   const armarioPrendas = productos.filter(p => p.area === 'estilo');
   const reaplicacionesSolHoy = registros.filter(r => r.area === 'skincare' && r.categoria === 'protector_solar' && r.fecha === hoyISO);
   const registrosEvolucionCabello = evolucion.filter(e => e.categoria === 'cabello');
-
-  // Pendientes flexibles (tareas no completadas de hoy o fechas anteriores)
   const pendientesFlexiblesCabello = planCabelloDb.filter(p => !p.completado && p.fechaISO <= hoyISO);
 
-  // Asistente IA Consultas
   const ejecutarConsultaIA = (consulta: string) => {
     sound.playArpegioMagico();
     const q = consulta.toLowerCase();
@@ -316,7 +338,6 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
     }
   };
 
-  // Generador de 7 días de la semana actual basado en fechaPlanBase
   const obtenerSemanaPlan = () => {
     const curr = new Date(fechaPlanBase);
     const day = curr.getDay();
@@ -341,7 +362,6 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
   };
   const diasSemanaPlan = obtenerSemanaPlan();
 
-  // Calendario Multiactivo Piel
   const obtenerDiasCal = () => {
     const dias = [];
     if (vistaCal === '2semanas') {
@@ -444,7 +464,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
       )}
 
       {/* ========================================== */}
-      {/* 1. DASHBOARD / HUB PRINCIPAL               */}
+      {/* 1. DASHBOARD / HUB PRINCIPAL             */}
       {/* ========================================== */}
       {seccion === 'hub' && (
         <div className="space-y-4 animate-fadeIn">
@@ -549,7 +569,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
       )}
 
       {/* ========================================== */}
-      {/* BIBLIOTECA & DESCUBRIMIENTOS GLOBAL 💡 (CON BÚSQUEDA, FILTROS, FAVORITOS, ESTATUS Y ENLACES) */}
+      {/* BIBLIOTECA & DESCUBRIMIENTOS GLOBAL 💡     */}
       {/* ========================================== */}
       {seccion === 'biblioteca_global' && (
         <div className="space-y-4 animate-fadeIn">
@@ -559,7 +579,6 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
             <span className="w-6" />
           </div>
 
-          {/* Formulario Guardar Inspiración */}
           <div className={`p-4 rounded-3xl border space-y-3 ${cardBg}`}>
             <h3 className="text-xs font-black uppercase text-pink-500">📌 Guardar inspiración de TikTok / IG / YouTube</h3>
             <p className={`text-[11px] ${subText}`}>Guarda cualquier rutina, outfit, peinado o tip para probarlo cuando quieras.</p>
@@ -616,7 +635,6 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
             </div>
           </div>
 
-          {/* Barra de Búsqueda y Filtros Rápidos (Pills) */}
           <div className={`p-4 rounded-3xl border space-y-3 ${cardBg}`}>
             <div className="flex justify-between items-center">
               <h3 className="text-xs font-black uppercase text-pink-500">📚 Mis Descubrimientos</h3>
@@ -653,7 +671,6 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
             </div>
           </div>
 
-          {/* Lista de Ideas Filtradas */}
           <div className="space-y-3">
             {bibliotecaGlobal.filter(item => {
               const matchArea = libFiltroArea === 'todos' || item.area === libFiltroArea;
@@ -697,7 +714,6 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
                     </div>
                     
                     <div className="flex items-center gap-1.5">
-                      {/* Botón Favorito */}
                       <button
                         type="button"
                         onClick={async () => {
@@ -719,7 +735,6 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
                   {item.notas && <p className={`text-xs whitespace-pre-line leading-relaxed ${subText}`}>{item.notas}</p>}
 
                   <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-pink-100 dark:border-zinc-800 text-xs">
-                    {/* Botón Estatus Interactivo */}
                     <button
                       type="button"
                       onClick={async () => {
@@ -752,7 +767,6 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
             )}
           </div>
 
-          {/* Modal Editar Biblioteca */}
           {libEditando && (
             <div className="fixed inset-0 z-[99999] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 animate-fadeIn">
               <div className={`max-w-sm w-full p-6 rounded-3xl border shadow-2xl space-y-4 ${cardBg} max-h-[90vh] overflow-y-auto`}>
@@ -808,7 +822,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
       )}
 
       {/* ========================================== */}
-      {/* 2. SECCIÓN PIEL & SKINCARE                  */}
+      {/* 2. SECCIÓN PIEL & SKINCARE (CORREGIDA)     */}
       {/* ========================================== */}
       {seccion === 'piel' && (
         <div className="space-y-4 animate-fadeIn">
@@ -818,313 +832,808 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
             <span className="w-6" />
           </div>
 
-          <div className={`p-4 rounded-3xl border space-y-2 ${cardBg}`}>
-            <h3 className="text-xs font-black uppercase text-pink-500">💡 Mis Ideas de Piel (TikTok / IG)</h3>
-            <div className="space-y-2 text-xs">
-              {bibliotecaGlobal.filter(b => b.area === 'skincare' || b.area === 'general').length === 0 ? (
-                <p className={`text-[11px] italic ${subText}`}>No hay ideas de skincare guardadas aún.</p>
-              ) : (
-                bibliotecaGlobal.filter(b => b.area === 'skincare' || b.area === 'general').map(b => (
-                  <div key={b.id} className={`p-3 rounded-xl border flex justify-between items-center ${subCardBg}`}>
-                    <span>✨ <b>{b.titulo}</b> <span className="text-[10px] opacity-70">({b.fuente})</span></span>
-                    <button type="button" onClick={() => db.bibliotecaEstilo.delete(b.id!)} className="px-2 py-1 text-zinc-400 hover:text-rose-500 font-bold">✕</button>
-                  </div>
-                ))
-              )}
-            </div>
-          </div>
-
-          <div className={`p-4 rounded-3xl border space-y-3 ${cardBg}`}>
-            <div className="flex justify-between items-center">
-              <div>
-                <h3 className="text-xs font-black uppercase tracking-wider text-pink-500">📅 Calendario de Activos (Skincare)</h3>
-                <p className={`text-[10px] capitalize ${subText}`}>{tituloPeriodoCal}</p>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => setVistaCal(vistaCal === '2semanas' ? 'mes' : '2semanas')}
-                  className="px-2.5 py-1.5 bg-pink-500/10 text-pink-500 rounded-xl text-[10px] font-bold shadow-sm"
-                >
-                  {vistaCal === '2semanas' ? 'Ver Mes' : 'Ver 2 Sem.'}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    const nueva = new Date(fechaCalBase);
-                    nueva.setDate(nueva.getDate() - (vistaCal === '2semanas' ? 14 : 30));
-                    setFechaCalBase(nueva);
-                  }}
-                  className={`w-8 h-8 rounded-xl flex items-center justify-center font-bold text-xs shadow-sm ${tema === 'light' ? 'bg-pink-100 text-pink-600' : 'bg-zinc-800 text-pink-400'}`}
-                >
-                  ‹
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    const nueva = new Date(fechaCalBase);
-                    nueva.setDate(nueva.getDate() + (vistaCal === '2semanas' ? 14 : 30));
-                    setFechaCalBase(nueva);
-                  }}
-                  className={`w-8 h-8 rounded-xl flex items-center justify-center font-bold text-xs shadow-sm ${tema === 'light' ? 'bg-pink-100 text-pink-600' : 'bg-zinc-800 text-pink-400'}`}
-                >
-                  ›
-                </button>
-              </div>
-            </div>
-
-            <div className="flex flex-wrap gap-1.5 pt-1">
-              {activosSkincare.map((act) => (
-                <div
-                  key={act.id}
-                  className={`px-3 py-1.5 rounded-xl text-[10px] font-bold text-white flex items-center gap-1.5 transition shadow-sm ${activoSelId === act.id ? 'ring-2 ring-pink-500 scale-105' : 'opacity-75'}`}
-                  style={{ backgroundColor: act.color }}
-                >
-                  <span onClick={() => setActivoSelId(act.id)} className="cursor-pointer">{act.nombre}</span>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setActivosSkincare(activosSkincare.filter(a => a.id !== act.id));
-                      if (activoSelId === act.id && activosSkincare.length > 1) {
-                        setActivoSelId(activosSkincare.find(a => a.id !== act.id)?.id || '');
-                      }
-                      mostrarToast('Activo eliminado');
-                    }}
-                    className="hover:text-zinc-200 font-bold ml-1 px-1"
-                  >
-                    ✕
-                  </button>
-                </div>
-              ))}
-            </div>
-
-            <div className="flex gap-2 pt-2 border-t border-pink-100 dark:border-zinc-800">
-              <input
-                type="text"
-                placeholder="Nuevo activo (Ej. Niacinamida)..."
-                value={nuevoActivoNom}
-                onChange={e => setNuevoActivoNom(e.target.value)}
-                className={`flex-1 p-3 rounded-xl border text-xs outline-none ${inputBg}`}
-              />
-              <input
-                type="color"
-                value={nuevoActivoCol}
-                onChange={e => setNuevoActivoCol(e.target.value)}
-                className="w-10 h-10 p-1 rounded-xl bg-transparent cursor-pointer border shadow-sm"
-              />
+          {/* BARRA DE PESTAÑAS PIEL & SKINCARE */}
+          <div className="flex overflow-x-auto gap-2 bg-pink-500/10 p-2 rounded-2xl text-xs font-bold scrollbar-none">
+            {[
+              { id: 'facial' as SubPielTab, label: '👩🏻‍⚕️ Facial (Dermatológico)' },
+              { id: 'corporal' as SubPielTab, label: '🤍 Corporal' },
+              { id: 'objetivos' as SubPielTab, label: '✨ Tono & Textura' },
+              { id: 'productos' as SubPielTab, label: '🧴 Productos' },
+              { id: 'experimentos' as SubPielTab, label: '🧪 Experimentos TikTok' },
+              { id: 'evolucion' as SubPielTab, label: '📸 Evolución Piel' },
+              { id: 'notas' as SubPielTab, label: '📝 Diario & Dermatóloga' },
+              { id: 'progreso' as SubPielTab, label: '📊 Progreso' },
+            ].map(tab => (
               <button
+                key={tab.id}
                 type="button"
-                onClick={() => {
-                  if (!nuevoActivoNom.trim()) return;
-                  const id = nuevoActivoNom.toLowerCase().replace(/\s+/g, '_');
-                  setActivosSkincare([...activosSkincare, { id, nombre: nuevoActivoNom.trim(), color: nuevoActivoCol }]);
-                  setNuevoActivoNom('');
-                  mostrarToast('✨ Activo añadido');
-                }}
-                className="px-4 py-2 bg-pink-500 text-white rounded-xl text-xs font-bold shadow-sm"
+                onClick={() => { sound.playClick(); setSubPiel(tab.id); }}
+                className={`px-4 py-2.5 rounded-xl whitespace-nowrap transition-all shadow-sm ${subPiel === tab.id ? 'bg-pink-500 text-white font-black shadow-md' : 'text-pink-600 dark:text-pink-300 hover:bg-pink-500/20'}`}
               >
-                +
+                {tab.label}
               </button>
-            </div>
-
-            <div className="grid grid-cols-7 gap-1 pt-1 text-center text-xs">
-              {diasParaMostrarCal.map((d) => {
-                const activosDia = calendarioData[d.fechaIso] || [];
-                const esHoy = d.fechaIso === hoyISO;
-                return (
-                  <button
-                    key={d.fechaIso}
-                    type="button"
-                    onClick={() => {
-                      sound.playClick();
-                      const actual = calendarioData[d.fechaIso] || [];
-                      let actualizado = [...actual];
-                      if (actualizado.includes(activoSelId)) {
-                        actualizado = actualizado.filter(id => id !== activoSelId);
-                      } else {
-                        actualizado.push(activoSelId);
-                      }
-                      setCalendarioData({ ...calendarioData, [d.fechaIso]: actualizado });
-                    }}
-                    className={`py-2.5 rounded-xl font-bold text-xs flex flex-col items-center justify-center transition relative shadow-sm ${
-                      esHoy
-                        ? 'border-2 border-pink-500 bg-pink-100/60 dark:bg-pink-950/40'
-                        : tema === 'light' ? 'bg-pink-50/60 text-zinc-800' : 'bg-zinc-800/40 text-zinc-300'
-                    }`}
-                  >
-                    <span className="text-[9px] uppercase opacity-70">{d.nombreDia}</span>
-                    <span className="text-xs">{d.diaNum}</span>
-                    <div className="flex gap-0.5 mt-1">
-                      {activosDia.map((idAct) => {
-                        const obj = activosSkincare.find(a => a.id === idAct);
-                        return <span key={idAct} className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: obj?.color || '#ec4899' }} />;
-                      })}
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-
-            <div className="pt-2 border-t border-pink-100 dark:border-zinc-800 flex flex-wrap gap-3 text-[10px]">
-              {activosSkincare.map((a) => (
-                <div key={a.id} className="flex items-center gap-1">
-                  <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: a.color }} />
-                  <span className="font-semibold">{a.nombre}</span>
-                </div>
-              ))}
-            </div>
+            ))}
           </div>
 
-          <div className={`p-4 rounded-3xl border space-y-3 ${tema === 'light' ? 'bg-amber-50/80 border-amber-200 text-zinc-900' : 'bg-amber-950/30 border-amber-500/30 text-white'}`}>
-            <div className="flex justify-between items-center">
-              <div>
-                <h3 className="text-xs font-black uppercase text-amber-600 dark:text-amber-400">☀️ Reaplicación de Bloqueador</h3>
-                <p className="text-[10px] text-zinc-500">Hoy: {reaplicacionesSolHoy.length} reaplicaciones</p>
+          {/* 2.1 👩🏻‍⚕️ FACIAL (DERMATOLÓGICO) */}
+          {subPiel === 'facial' && (
+            <div className="space-y-4">
+              <div className={`p-4 rounded-3xl border space-y-3 ${
+                tema === 'light' ? 'bg-pink-50/70 border-pink-200 text-zinc-900' : 'bg-pink-950/30 border-pink-500/30 text-white'
+              }`}>
+                <div className="flex items-center gap-2">
+                  <span className="text-xl">👩🏻‍⚕️</span>
+                  <div>
+                    <h3 className="text-xs font-black uppercase text-pink-600 dark:text-pink-300">Mi Skincare Facial (Tratamiento Dermatóloga)</h3>
+                    <p className={`text-[10px] ${subText}`}>Constancia clínica separada de experimentos externos.</p>
+                  </div>
+                </div>
               </div>
+
+              {/* Calendario de Activos Facial */}
+              <div className={`p-4 rounded-3xl border space-y-3 ${cardBg}`}>
+                <div className="flex justify-between items-center">
+                  <div>
+                    <h3 className="text-xs font-black uppercase tracking-wider text-pink-500">📅 Calendario de Activos Clínicos</h3>
+                    <p className={`text-[10px] capitalize ${subText}`}>{tituloPeriodoCal}</p>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setVistaCal(vistaCal === '2semanas' ? 'mes' : '2semanas')}
+                      className="px-2.5 py-1.5 bg-pink-500/10 text-pink-500 rounded-xl text-[10px] font-bold shadow-sm"
+                    >
+                      {vistaCal === '2semanas' ? 'Ver Mes' : 'Ver 2 Sem.'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const nueva = new Date(fechaCalBase);
+                        nueva.setDate(nueva.getDate() - (vistaCal === '2semanas' ? 14 : 30));
+                        setFechaCalBase(nueva);
+                      }}
+                      className={`w-8 h-8 rounded-xl flex items-center justify-center font-bold text-xs shadow-sm ${tema === 'light' ? 'bg-pink-100 text-pink-600' : 'bg-zinc-800 text-pink-400'}`}
+                    >
+                      ‹
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const nueva = new Date(fechaCalBase);
+                        nueva.setDate(nueva.getDate() + (vistaCal === '2semanas' ? 14 : 30));
+                        setFechaCalBase(nueva);
+                      }}
+                      className={`w-8 h-8 rounded-xl flex items-center justify-center font-bold text-xs shadow-sm ${tema === 'light' ? 'bg-pink-100 text-pink-600' : 'bg-zinc-800 text-pink-400'}`}
+                    >
+                      ›
+                    </button>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap gap-1.5 pt-1">
+                  {activosSkincare.map((act) => (
+                    <div
+                      key={act.id}
+                      className={`px-3 py-1.5 rounded-xl text-[10px] font-bold text-white flex items-center gap-1.5 transition shadow-sm ${activoSelId === act.id ? 'ring-2 ring-pink-500 scale-105' : 'opacity-75'}`}
+                      style={{ backgroundColor: act.color }}
+                    >
+                      <span onClick={() => setActivoSelId(act.id)} className="cursor-pointer">{act.nombre}</span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setActivosSkincare(activosSkincare.filter(a => a.id !== act.id));
+                          if (activoSelId === act.id && activosSkincare.length > 1) {
+                            setActivoSelId(activosSkincare.find(a => a.id !== act.id)?.id || '');
+                          }
+                          mostrarToast('Activo eliminado');
+                        }}
+                        className="hover:text-zinc-200 font-bold ml-1 px-1"
+                      >
+                        ✕
+                      </button>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="flex gap-2 pt-2 border-t border-pink-100 dark:border-zinc-800">
+                  <input
+                    type="text"
+                    placeholder="Nuevo activo (Ej. Ác. Azelaico)..."
+                    value={nuevoActivoNom}
+                    onChange={e => setNuevoActivoNom(e.target.value)}
+                    className={`flex-1 p-3 rounded-xl border text-xs outline-none ${inputBg}`}
+                  />
+                  <input
+                    type="color"
+                    value={nuevoActivoCol}
+                    onChange={e => setNuevoActivoCol(e.target.value)}
+                    className="w-10 h-10 p-1 rounded-xl bg-transparent cursor-pointer border shadow-sm"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (!nuevoActivoNom.trim()) return;
+                      const id = nuevoActivoNom.toLowerCase().replace(/\s+/g, '_');
+                      setActivosSkincare([...activosSkincare, { id, nombre: nuevoActivoNom.trim(), color: nuevoActivoCol }]);
+                      setNuevoActivoNom('');
+                      mostrarToast('✨ Activo añadido');
+                    }}
+                    className="px-4 py-2 bg-pink-500 text-white rounded-xl text-xs font-bold shadow-sm"
+                  >
+                    +
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-7 gap-1 pt-1 text-center text-xs">
+                  {diasParaMostrarCal.map((d) => {
+                    const activosDia = calendarioData[d.fechaIso] || [];
+                    const esHoy = d.fechaIso === hoyISO;
+                    return (
+                      <button
+                        key={d.fechaIso}
+                        type="button"
+                        onClick={() => {
+                          sound.playClick();
+                          const actual = calendarioData[d.fechaIso] || [];
+                          let actualizado = [...actual];
+                          if (actualizado.includes(activoSelId)) {
+                            actualizado = actualizado.filter(id => id !== activoSelId);
+                          } else {
+                            actualizado.push(activoSelId);
+                          }
+                          setCalendarioData({ ...calendarioData, [d.fechaIso]: actualizado });
+                        }}
+                        className={`py-2.5 rounded-xl font-bold text-xs flex flex-col items-center justify-center transition relative shadow-sm ${
+                          esHoy
+                            ? 'border-2 border-pink-500 bg-pink-100/60 dark:bg-pink-950/40'
+                            : tema === 'light' ? 'bg-pink-50/60 text-zinc-800' : 'bg-zinc-800/40 text-zinc-300'
+                        }`}
+                      >
+                        <span className="text-[9px] uppercase opacity-70">{d.nombreDia}</span>
+                        <span className="text-xs">{d.diaNum}</span>
+                        <div className="flex gap-0.5 mt-1">
+                          {activosDia.map((idAct) => {
+                            const obj = activosSkincare.find(a => a.id === idAct);
+                            return <span key={idAct} className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: obj?.color || '#ec4899' }} />;
+                          })}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Protector solar reaplicaciones */}
+              <div className={`p-4 rounded-3xl border space-y-3 ${tema === 'light' ? 'bg-amber-50/80 border-amber-200 text-zinc-900' : 'bg-amber-950/30 border-amber-500/30 text-white'}`}>
+                <div className="flex justify-between items-center">
+                  <div>
+                    <h3 className="text-xs font-black uppercase text-amber-600 dark:text-amber-400">☀️ Protector Solar (Reaplicación)</h3>
+                    <p className="text-[10px] text-zinc-500">Hoy: {reaplicacionesSolHoy.length} reaplicaciones</p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="time"
+                      value={horaSunscreen}
+                      onChange={(e) => setHoraSunscreen(e.target.value)}
+                      className={`p-2 rounded-xl border text-xs font-bold text-center outline-none ${tema === 'light' ? 'bg-white border-amber-300 text-zinc-900' : 'bg-zinc-900 border-amber-500/40 text-white'}`}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => registrarActividad('skincare', 'protector_solar', `☀️ Protector solar reaplicado a las ${horaSunscreen}`)}
+                      className="px-3.5 py-2.5 bg-amber-500 text-white rounded-xl text-xs font-black shadow-md"
+                    >
+                      Registrar ⏰
+                    </button>
+                  </div>
+                </div>
+
+                {reaplicacionesSolHoy.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5 pt-2 border-t border-amber-200/50">
+                    {reaplicacionesSolHoy.map((r) => (
+                      <span key={r.id} className="px-3 py-1.5 rounded-xl bg-amber-500/20 text-amber-800 dark:text-amber-300 font-bold text-[11px] flex items-center gap-1.5 shadow-sm">
+                        <span>🕒</span> {r.titulo.replace('☀️ Protector solar reaplicado a las ', '')}
+                        <button type="button" onClick={() => eliminarRegistro(r.id)} className="text-amber-900 dark:text-amber-200 hover:text-rose-500 ml-1.5 font-bold px-1">✕</button>
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* Rutina Facial AM */}
+              <div className={`p-4 rounded-3xl border space-y-3 ${cardBg}`}>
+                <h3 className="text-xs font-black uppercase tracking-wider text-pink-500">☀️ Rutina Facial de Mañana (AM)</h3>
+                <div className="space-y-2 text-xs">
+                  {pasosAM.map((paso, idx) => {
+                    const tituloReg = `☀️ AM · ${paso}`;
+                    const regHoy = registros.find(r => r.area === 'skincare' && r.fecha === hoyISO && r.titulo === tituloReg);
+                    const hecho = !!regHoy;
+
+                    return (
+                      <div key={idx} className={`p-3 rounded-2xl border flex justify-between items-center transition shadow-sm ${hecho ? 'bg-pink-500/10 border-pink-300 text-pink-900 dark:text-pink-200' : subCardBg}`}>
+                        <span className={`font-semibold ${hecho ? 'line-through opacity-80' : ''}`}>{paso}</span>
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              if (hecho && regHoy?.id) {
+                                await eliminarRegistro(regHoy.id);
+                                mostrarToast('Paso desmarcado');
+                              } else {
+                                await registrarActividad('skincare', 'rutina', tituloReg);
+                              }
+                            }}
+                            className={`px-3 py-1.5 rounded-xl text-[10px] font-bold transition shadow-sm ${
+                              hecho ? 'bg-pink-500 text-white hover:bg-pink-600' : 'bg-pink-500/10 text-pink-600 dark:text-pink-400 hover:bg-pink-500/20'
+                            }`}
+                          >
+                            {hecho ? 'Hecho ✓ (Desmarcar)' : 'Registrar ✓'}
+                          </button>
+                          <button type="button" onClick={() => setPasosAM(pasosAM.filter((_, i) => i !== idx))} className="px-2 py-1 text-zinc-400 hover:text-rose-500 font-bold">✕</button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+                <div className="flex gap-2 pt-1">
+                  <input value={tipoPasoSkin === 'am' ? nuevoPasoSkin : ''} onChange={e => { setTipoPasoSkin('am'); setNuevoPasoSkin(e.target.value); }} placeholder="Nuevo paso facial AM..." className={`flex-1 p-3 rounded-xl border text-xs outline-none ${inputBg}`} />
+                  <button type="button" onClick={() => { if (!nuevoPasoSkin.trim() || tipoPasoSkin !== 'am') return; setPasosAM([...pasosAM, nuevoPasoSkin.trim()]); setNuevoPasoSkin(''); mostrarToast('✨ Paso AM añadido'); }} className="px-4 py-2.5 bg-pink-500 text-white font-black text-xs rounded-xl shadow-sm">+</button>
+                </div>
+              </div>
+
+              {/* Rutina Facial PM */}
+              <div className={`p-4 rounded-3xl border space-y-3 ${cardBg}`}>
+                <h3 className="text-xs font-black uppercase tracking-wider text-purple-500 dark:text-purple-400">🌙 Rutina Facial de Noche (PM)</h3>
+                <div className="space-y-2 text-xs">
+                  {pasosPM.map((paso, idx) => {
+                    const tituloReg = `🌙 PM · ${paso}`;
+                    const regHoy = registros.find(r => r.area === 'skincare' && r.fecha === hoyISO && r.titulo === tituloReg);
+                    const hecho = !!regHoy;
+
+                    return (
+                      <div key={idx} className={`p-3 rounded-2xl border flex justify-between items-center transition shadow-sm ${hecho ? 'bg-purple-500/10 border-purple-300 text-purple-900 dark:text-purple-200' : subCardBg}`}>
+                        <span className={`font-semibold ${hecho ? 'line-through opacity-80' : ''}`}>{paso}</span>
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              if (hecho && regHoy?.id) {
+                                await eliminarRegistro(regHoy.id);
+                                mostrarToast('Paso desmarcado');
+                              } else {
+                                await registrarActividad('skincare', 'rutina', tituloReg);
+                              }
+                            }}
+                            className={`px-3 py-1.5 rounded-xl text-[10px] font-bold transition shadow-sm ${
+                              hecho ? 'bg-purple-600 text-white hover:bg-purple-700' : 'bg-purple-500/10 text-purple-600 dark:text-purple-400 hover:bg-purple-500/20'
+                            }`}
+                          >
+                            {hecho ? 'Hecho ✓ (Desmarcar)' : 'Registrar ✓'}
+                          </button>
+                          <button type="button" onClick={() => setPasosPM(pasosPM.filter((_, i) => i !== idx))} className="px-2 py-1 text-zinc-400 hover:text-rose-500 font-bold">✕</button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+                <div className="flex gap-2 pt-1">
+                  <input value={tipoPasoSkin === 'pm' ? nuevoPasoSkin : ''} onChange={e => { setTipoPasoSkin('pm'); setNuevoPasoSkin(e.target.value); }} placeholder="Nuevo paso facial PM..." className={`flex-1 p-3 rounded-xl border text-xs outline-none ${inputBg}`} />
+                  <button type="button" onClick={() => { if (!nuevoPasoSkin.trim() || tipoPasoSkin !== 'pm') return; setPasosPM([...pasosPM, nuevoPasoSkin.trim()]); setNuevoPasoSkin(''); mostrarToast('✨ Paso PM añadido'); }} className="px-4 py-2.5 bg-purple-600 text-white font-black text-xs rounded-xl shadow-sm">+</button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* 2.2 🤍 CUIDADO CORPORAL (CORREGIDO Y FUNCIONAL) */}
+          {subPiel === 'corporal' && (
+            <div className={`p-4 rounded-3xl border space-y-4 ${cardBg}`}>
               <div className="flex items-center gap-2">
+                <span className="text-xl">🤍</span>
+                <div>
+                  <h3 className="text-xs font-black uppercase text-pink-500">Cuidado Corporal Independiente</h3>
+                  <p className={`text-[10px] ${subText}`}>Hidratación, exfoliación y protección de todo tu cuerpo.</p>
+                </div>
+              </div>
+
+              {/* Post-Baño */}
+              <div className="space-y-2 pt-2">
+                <h4 className="text-xs font-bold text-pink-600 dark:text-pink-400 uppercase">🚿 Rutina Post-Baño</h4>
+                <div className="space-y-2 text-xs">
+                  {pasosCorporalPostBano.map((paso, idx) => {
+                    const tituloReg = `🚿 Corporal · ${paso}`;
+                    const regHoy = registros.find(r => r.area === 'autocuidado' && r.fecha === hoyISO && r.titulo === tituloReg);
+                    const hecho = !!regHoy;
+
+                    return (
+                      <div key={idx} className={`p-3 rounded-2xl border flex justify-between items-center transition shadow-sm ${hecho ? 'bg-pink-500/10 border-pink-300 text-pink-900 dark:text-pink-200' : subCardBg}`}>
+                        <span className={`font-semibold ${hecho ? 'line-through opacity-80' : ''}`}>{paso}</span>
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              if (hecho && regHoy?.id) {
+                                await eliminarRegistro(regHoy.id);
+                                mostrarToast('Paso desmarcado');
+                              } else {
+                                await registrarActividad('autocuidado', 'otro', tituloReg);
+                              }
+                            }}
+                            className={`px-3 py-1.5 rounded-xl text-[10px] font-bold transition shadow-sm ${
+                              hecho ? 'bg-pink-500 text-white' : 'bg-pink-500/10 text-pink-600 dark:text-pink-400'
+                            }`}
+                          >
+                            {hecho ? 'Hecho ✓ (Desmarcar)' : 'Registrar ✓'}
+                          </button>
+                          <button type="button" onClick={() => setPasosCorporalPostBano(pasosCorporalPostBano.filter((_, i) => i !== idx))} className="px-2 py-1 text-zinc-400 hover:text-rose-500 font-bold">✕</button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Exfoliación */}
+              <div className="space-y-2 pt-2 border-t border-pink-100 dark:border-zinc-800">
+                <h4 className="text-xs font-bold text-purple-600 dark:text-purple-400 uppercase">✨ Rutina de Exfoliación Corporal</h4>
+                <div className="space-y-2 text-xs">
+                  {pasosCorporalExfoliacion.map((paso, idx) => {
+                    const tituloReg = `✨ Exfoliación · ${paso}`;
+                    const regHoy = registros.find(r => r.area === 'autocuidado' && r.fecha === hoyISO && r.titulo === tituloReg);
+                    const hecho = !!regHoy;
+
+                    return (
+                      <div key={idx} className={`p-3 rounded-2xl border flex justify-between items-center transition shadow-sm ${hecho ? 'bg-purple-500/10 border-purple-300 text-purple-900 dark:text-purple-200' : subCardBg}`}>
+                        <span className={`font-semibold ${hecho ? 'line-through opacity-80' : ''}`}>{paso}</span>
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              if (hecho && regHoy?.id) {
+                                await eliminarRegistro(regHoy.id);
+                                mostrarToast('Paso desmarcado');
+                              } else {
+                                await registrarActividad('autocuidado', 'otro', tituloReg);
+                              }
+                            }}
+                            className={`px-3 py-1.5 rounded-xl text-[10px] font-bold transition shadow-sm ${
+                              hecho ? 'bg-purple-600 text-white' : 'bg-purple-500/10 text-purple-600 dark:text-purple-400'
+                            }`}
+                          >
+                            {hecho ? 'Hecho ✓ (Desmarcar)' : 'Registrar ✓'}
+                          </button>
+                          <button type="button" onClick={() => setPasosCorporalExfoliacion(pasosCorporalExfoliacion.filter((_, i) => i !== idx))} className="px-2 py-1 text-zinc-400 hover:text-rose-500 font-bold">✕</button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Formulario para agregar pasos corporales */}
+              <div className="space-y-2 pt-3 border-t border-pink-100 dark:border-zinc-800 text-xs">
+                <label className="font-bold block text-pink-500">Añadir nuevo paso corporal:</label>
+                <div className="flex gap-2">
+                  <select value={tipoPasoCorp} onChange={e => setTipoPasoCorp(e.target.value as any)} className={`p-2.5 rounded-xl border outline-none ${inputBg}`}>
+                    <option value="bano">Post-Baño</option>
+                    <option value="exfoliacion">Exfoliación</option>
+                  </select>
+                  <input
+                    type="text"
+                    placeholder="Ej. Aplicar crema en piernas..."
+                    value={nuevoPasoCorp}
+                    onChange={e => setNuevoPasoCorp(e.target.value)}
+                    className={`flex-1 p-2.5 rounded-xl border outline-none ${inputBg}`}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (!nuevoPasoCorp.trim()) return;
+                      if (tipoPasoCorp === 'bano') {
+                        setPasosCorporalPostBano([...pasosCorporalPostBano, nuevoPasoCorp.trim()]);
+                      } else {
+                        setPasosCorporalExfoliacion([...pasosCorporalExfoliacion, nuevoPasoCorp.trim()]);
+                      }
+                      setNuevoPasoCorp('');
+                      mostrarToast('✨ Paso corporal añadido');
+                    }}
+                    className="px-4 py-2.5 bg-pink-500 text-white font-black rounded-xl shadow-sm"
+                  >
+                    +
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* 2.3 ✨ TONO & TEXTURA (OBJETIVOS) */}
+          {subPiel === 'objetivos' && (
+            <div className={`p-4 rounded-3xl border space-y-4 ${cardBg}`}>
+              <h3 className="text-xs font-black uppercase text-pink-500">✨ Objetivos de Piel Saludable</h3>
+              <p className={`text-[11px] ${subText}`}>Enfocado en salud, textura y uniformidad natural de tu tono:</p>
+
+              <div className="flex flex-wrap gap-2 pt-1 text-xs">
+                {[
+                  'Uniformar el tono',
+                  'Mejorar textura',
+                  'Mantener hidratación',
+                  'Mejorar apariencia de manchas',
+                  'Recuperar la piel después del sol',
+                  'Mantener protección solar'
+                ].map(obj => {
+                  const activo = objetivosPiel.includes(obj);
+                  return (
+                    <button
+                      key={obj}
+                      type="button"
+                      onClick={() => {
+                        if (activo) setObjetivosPiel(objetivosPiel.filter(x => x !== obj));
+                        else setObjetivosPiel([...objetivosPiel, obj]);
+                      }}
+                      className={`px-3.5 py-2.5 rounded-xl border font-bold transition shadow-sm ${activo ? 'bg-pink-500 text-white border-pink-500' : subCardBg}`}
+                    >
+                      {activo ? '☑ ' : '☐ '} {obj}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="flex gap-2 pt-3 border-t border-pink-100 dark:border-zinc-800 text-xs">
                 <input
-                  type="time"
-                  value={horaSunscreen}
-                  onChange={(e) => setHoraSunscreen(e.target.value)}
-                  className={`p-2 rounded-xl border text-xs font-bold text-center outline-none ${tema === 'light' ? 'bg-white border-amber-300 text-zinc-900' : 'bg-zinc-900 border-amber-500/40 text-white'}`}
+                  type="text"
+                  placeholder="Agregar objetivo personalizado..."
+                  value={nuevoObjPiel}
+                  onChange={e => setNuevoObjPiel(e.target.value)}
+                  className={`flex-1 p-3 rounded-xl border outline-none ${inputBg}`}
                 />
                 <button
                   type="button"
-                  onClick={() => registrarActividad('skincare', 'protector_solar', `☀️ Protector solar reaplicado a las ${horaSunscreen}`)}
-                  className="px-3.5 py-2.5 bg-amber-500 text-white rounded-xl text-xs font-black shadow-md"
+                  onClick={() => {
+                    if (!nuevoObjPiel.trim()) return;
+                    setObjetivosPiel([...objetivosPiel, nuevoObjPiel.trim()]);
+                    setNuevoObjPiel('');
+                    mostrarToast('✨ Objetivo añadido');
+                  }}
+                  className="px-4 py-2.5 bg-pink-500 text-white font-black rounded-xl shadow-sm"
                 >
-                  Registrar ⏰
+                  +
                 </button>
               </div>
             </div>
+          )}
 
-            {reaplicacionesSolHoy.length > 0 && (
-              <div className="flex flex-wrap gap-1.5 pt-2 border-t border-amber-200/50">
-                {reaplicacionesSolHoy.map((r) => (
-                  <span key={r.id} className="px-3 py-1.5 rounded-xl bg-amber-500/20 text-amber-800 dark:text-amber-300 font-bold text-[11px] flex items-center gap-1.5 shadow-sm">
-                    <span>🕒</span> {r.titulo.replace('☀️ Protector solar reaplicado a las ', '')}
-                    <button type="button" onClick={() => eliminarRegistro(r.id)} className="text-amber-900 dark:text-amber-200 hover:text-rose-500 ml-1.5 font-bold px-1">✕</button>
-                  </span>
+          {/* 2.4 🧴 MIS PRODUCTOS DE PIEL */}
+          {subPiel === 'productos' && (
+            <div className={`p-4 rounded-3xl border space-y-4 ${cardBg}`}>
+              <h3 className="text-xs font-black uppercase text-pink-500">🧴 Inventario de Productos de Piel ({productosSkincare.length})</h3>
+              
+              <div className="space-y-2.5 text-xs">
+                {productosSkincare.length === 0 ? (
+                  <p className={`text-[11px] italic ${subText}`}>No tienes productos de piel registrados aún.</p>
+                ) : (
+                  productosSkincare.map(prod => (
+                    <div key={prod.id} className={`flex justify-between items-center p-3.5 rounded-2xl border shadow-sm ${subCardBg}`}>
+                      <div className="flex items-center gap-3">
+                        {prod.imagen && (
+                          <img 
+                            src={prod.imagen} 
+                            alt="" 
+                            className="w-12 h-12 rounded-xl object-cover border cursor-pointer hover:opacity-90 transition shadow-sm" 
+                            onClick={() => setImagenAmpliada(prod.imagen!)}
+                            title="Ver imagen completa"
+                          />
+                        )}
+                        <div>
+                          <span className="font-bold block text-sm"><b>{prod.categoria}</b> · {prod.nombre}</span>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-1.5">
+                        <button type="button" onClick={() => setProdSkinEditando({ id: prod.id!, categoria: prod.categoria, nombre: prod.nombre, imagen: prod.imagen })} className="px-2 py-1 bg-pink-500/20 text-pink-600 dark:text-pink-300 rounded-lg text-[10px] font-bold">Editar ✏️</button>
+                        <button type="button" onClick={() => eliminarProducto(prod.id)} className="px-2.5 py-1 text-zinc-400 hover:text-rose-500 font-bold">✕</button>
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+
+              {prodSkinEditando && (
+                <div className="fixed inset-0 z-[99999] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 animate-fadeIn">
+                  <div className={`max-w-sm w-full p-6 rounded-3xl border shadow-2xl space-y-4 ${cardBg}`}>
+                    <div className="flex justify-between items-center">
+                      <h3 className="text-sm font-black text-pink-500">✏️ Editar Producto de Piel</h3>
+                      <button type="button" onClick={() => setProdSkinEditando(null)} className="text-zinc-400 hover:text-rose-500 font-bold">✕</button>
+                    </div>
+                    <div className="space-y-3 text-xs">
+                      <div>
+                        <label className="font-bold block mb-1">Nombre:</label>
+                        <input type="text" value={prodSkinEditando.nombre} onChange={e => setProdSkinEditando({ ...prodSkinEditando, nombre: e.target.value })} className={`w-full p-3 rounded-xl border outline-none ${inputBg}`} />
+                      </div>
+                      <div>
+                        <label className="font-bold block mb-1">Categoría:</label>
+                        <select value={prodSkinEditando.categoria} onChange={e => setProdSkinEditando({ ...prodSkinEditando, categoria: e.target.value })} className={`w-full p-3 rounded-xl border outline-none ${inputBg}`}>
+                          <option value="Facial">Facial</option>
+                          <option value="Corporal">Corporal</option>
+                          <option value="Protección solar">Protección solar</option>
+                          <option value="Limpieza">Limpieza</option>
+                          <option value="Exfoliación">Exfoliación</option>
+                          <option value="Hidratación">Hidratación</option>
+                          <option value="Tratamiento">Tratamiento</option>
+                          <option value="Otros">Otros</option>
+                        </select>
+                      </div>
+                      
+                      <label className="w-full h-20 rounded-2xl border-2 border-dashed border-pink-300 flex items-center justify-center cursor-pointer overflow-hidden text-xs text-pink-500 font-bold bg-pink-50/20">
+                        {prodSkinEditando.imagen ? <img src={prodSkinEditando.imagen} alt="" className="w-full h-full object-cover" /> : '📷 Cambiar foto'}
+                        <input type="file" accept="image/*" onChange={async e => { const f = e.target.files?.[0]; if (f) { const b64 = await convertirImagenABlob(f); setProdSkinEditando({ ...prodSkinEditando, imagen: b64 }); } }} className="hidden" />
+                      </label>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        await db.productosEstilo.update(prodSkinEditando.id, { nombre: prodSkinEditando.nombre, categoria: prodSkinEditando.categoria, imagen: prodSkinEditando.imagen });
+                        setProdSkinEditando(null);
+                        mostrarToast('✨ Producto de piel actualizado');
+                      }}
+                      className="w-full py-3.5 bg-pink-500 text-white rounded-2xl text-xs font-black shadow-md"
+                    >
+                      Guardar cambios 💖
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              <div className="space-y-2.5 pt-3 border-t border-pink-100 dark:border-zinc-800 text-xs">
+                <select value={nuevaCatProd} onChange={e => setNuevaCatProd(e.target.value)} className={`w-full p-3 rounded-xl border outline-none ${inputBg}`}>
+                  <option value="Facial">🩷 Facial</option>
+                  <option value="Corporal">🤍 Corporal</option>
+                  <option value="Protección solar">☀️ Protección solar</option>
+                  <option value="Limpieza">🧼 Limpieza</option>
+                  <option value="Exfoliación">✨ Exfoliación</option>
+                  <option value="Hidratación">💧 Hidratación</option>
+                  <option value="Tratamiento">🧪 Tratamiento</option>
+                  <option value="Otros">🧴 Otros</option>
+                </select>
+                <input type="text" placeholder="Nombre del producto..." value={nuevoNombreProd} onChange={e => setNuevoNombreProd(e.target.value)} className={`w-full p-3 rounded-xl border outline-none ${inputBg}`} />
+                
+                <label className="w-full h-20 rounded-2xl border-2 border-dashed border-pink-300 flex items-center justify-center cursor-pointer overflow-hidden text-xs text-pink-500 font-bold bg-pink-50/20 shadow-sm">
+                  {prodSkincareImg ? <img src={prodSkincareImg} alt="" className="w-full h-full object-cover" /> : '📷 Foto del producto (Opcional)'}
+                  <input type="file" accept="image/*" onChange={async e => { const f = e.target.files?.[0]; if (f) { const b64 = await convertirImagenABlob(f); setProdSkincareImg(b64); } }} className="hidden" />
+                </label>
+
+                <button
+                  type="button"
+                  onClick={async () => {
+                    if (!nuevoNombreProd.trim()) return;
+                    await db.productosEstilo.add({ 
+                      area: 'skincare', 
+                      categoria: nuevaCatProd, 
+                      nombre: nuevoNombreProd.trim(), 
+                      imagen: prodSkincareImg,
+                      creadoEn: Date.now() 
+                    });
+                    setNuevoNombreProd(''); setProdSkincareImg(undefined);
+                    sound.playPorNombre('chime_floral');
+                    mostrarToast('✨ Producto de piel guardado');
+                  }}
+                  className="w-full py-3.5 bg-pink-500 text-white rounded-2xl text-xs font-black shadow-md"
+                >
+                  + Agregar producto de piel
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* 2.5 🧪 EXPERIMENTOS TIKTOK */}
+          {subPiel === 'experimentos' && (
+            <div className={`p-4 rounded-3xl border space-y-4 ${cardBg}`}>
+              <h3 className="text-xs font-black uppercase text-pink-500">🧪 Experimentos de Piel (TikTok / IG)</h3>
+              <p className={`text-[11px] ${subText}`}>Prueba rutinas corporales o tips controlando su duración y resultado:</p>
+
+              <div className="space-y-3 text-xs pt-1">
+                <input type="text" placeholder="Título del experimento (Ej. Rutina corporal textura)..." value={expTitulo} onChange={e => setExpTitulo(e.target.value)} className={`w-full p-3 rounded-xl border outline-none ${inputBg}`} />
+                <input type="text" placeholder="Productos involucrados..." value={expProductos} onChange={e => setExpProductos(e.target.value)} className={`w-full p-3 rounded-xl border outline-none ${inputBg}`} />
+                <div className="grid grid-cols-2 gap-2">
+                  <input type="text" placeholder="Duración (ej. 3 semanas)..." value={expSemanas} onChange={e => setExpSemanas(e.target.value)} className={`p-3 rounded-xl border outline-none ${inputBg}`} />
+                  <select value={expEstado} onChange={e => setExpEstado(e.target.value as any)} className={`p-3 rounded-xl border outline-none ${inputBg}`}>
+                    <option value="Quiero probar">Quiero probar ⏳</option>
+                    <option value="Probando">Probando 🧪</option>
+                    <option value="Me funcionó">Me funcionó ⭐</option>
+                    <option value="No me funcionó">No me funcionó ❌</option>
+                  </select>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (!expTitulo.trim()) return;
+                    const nuevoExp = { id: Date.now(), titulo: expTitulo.trim(), productos: expProductos.trim(), semanas: expSemanas, estado: expEstado };
+                    const actual = [...experimentosPiel, nuevoExp];
+                    setExperimentosPiel(actual);
+                    setExpTitulo(''); setExpProductos('');
+                    mostrarToast('🧪 Experimento guardado');
+                  }}
+                  className="w-full py-3 bg-pink-500 text-white rounded-xl font-black shadow-md"
+                >
+                  + Guardar experimento
+                </button>
+              </div>
+
+              <div className="space-y-2.5 pt-3 border-t border-pink-100 dark:border-zinc-800 text-xs">
+                {experimentosPiel.length === 0 ? (
+                  <p className={`text-[11px] italic ${subText}`}>No hay experimentos registrados aún.</p>
+                ) : (
+                  experimentosPiel.map((exp: any) => (
+                    <div key={exp.id} className={`p-3.5 rounded-2xl border space-y-1.5 shadow-sm ${subCardBg}`}>
+                      <div className="flex justify-between items-center font-bold">
+                        <span>🧪 {exp.titulo}</span>
+                        <button type="button" onClick={() => setExperimentosPiel(experimentosPiel.filter((x: any) => x.id !== exp.id))} className="text-zinc-400 hover:text-rose-500">✕</button>
+                      </div>
+                      <p className={subText}>🧴 Productos: {exp.productos || 'N/A'} · ⏳ {exp.semanas}</p>
+                      <span className="inline-block px-2.5 py-0.5 rounded-full bg-pink-500/10 text-pink-600 dark:text-pink-300 font-bold text-[10px]">
+                        {exp.estado}
+                      </span>
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* 2.6 📸 EVOLUCIÓN PIEL */}
+          {subPiel === 'evolucion' && (
+            <div className={`p-4 rounded-3xl border space-y-4 ${cardBg}`}>
+              <h3 className="text-xs font-black uppercase text-pink-500">📸 Mi Evolución de Piel por Zonas</h3>
+              <p className={`text-[11px] ${subText}`}>Compara tus avances fotográficos en rostro o cuerpo durante los 8 meses.</p>
+
+              <div className="space-y-3 text-xs">
+                <div>
+                  <label className="font-bold block mb-1">Zona evaluada:</label>
+                  <select value={evoluPielZona} onChange={e => setEvoluPielZona(e.target.value)} className={`w-full p-3 rounded-xl border outline-none ${inputBg}`}>
+                    <optgroup label="Rostro">
+                      <option value="Rostro - Frente">Frente</option>
+                      <option value="Rostro - Mejillas">Mejillas</option>
+                      <option value="Rostro - Mentón">Mentón</option>
+                      <option value="Rostro - General">Rostro General</option>
+                    </optgroup>
+                    <optgroup label="Cuerpo">
+                      <option value="Cuerpo - Brazos">Brazos</option>
+                      <option value="Cuerpo - Piernas">Piernas</option>
+                      <option value="Cuerpo - Manos">Manos</option>
+                      <option value="Cuerpo - Escote">Escote</option>
+                      <option value="Cuerpo - Espalda">Espalda</option>
+                      <option value="Cuerpo - General">Cuerpo General</option>
+                    </optgroup>
+                  </select>
+                </div>
+
+                <input type="text" placeholder="Nota o reflexión de la foto..." value={evoluPielNota} onChange={e => setEvoluPielNota(e.target.value)} className={`w-full p-3 rounded-xl border outline-none ${inputBg}`} />
+
+                <label className="w-full h-24 rounded-2xl border-2 border-dashed border-pink-300 flex items-center justify-center cursor-pointer overflow-hidden text-xs text-pink-500 font-bold bg-pink-50/20 shadow-sm">
+                  {evoluPielFoto ? <img src={evoluPielFoto} alt="" className="w-full h-full object-cover" /> : '📷 Subir fotografía de evolución de piel'}
+                  <input type="file" accept="image/*" onChange={async e => { const f = e.target.files?.[0]; if (f) { const b64 = await convertirImagenABlob(f); setEvoluPielFoto(b64); } }} className="hidden" />
+                </label>
+
+                <button
+                  type="button"
+                  onClick={async () => {
+                    await db.evolucionRegistros.add({
+                      fecha: hoyISO,
+                      categoria: 'piel',
+                      nota: `[${evoluPielZona}] ${evoluPielNota.trim()}`,
+                      imagen: evoluPielFoto,
+                      timestamp: Date.now()
+                    });
+                    setEvoluPielNota(''); setEvoluPielFoto(undefined);
+                    sound.playPorNombre('chime_floral');
+                    mostrarToast('📸 Evolución de piel guardada');
+                  }}
+                  className="w-full py-3.5 bg-pink-500 text-white rounded-2xl font-black shadow-md"
+                >
+                  Guardar registro de hoy ✨
+                </button>
+              </div>
+
+              <div className="space-y-3 pt-3 border-t border-pink-100 dark:border-zinc-800">
+                <h4 className="text-xs font-black uppercase text-pink-500">⏳ Historial de Evolución de Piel ({registrosEvolucionPiel.length})</h4>
+                {registrosEvolucionPiel.map(ev => (
+                  <div key={ev.id} className={`p-3.5 rounded-2xl border space-y-2 shadow-sm ${subCardBg}`}>
+                    <div className="flex justify-between items-center text-[10px] font-bold text-pink-500">
+                      <span>📅 {formatearFecha(ev.fecha)}</span>
+                      <button type="button" onClick={() => db.evolucionRegistros.delete(ev.id!)} className="px-2 py-1 text-zinc-400 hover:text-rose-500">✕</button>
+                    </div>
+                    {ev.imagen && (
+                      <img 
+                        src={ev.imagen} 
+                        alt="" 
+                        className="w-full h-52 rounded-2xl object-cover cursor-pointer hover:opacity-95 transition shadow-sm border" 
+                        onClick={() => setImagenAmpliada(ev.imagen!)}
+                        title="Ver imagen completa"
+                      />
+                    )}
+                    {ev.nota && <p className={`text-xs whitespace-pre-line ${subText}`}>{ev.nota}</p>}
+                  </div>
                 ))}
               </div>
-            )}
-          </div>
+            </div>
+          )}
 
-          {/* Rutina AM con desmarcar */}
-          <div className={`p-4 rounded-3xl border space-y-3 ${cardBg}`}>
-            <h3 className="text-xs font-black uppercase tracking-wider text-pink-500">☀️ Rutina de Mañana (AM)</h3>
-            <div className="space-y-2 text-xs">
-              {pasosAM.map((paso, idx) => {
-                const tituloReg = `☀️ AM · ${paso}`;
-                const regHoy = registros.find(r => r.area === 'skincare' && r.fecha === hoyISO && r.titulo === tituloReg);
-                const hecho = !!regHoy;
+          {/* 2.7 📝 NOTAS & DERMATÓLOGA (CORREGIDO EL BUG DE ONCHANGE) */}
+          {subPiel === 'notas' && (
+            <div className={`p-4 rounded-3xl border space-y-4 ${cardBg}`}>
+              <div className="space-y-2">
+                <h3 className="text-xs font-black uppercase text-pink-500">👩🏻‍⚕️ Notas y Preguntas para mi Dermatóloga</h3>
+                <p className={`text-[11px] ${subText}`}>Apunta aquí cualquier reacción o duda para tu próxima cita médica:</p>
+                <textarea
+                  value={notaDermo}
+                  onChange={e => setNotaDermo(e.target.value)}
+                  placeholder="Ej. Noté ligera sensibilidad al usar el adapaleno los martes..."
+                  className={`w-full p-3.5 rounded-2xl border text-xs outline-none resize-none h-32 ${inputBg}`}
+                />
+              </div>
 
-                return (
-                  <div key={idx} className={`p-3 rounded-2xl border flex justify-between items-center transition shadow-sm ${hecho ? 'bg-pink-500/10 border-pink-300 text-pink-900 dark:text-pink-200' : subCardBg}`}>
-                    <span className={`font-semibold ${hecho ? 'line-through opacity-80' : ''}`}>{paso}</span>
-                    <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={async () => {
-                          if (hecho && regHoy?.id) {
-                            await eliminarRegistro(regHoy.id);
-                            mostrarToast('Paso desmarcado');
-                          } else {
-                            await registrarActividad('skincare', 'rutina', tituloReg);
-                          }
-                        }}
-                        className={`px-3 py-1.5 rounded-xl text-[10px] font-bold transition shadow-sm ${
-                          hecho ? 'bg-pink-500 text-white hover:bg-pink-600' : 'bg-pink-500/10 text-pink-600 dark:text-pink-400 hover:bg-pink-500/20'
-                        }`}
-                      >
-                        {hecho ? 'Hecho ✓ (Desmarcar)' : 'Registrar ✓'}
-                      </button>
-                      <button type="button" onClick={() => setPasosAM(pasosAM.filter((_, i) => i !== idx))} className="px-2 py-1 text-zinc-400 hover:text-rose-500 font-bold">✕</button>
-                    </div>
+              <div className="space-y-2 pt-3 border-t border-pink-100 dark:border-zinc-800">
+                <h3 className="text-xs font-black uppercase text-purple-500">📝 Diario de Observación de Piel</h3>
+                <div className="grid grid-cols-2 gap-2 text-xs">
+                  <div>
+                    <label className="font-bold block mb-1">Sensibilidad hoy:</label>
+                    <select value={diarioPielSensibilidad} onChange={e => setDiarioPielSensibilidad(e.target.value)} className={`w-full p-2.5 rounded-xl border outline-none ${inputBg}`}>
+                      <option value="Normal">Normal</option>
+                      <option value="Sensible">Sensible</option>
+                      <option value="Irritada">Irritada</option>
+                      <option value="Seca">Seca</option>
+                    </select>
                   </div>
-                );
-              })}
-            </div>
-            <div className="flex gap-2 pt-1">
-              <input value={tipoPasoSkin === 'am' ? nuevoPasoSkin : ''} onChange={e => { setTipoPasoSkin('am'); setNuevoPasoSkin(e.target.value); }} placeholder="Nuevo paso AM..." className={`flex-1 p-3 rounded-xl border text-xs outline-none ${inputBg}`} />
-              <button type="button" onClick={() => { if (!nuevoPasoSkin.trim() || tipoPasoSkin !== 'am') return; setPasosAM([...pasosAM, nuevoPasoSkin.trim()]); setNuevoPasoSkin(''); mostrarToast('✨ Paso AM añadido'); }} className="px-4 py-2.5 bg-pink-500 text-white font-black text-xs rounded-xl shadow-sm">+</button>
-            </div>
-          </div>
-
-          {/* Rutina PM con desmarcar */}
-          <div className={`p-4 rounded-3xl border space-y-3 ${cardBg}`}>
-            <h3 className="text-xs font-black uppercase tracking-wider text-purple-500 dark:text-purple-400">🌙 Rutina de Noche (PM)</h3>
-            <div className="space-y-2 text-xs">
-              {pasosPM.map((paso, idx) => {
-                const tituloReg = `🌙 PM · ${paso}`;
-                const regHoy = registros.find(r => r.area === 'skincare' && r.fecha === hoyISO && r.titulo === tituloReg);
-                const hecho = !!regHoy;
-
-                return (
-                  <div key={idx} className={`p-3 rounded-2xl border flex justify-between items-center transition shadow-sm ${hecho ? 'bg-purple-500/10 border-purple-300 text-purple-900 dark:text-purple-200' : subCardBg}`}>
-                    <span className={`font-semibold ${hecho ? 'line-through opacity-80' : ''}`}>{paso}</span>
-                    <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={async () => {
-                          if (hecho && regHoy?.id) {
-                            await eliminarRegistro(regHoy.id);
-                            mostrarToast('Paso desmarcado');
-                          } else {
-                            await registrarActividad('skincare', 'rutina', tituloReg);
-                          }
-                        }}
-                        className={`px-3 py-1.5 rounded-xl text-[10px] font-bold transition shadow-sm ${
-                          hecho ? 'bg-purple-600 text-white hover:bg-purple-700' : 'bg-purple-500/10 text-purple-600 dark:text-purple-400 hover:bg-purple-500/20'
-                        }`}
-                      >
-                        {hecho ? 'Hecho ✓ (Desmarcar)' : 'Registrar ✓'}
-                      </button>
-                      <button type="button" onClick={() => setPasosPM(pasosPM.filter((_, i) => i !== idx))} className="px-2 py-1 text-zinc-400 hover:text-rose-500 font-bold">✕</button>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-            <div className="flex gap-2 pt-1">
-              <input value={tipoPasoSkin === 'pm' ? nuevoPasoSkin : ''} onChange={e => { setTipoPasoSkin('pm'); setNuevoPasoSkin(e.target.value); }} placeholder="Nuevo paso PM..." className={`flex-1 p-3 rounded-xl border text-xs outline-none ${inputBg}`} />
-              <button type="button" onClick={() => { if (!nuevoPasoSkin.trim() || tipoPasoSkin !== 'pm') return; setPasosPM([...pasosPM, nuevoPasoSkin.trim()]); setNuevoPasoSkin(''); mostrarToast('✨ Paso PM añadido'); }} className="px-4 py-2.5 bg-purple-600 text-white font-black text-xs rounded-xl shadow-sm">+</button>
-            </div>
-          </div>
-
-          <div className={`p-4 rounded-3xl border space-y-3 ${cardBg}`}>
-            <h3 className="text-xs font-black uppercase tracking-wider text-pink-500">🛍️ Mis Productos de Piel ({productosSkincare.length})</h3>
-            <div className="space-y-2 text-xs">
-              {productosSkincare.map(prod => (
-                <div key={prod.id} className={`flex justify-between items-center p-3 rounded-xl border shadow-sm ${subCardBg}`}>
-                  <span><b>{prod.categoria}</b> · {prod.nombre}</span>
-                  <button type="button" onClick={() => eliminarProducto(prod.id)} className="px-2 py-1 text-zinc-400 hover:text-rose-500 font-bold">✕</button>
                 </div>
-              ))}
+                <textarea
+                  value={diarioPielNota}
+                  onChange={e => setDiarioPielNota(e.target.value)}
+                  placeholder="Observaciones libres sobre textura, brillo o tono..."
+                  className={`w-full p-3 rounded-xl border text-xs outline-none resize-none h-20 ${inputBg}`}
+                />
+                <button
+                  type="button"
+                  onClick={async () => {
+                    if (!diarioPielNota.trim()) return;
+                    await registrarActividad('skincare', 'otro', `📝 Observación de piel (${diarioPielSensibilidad})`, diarioPielNota.trim());
+                    setDiarioPielNota('');
+                    mostrarToast('✨ Nota guardada en tu bitácora');
+                  }}
+                  className="w-full py-3 bg-pink-500 text-white rounded-xl text-xs font-black shadow-md"
+                >
+                  Guardar nota en bitácora 💖
+                </button>
+              </div>
             </div>
-            <div className="grid grid-cols-2 gap-2 pt-2">
-              <input type="text" placeholder="Categoría..." value={nuevaCatProd} onChange={e => setNuevaCatProd(e.target.value)} className={`p-3 rounded-xl border text-xs outline-none ${inputBg}`} />
-              <input type="text" placeholder="Nombre..." value={nuevoNombreProd} onChange={e => setNuevoNombreProd(e.target.value)} className={`p-3 rounded-xl border text-xs outline-none ${inputBg}`} />
+          )}
+
+          {/* 2.8 📊 PROGRESO Y CONSTANCIA */}
+          {subPiel === 'progreso' && (
+            <div className={`p-4 rounded-3xl border space-y-4 ${cardBg}`}>
+              <h3 className="text-xs font-black uppercase text-pink-500">📊 Resumen de Constancia (Piel)</h3>
+              <p className={`text-[11px] ${subText}`}>Tus estadísticas y hábitos de cuidado clínico y corporal:</p>
+
+              <div className="grid grid-cols-2 gap-3 text-xs">
+                <div className={`p-3.5 rounded-2xl border space-y-1 shadow-sm ${subCardBg}`}>
+                  <span className={`text-[10px] uppercase font-bold ${subText}`}>☀️ Protector Solar</span>
+                  <p className="text-base font-black text-amber-500">{reaplicacionesSolHoy.length} aplicaciones hoy</p>
+                </div>
+                <div className={`p-3.5 rounded-2xl border space-y-1 shadow-sm ${subCardBg}`}>
+                  <span className={`text-[10px] uppercase font-bold ${subText}`}>🧴 Productos de Piel</span>
+                  <p className="text-base font-black text-pink-500">{productosSkincare.length} registrados</p>
+                </div>
+                <div className={`p-3.5 rounded-2xl border space-y-1 shadow-sm ${subCardBg}`}>
+                  <span className={`text-[10px] uppercase font-bold ${subText}`}>✨ Objetivos Activos</span>
+                  <p className="text-base font-black text-purple-500">{objetivosPiel.length} metas</p>
+                </div>
+                <div className={`p-3.5 rounded-2xl border space-y-1 shadow-sm ${subCardBg}`}>
+                  <span className={`text-[10px] uppercase font-bold ${subText}`}>📸 Fotos de Evolución</span>
+                  <p className="text-base font-black text-emerald-500">{registrosEvolucionPiel.length} registros</p>
+                </div>
+              </div>
             </div>
-            <button
-              type="button"
-              onClick={async () => {
-                if (!nuevoNombreProd.trim()) return;
-                await db.productosEstilo.add({ area: 'skincare', categoria: nuevaCatProd, nombre: nuevoNombreProd.trim(), creadoEn: Date.now() });
-                setNuevoNombreProd('');
-                sound.playPorNombre('chime_floral');
-                mostrarToast('✨ Producto guardado');
-              }}
-              className="w-full py-3.5 bg-pink-500 text-white rounded-2xl text-xs font-black shadow-md"
-            >
-              + Agregar producto de piel
-            </button>
-          </div>
+          )}
         </div>
       )}
 
       {/* ========================================== */}
-      {/* 3. SECCIÓN CABELLO PRO (INTOCABLE Y APROBADA) */}
+      {/* 3. SECCIÓN CABELLO PRO                     */}
       {/* ========================================== */}
       {seccion === 'cabello' && (
         <div className="space-y-4 animate-fadeIn">
@@ -1134,7 +1643,6 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
             <span className="w-6" />
           </div>
 
-          {/* BARRA DE PESTAÑAS DESLIZABLE HORIZONTAL */}
           <div className="flex overflow-x-auto gap-2 bg-purple-500/10 p-2 rounded-2xl text-xs font-bold scrollbar-none">
             {[
               { id: 'ficha' as SubCabelloTab, label: '🌷 Ficha & Metas' },
@@ -1156,7 +1664,6 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
             ))}
           </div>
 
-          {/* 3.1 FICHA / DIAGNÓSTICO PERSONAL */}
           {subCabello === 'ficha' && (
             <div className={`p-4 rounded-3xl border space-y-4 ${cardBg}`}>
               <h3 className="text-xs font-black uppercase text-purple-600 dark:text-purple-400">🌷 Diagnóstico & Objetivos de Cabello</h3>
@@ -1254,10 +1761,8 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
             </div>
           )}
 
-          {/* 3.2 PLANIFICADOR SEMANAL DE 7 DÍAS CON PENDIENTES FLEXIBLES */}
           {subCabello === 'semana' && (
             <div className="space-y-4">
-              {/* Recordatorios / Pendientes Flexibles para hoy */}
               {pendientesFlexiblesCabello.length > 0 && (
                 <div className={`p-4 rounded-3xl border space-y-2 shadow-sm ${tema === 'light' ? 'bg-purple-50 border-purple-200 text-zinc-900' : 'bg-purple-950/40 border-purple-500/30 text-white'}`}>
                   <h4 className="text-xs font-black uppercase text-purple-600 dark:text-purple-400">✨ Pendientes flexibles para hoy</h4>
@@ -1346,7 +1851,6 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
                                     </div>
                                   </div>
 
-                                  {/* Mostrar pasos visibles si es una rutina guardada */}
                                   {rutinaMatch && rutinaMatch.pasos && rutinaMatch.pasos.length > 0 && (
                                     <div className="text-[11px] pl-2 border-l-2 border-purple-400/40 space-y-0.5 opacity-80">
                                       <p className="font-semibold text-purple-600 dark:text-purple-400">Pasos:</p>
@@ -1387,7 +1891,6 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
             </div>
           )}
 
-          {/* MODAL PARA DETALLES AL COMPLETAR UNA TAREA DEL PLAN */}
           {planItemEval && (
             <div className="fixed inset-0 z-[99999] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 animate-fadeIn">
               <div className={`max-w-sm w-full p-6 rounded-3xl border shadow-2xl space-y-4 ${cardBg}`}>
@@ -1490,7 +1993,6 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
             </div>
           )}
 
-          {/* 3.3 RUTINAS */}
           {subCabello === 'rutinas' && (
             <div className="space-y-4">
               <div className={`p-4 rounded-3xl border space-y-3 ${cardBg}`}>
@@ -1521,7 +2023,6 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
                   ))}
                 </div>
 
-                {/* Formulario Nueva Rutina */}
                 <div className="space-y-2.5 pt-2 border-t border-purple-100 dark:border-zinc-800 text-xs">
                   <input type="text" placeholder="Nombre de rutina..." value={rutinaNombre} onChange={e => setRutinaNombre(e.target.value)} className={`w-full p-3 rounded-xl border outline-none ${inputBg}`} />
                   <div className="grid grid-cols-2 gap-2">
@@ -1564,7 +2065,6 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
                 </div>
               </div>
 
-              {/* Modal Editar Rutina */}
               {rutinaEditando && (
                 <div className="fixed inset-0 z-[99999] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 animate-fadeIn">
                   <div className={`max-w-sm w-full p-6 rounded-3xl border shadow-2xl space-y-4 ${cardBg} max-h-[90vh] overflow-y-auto`}>
@@ -1633,7 +2133,6 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
                 </div>
               )}
 
-              {/* Ideas de TikTok / IG para incorporar */}
               <div className={`p-4 rounded-3xl border space-y-2.5 ${cardBg}`}>
                 <h3 className="text-xs font-black uppercase text-purple-600 dark:text-purple-400">💡 Ideas de TikTok por incorporar</h3>
                 <div className="space-y-2 text-xs">
@@ -1667,7 +2166,6 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
             </div>
           )}
 
-          {/* 3.3 PRODUCTOS */}
           {subCabello === 'productos' && (
             <div className={`p-4 rounded-3xl border space-y-3 ${cardBg}`}>
               <h3 className="text-xs font-black uppercase text-purple-600 dark:text-purple-400">🧴 Inventario de Productos ({productosCabello.length})</h3>
@@ -1697,7 +2195,6 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
                 ))}
               </div>
 
-              {/* Modal Editar Producto */}
               {prodEditando && (
                 <div className="fixed inset-0 z-[99999] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 animate-fadeIn">
                   <div className={`max-w-sm w-full p-6 rounded-3xl border shadow-2xl space-y-4 ${cardBg}`}>
@@ -1768,7 +2265,6 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
             </div>
           )}
 
-          {/* 3.4 EXTRAS (Recetas Caseras con Viñetas Limpias & Opcional Imagen) */}
           {subCabello === 'extras' && (
             <div className={`p-4 rounded-3xl border space-y-4 ${cardBg}`}>
               <h3 className="text-xs font-black uppercase text-purple-600 dark:text-purple-400">✨ Recetas Caseras ({recetasCabelloDb.length})</h3>
@@ -1809,7 +2305,6 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
                 ))}
               </div>
 
-              {/* Modal Editar Receta */}
               {recetaEditando && (
                 <div className="fixed inset-0 z-[99999] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 animate-fadeIn">
                   <div className={`max-w-sm w-full p-6 rounded-3xl border shadow-2xl space-y-4 ${cardBg} max-h-[90vh] overflow-y-auto`}>
@@ -1872,13 +2367,11 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
             </div>
           )}
 
-          {/* 3.5 EVOLUCIÓN & INSIGHTS */}
           {subCabello === 'evolucion' && (
             <div className={`p-4 rounded-3xl border space-y-4 ${cardBg}`}>
               <h3 className="text-xs font-black uppercase text-purple-600 dark:text-purple-400">📸 Mi Evolución Capilar (8 Meses)</h3>
               <p className={`text-[11px] ${subText}`}>Registra tus avances mensuales con fotos y calificaciones de 1 a 5 estrellas.</p>
 
-              {/* Panel de Insights Resumen */}
               <div className={`p-4 rounded-2xl border shadow-sm space-y-2 ${tema === 'light' ? 'bg-purple-50/80 border-purple-200 text-purple-950' : 'bg-purple-950/30 border-purple-500/30 text-purple-200'}`}>
                 <h4 className="text-xs font-black uppercase tracking-wider">📊 Lo que mejor funciona (Insights)</h4>
                 <div className="grid grid-cols-2 gap-2 text-[11px] pt-1">
@@ -1963,7 +2456,6 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
             </div>
           )}
 
-          {/* 3.6 ASISTENTE IA */}
           {subCabello === 'ia' && (
             <div className={`p-4 rounded-3xl border space-y-4 ${cardBg}`}>
               <div className="flex items-center gap-2.5">
@@ -2264,7 +2756,6 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
               ))}
             </div>
 
-            {/* Modal Editar Prenda */}
             {prendaEditando && (
               <div className="fixed inset-0 z-[99999] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 animate-fadeIn">
                 <div className={`max-w-sm w-full p-6 rounded-3xl border shadow-2xl space-y-4 ${cardBg}`}>
@@ -2448,7 +2939,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
       )}
 
       {/* ========================================== */}
-      {/* 7. MI IMAGEN & VISIÓN                      */}
+      {/* 7. MI IMAGEN & VISIÓN                       */}
       {/* ========================================== */}
       {seccion === 'imagen' && (
         <div className="space-y-4 animate-fadeIn">
