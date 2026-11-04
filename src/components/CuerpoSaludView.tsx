@@ -1,8 +1,10 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
+import { useLiveQuery } from 'dexie-react-hooks';
 import { PROGRAMA_SEMANAL, BIBLIOTECA_EJERCICIOS, type RutinaDia } from '../data/ejerciciosData';
 import { EntrenamientoPlayerModal } from './EntrenamientoPlayerModal';
-import { useTheme } from '../context/ThemeContext';
+import { useTheme } from '../context/useTheme';
 import { sound } from '../utils/audioAndNotifications';
+import { getLocalDateISO } from '../utils/date';
 import { db } from '../db/database';
 
 interface CuerpoSaludViewProps {
@@ -15,6 +17,23 @@ interface PasoMovimiento {
   detalle: string;
   descripcion: string;
   idBiblioteca?: string;
+}
+
+interface SesionPendiente {
+  rutinaNombre: string;
+  serie: number;
+  indice: number;
+}
+
+function leerSesionPendiente(): SesionPendiente | null {
+  const guardada = localStorage.getItem('yes_sesion_entrenamiento');
+  if (!guardada) return null;
+  try {
+    return JSON.parse(guardada) as SesionPendiente;
+  } catch {
+    localStorage.removeItem('yes_sesion_entrenamiento');
+    return null;
+  }
 }
 
 export const CuerpoSaludView: React.FC<CuerpoSaludViewProps> = ({ onVolver }) => {
@@ -45,7 +64,7 @@ export const CuerpoSaludView: React.FC<CuerpoSaludViewProps> = ({ onVolver }) =>
   const [iniciandoEntrenamiento, setIniciandoEntrenamiento] = useState<boolean>(false);
   const [listaEjerciciosPersonalizada, setListaEjerciciosPersonalizada] = useState<{ id: string; series: number; reps: string | number }[] | null>(null);
 
-  const [sesionPendiente, setSesionPendiente] = useState<{ rutinaNombre: string; serie: number; indice: number } | null>(null);
+  const [sesionPendiente, setSesionPendiente] = useState<SesionPendiente | null>(leerSesionPendiente);
 
   // Estados de la Biblioteca
   const [busquedaTexto, setBusquedaTexto] = useState<string>('');
@@ -53,44 +72,26 @@ export const CuerpoSaludView: React.FC<CuerpoSaludViewProps> = ({ onVolver }) =>
   const [ejercicioSeleccionadoId, setEjercicioSeleccionadoId] = useState<string | null>(null);
 
   // Estados para Cuidado Diario conectados a base de datos
-  const [horasSuenoTexto, setHorasSuenoTexto] = useState<string>('Sin registro');
-  const [entrenamientosHoyCount, setEntrenamientosHoyCount] = useState<number>(0);
+  const hoyISO = getLocalDateISO();
+  const ultimoCheckin = useLiveQuery(
+    () => db.miEspacio.orderBy('timestamp').reverse().first(),
+    [],
+  );
+  const entrenamientosHoy = useLiveQuery(
+    () => db.entrenamientos.where('fecha').equals(hoyISO).toArray(),
+    [hoyISO],
+  ) ?? [];
+  const horasSuenoTexto = typeof ultimoCheckin?.horasSueno === 'number'
+    ? `${ultimoCheckin.horasSueno} hrs`
+    : 'Sin registro';
+  const entrenamientosHoyCount = entrenamientosHoy.length;
   const [mostrarModalHorasSueno, setMostrarModalHorasSueno] = useState<boolean>(false);
   const [inputHorasNuevas, setInputHorasNuevas] = useState<string>('7.5');
-
-  useEffect(() => {
-    const guardada = localStorage.getItem('yes_sesion_entrenamiento');
-    if (guardada) {
-      try { setSesionPendiente(JSON.parse(guardada)); } catch { localStorage.removeItem('yes_sesion_entrenamiento'); }
-    }
-    cargarDatosCuidadoDiario();
-  }, [iniciandoEntrenamiento]);
-
-  const cargarDatosCuidadoDiario = async () => {
-    try {
-      const hoyISO = new Date().toISOString().split('T')[0];
-
-      // 1. Cargar el último registro de horas de sueño
-      const ultimosCheckins = await db.miEspacio.orderBy('timestamp').reverse().toArray();
-      if (ultimosCheckins.length > 0 && typeof ultimosCheckins[0].horasSueno === 'number') {
-        const hrs = ultimosCheckins[0].horasSueno;
-        setHorasSuenoTexto(`${hrs} hrs`);
-      } else {
-        setHorasSuenoTexto('Sin registro');
-      }
-
-      // 2. Cargar entrenamientos hechos hoy
-      const listEntrenamientos = await db.entrenamientos.where('fecha').equals(hoyISO).toArray();
-      setEntrenamientosHoyCount(listEntrenamientos.length);
-    } catch (err) {
-      console.error("Error al cargar cuidado diario:", err);
-    }
-  };
 
   const guardarHorasSuenoRapido = async () => {
     try {
       sound.playPorNombre('chime_floral');
-      const hoyISO = new Date().toISOString().split('T')[0];
+      const hoyISO = getLocalDateISO();
       const horasNum = parseFloat(inputHorasNuevas) || 7;
 
       const checkinHoy = await db.miEspacio.where('fecha').equals(hoyISO).first();
@@ -109,7 +110,6 @@ export const CuerpoSaludView: React.FC<CuerpoSaludViewProps> = ({ onVolver }) =>
       }
 
       setMostrarModalHorasSueno(false);
-      cargarDatosCuidadoDiario();
       setToastMensaje("🌙 ¡Horas de sueño guardadas!");
       setTimeout(() => setToastMensaje(null), 2000);
     } catch (err) {
@@ -137,12 +137,11 @@ export const CuerpoSaludView: React.FC<CuerpoSaludViewProps> = ({ onVolver }) =>
   const completarSesionMovimiento = async (titulo: string) => {
     sound.playArpegioMagico();
     await db.entrenamientos.add({
-      fecha: new Date().toISOString().split('T')[0],
+      fecha: getLocalDateISO(),
       rutinaNombre: titulo,
       modo: 'completa',
       ejerciciosCount: 1
     });
-    await cargarDatosCuidadoDiario();
     setToastMensaje(`🎉 ¡Excelente! Sesión "${titulo}" guardada.`);
     setTimeout(() => {
       setToastMensaje(null);
@@ -162,7 +161,7 @@ export const CuerpoSaludView: React.FC<CuerpoSaludViewProps> = ({ onVolver }) =>
   };
 
   const ejerciciosArray = Object.entries(BIBLIOTECA_EJERCICIOS);
-  const ejerciciosFiltrados = ejerciciosArray.filter(([_id, ej]) => {
+  const ejerciciosFiltrados = ejerciciosArray.filter(([, ej]) => {
     const coincideTexto = ej.nombre.toLowerCase().includes(busquedaTexto.toLowerCase());
     if (categoriaFiltro === 'todos') return coincideTexto;
     return coincideTexto && ej.categoria === categoriaFiltro;
@@ -186,12 +185,15 @@ export const CuerpoSaludView: React.FC<CuerpoSaludViewProps> = ({ onVolver }) =>
           rutinaNombre={rutinaActual.nombre}
           ejerciciosLista={listaEjerciciosPersonalizada || listaEjerciciosHub}
           modo={modoSeleccionado}
-          onClose={() => { setIniciandoEntrenamiento(false); setListaEjerciciosPersonalizada(null); }}
+          onClose={() => {
+            setSesionPendiente(leerSesionPendiente());
+            setIniciandoEntrenamiento(false);
+            setListaEjerciciosPersonalizada(null);
+          }}
           onCompletado={() => {
             limpiarRespaldo();
             setIniciandoEntrenamiento(false);
             setListaEjerciciosPersonalizada(null);
-            cargarDatosCuidadoDiario();
             setVistaActual('hub');
           }}
         />

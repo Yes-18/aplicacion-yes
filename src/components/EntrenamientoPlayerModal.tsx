@@ -2,8 +2,9 @@ import React, { useState, useEffect, useRef } from 'react';
 import ReactDOM from 'react-dom';
 import { BIBLIOTECA_EJERCICIOS } from '../data/ejerciciosData';
 import { sound } from '../utils/audioAndNotifications';
+import { getLocalDateISO } from '../utils/date';
 import { db } from '../db/database';
-import { useTheme } from '../context/ThemeContext';
+import { useTheme } from '../context/useTheme';
 
 interface Props {
   rutinaNombre: string;
@@ -11,6 +12,20 @@ interface Props {
   modo: '15min' | 'completa';
   onClose: () => void;
   onCompletado: () => void;
+}
+
+interface SavedWorkoutSession {
+  ejerciciosLista?: { id: string; series: number; reps: string | number }[];
+  calentamientoCount?: number;
+  indice?: number;
+  serie?: number;
+  fase?: 'calentamiento_opcion' | 'caminadora_timer' | 'transicion_movilidad' | 'ejecutando' | 'descanso' | 'celebracion';
+  tiempo?: number;
+  tiempoTotalFase?: number;
+}
+
+interface ScreenWakeLock {
+  request(type: 'screen'): Promise<{ release: () => Promise<void> }>;
 }
 
 const PLAYLIST_MUSICA = [
@@ -25,11 +40,13 @@ export const EntrenamientoPlayerModal: React.FC<Props> = ({
   const { tema } = useTheme();
 
   const sesionGuardadaKey = 'yes_sesion_entrenamiento';
-  const sesionPrevia = (() => {
+  const sesionPrevia: SavedWorkoutSession | null = (() => {
     try {
       const data = localStorage.getItem(sesionGuardadaKey);
       if (data) return JSON.parse(data);
-    } catch {}
+    } catch {
+      return null;
+    }
     return null;
   })();
 
@@ -154,28 +171,39 @@ export const EntrenamientoPlayerModal: React.FC<Props> = ({
   }, [volumen, trackIndex]);
 
   useEffect(() => {
-    let wakeLock: any = null;
+    let wakeLock: { release: () => Promise<void> } | undefined;
     const requestWakeLock = async () => {
-      if ('wakeLock' in navigator) {
-        try { wakeLock = await (navigator as any).wakeLock.request('screen'); } catch (err) {}
+      const screenWakeLock = (navigator as Navigator & { wakeLock?: ScreenWakeLock }).wakeLock;
+      if (screenWakeLock) {
+        try {
+          wakeLock = await screenWakeLock.request('screen');
+        } catch {
+          wakeLock = undefined;
+        }
       }
     };
     requestWakeLock();
-    return () => { if (wakeLock) wakeLock.release(); };
+    return () => { void wakeLock?.release(); };
   }, []);
 
   // Timer de caminadora
   useEffect(() => {
-    let timer: any;
+    let timer: ReturnType<typeof setInterval> | undefined;
+    let transitionTimer: ReturnType<typeof setTimeout> | undefined;
     if (fase === 'caminadora_timer' && !caminadoraPausada && tiempoCaminadora > 0) {
       timer = setInterval(() => {
         setTiempoCaminadora(prev => prev - 1);
       }, 1000);
     } else if (tiempoCaminadora === 0 && fase === 'caminadora_timer') {
-      sound.playArpegioMagico();
-      setFase('transicion_movilidad');
+      transitionTimer = setTimeout(() => {
+        sound.playArpegioMagico();
+        setFase('transicion_movilidad');
+      }, 0);
     }
-    return () => clearInterval(timer);
+    return () => {
+      if (timer) clearInterval(timer);
+      if (transitionTimer) clearTimeout(transitionTimer);
+    };
   }, [fase, caminadoraPausada, tiempoCaminadora]);
 
   useEffect(() => {
@@ -257,7 +285,7 @@ export const EntrenamientoPlayerModal: React.FC<Props> = ({
   const confirmarFinalizacion = async () => {
     sound.playClick();
     await db.entrenamientos.add({ 
-      fecha: new Date().toISOString().split('T')[0], 
+      fecha: getLocalDateISO(),
       rutinaNombre, modo, ejerciciosCount: ejerciciosLista.length 
     });
     onCompletado();
@@ -281,7 +309,8 @@ export const EntrenamientoPlayerModal: React.FC<Props> = ({
 
   // Reloj principal automático
   useEffect(() => {
-    let timer: any;
+    let timer: ReturnType<typeof setInterval> | undefined;
+    let transitionTimer: ReturnType<typeof setTimeout> | undefined;
     const fasesInactivas = ['celebracion', 'calentamiento_opcion', 'caminadora_timer', 'transicion_movilidad'];
     if (!fasesInactivas.includes(fase) && !pausado && tiempo > 0) {
       timer = setInterval(() => {
@@ -295,18 +324,46 @@ export const EntrenamientoPlayerModal: React.FC<Props> = ({
         });
       }, 1000);
     } else if (tiempo === 0 && !fasesInactivas.includes(fase)) {
-      if (fase === 'ejecutando') {
-        finalizarSerie();
-      } else if (fase === 'descanso') {
-        if (serie < (itemActual?.series || 3)) {
-          empezarSerie();
-        } else {
-          irAlSiguiente();
+      transitionTimer = setTimeout(() => {
+        if (fase === 'ejecutando') {
+          sound.playSetFinished();
+          const descanso = ejercicio?.descansoSegundos || 45;
+          setFase('descanso');
+          setTiempo(descanso);
+          setTiempoTotalFase(descanso);
+          setCambioSonado(false);
+        } else if (fase === 'descanso') {
+          if (serie < (itemActual?.series || 3)) {
+            sound.playRestFinished();
+            setSerie(current => current + 1);
+            setFase('ejecutando');
+            const duracion = ejercicio?.duracionEstimadaSegundos || 40;
+            setTiempo(duracion);
+            setTiempoTotalFase(duracion);
+            setCambioSonado(false);
+          } else if (indice < listaActiva.length - 1) {
+            sound.playClick();
+            const siguienteIndice = indice + 1;
+            const duracion = BIBLIOTECA_EJERCICIOS[listaActiva[siguienteIndice].id]?.duracionEstimadaSegundos || 40;
+            setIndice(siguienteIndice);
+            setSerie(1);
+            setFase('ejecutando');
+            setTiempo(duracion);
+            setTiempoTotalFase(duracion);
+            setCambioSonado(false);
+          } else {
+            limpiarRespaldo();
+            sound.playArpegioMagico();
+            setFase('celebracion');
+          }
         }
-      }
+      }, 0);
     }
-    return () => clearInterval(timer);
-  }, [fase, tiempo, pausado, serie, listaActiva, indice, mitadTiempo, cambioSonado, esUnilateral, itemActual]);
+    return () => {
+      if (timer) clearInterval(timer);
+      if (transitionTimer) clearTimeout(transitionTimer);
+    };
+  }, [fase, tiempo, pausado, serie, listaActiva, indice, mitadTiempo, cambioSonado, esUnilateral, itemActual, ejercicio]);
 
   const formatTiempoCaminadora = (segundos: number) => {
     const m = Math.floor(segundos / 60);

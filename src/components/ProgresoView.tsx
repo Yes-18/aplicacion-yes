@@ -1,10 +1,18 @@
 import React, { useState, useEffect } from 'react';
+import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db/database';
-import type { ActividadPlanificador, MetaItem } from '../db/database';
-import { useTheme } from '../context/ThemeContext';
+import type { ActividadPlanificador, EntrenamientoLog } from '../db/database';
+import { getLocalDateISO } from '../utils/date';
+import { useTheme } from '../context/useTheme';
 
 interface Props {
-  onNavigate?: (tab: string, seccion?: string) => void;
+  onNavigate?: (tab: 'plan', seccion?: 'metas') => void;
+}
+
+interface ProgresoDiario {
+  fecha: string;
+  vasosAgua: number;
+  skincarePM: boolean;
 }
 
 export const ProgresoView: React.FC<Props> = ({ onNavigate }) => {
@@ -12,57 +20,61 @@ export const ProgresoView: React.FC<Props> = ({ onNavigate }) => {
 
   const [subVista, setSubVista] = useState<'principal' | 'historial'>('principal');
   const [filtroHistorial, setFiltroHistorial] = useState<string>('Todas');
-
-  const [actividadesHoy, setActividadesHoy] = useState<ActividadPlanificador[]>([]);
+  const hoyISO = getLocalDateISO();
+  const actividadesHoy = useLiveQuery(
+    () => db.planificador.where('fechaISO').equals(hoyISO).toArray(),
+    [hoyISO],
+  ) ?? [];
   
-  // 🟢 Iniciamos en 0 y false para que la gráfica empiece limpia en 0%
-  const [vasosAgua, setVasosAgua] = useState<number>(0);
+  const [progresoDiario, setProgresoDiario] = useState<ProgresoDiario>(() => {
+    const fecha = getLocalDateISO();
+    const guardado = localStorage.getItem(`yes_progreso_${fecha}`);
+    if (!guardado) return { fecha, vasosAgua: 0, skincarePM: false };
+    try {
+      const progreso = JSON.parse(guardado) as Partial<ProgresoDiario>;
+      return {
+        fecha,
+        vasosAgua: Math.max(0, Math.min(8, progreso.vasosAgua ?? 0)),
+        skincarePM: progreso.skincarePM ?? false,
+      };
+    } catch {
+      return { fecha, vasosAgua: 0, skincarePM: false };
+    }
+  });
   const totalVasosAgua = 8;
-  const [skincarePM, setSkincarePM] = useState<boolean>(false);
-  
-  const [entrenamientos, setEntrenamientos] = useState<any[]>([]);
-  const [metasReales, setMetasReales] = useState<MetaItem[]>([]);
-  const [itemAEliminar, setItemAEliminar] = useState<any | null>(null);
+  const progresoEsDeHoy = progresoDiario.fecha === hoyISO;
+  const vasosAgua = progresoEsDeHoy ? progresoDiario.vasosAgua : 0;
+  const skincarePM = progresoEsDeHoy && progresoDiario.skincarePM;
+
+  const entrenamientos = useLiveQuery(
+    () => db.entrenamientos.orderBy('fecha').reverse().toArray(),
+    [],
+  ) ?? [];
+  const metasReales = useLiveQuery(() => db.metas.toArray(), []) ?? [];
+  const [itemAEliminar, setItemAEliminar] = useState<EntrenamientoLog | null>(null);
 
   useEffect(() => {
-    cargarProgresoHoy();
-    cargarEntrenamientos();
-    cargarMetas();
-  }, []);
-
-  const cargarProgresoHoy = async () => {
-    const hoyISO = new Date().toISOString().split('T')[0];
-    const lista = await db.planificador.where('fechaISO').equals(hoyISO).toArray();
-    setActividadesHoy(lista);
-  };
-
-  const cargarEntrenamientos = async () => {
-    try {
-      const historial = await db.entrenamientos.toArray();
-      setEntrenamientos(historial.reverse());
-    } catch (err) {
-      console.error("Error al cargar entrenamientos:", err);
+    if (progresoDiario.fecha === hoyISO) {
+      localStorage.setItem(`yes_progreso_${hoyISO}`, JSON.stringify(progresoDiario));
     }
-  };
+  }, [hoyISO, progresoDiario]);
 
-  const cargarMetas = async () => {
-    try {
-      const listaMetas = await db.metas.toArray();
-      setMetasReales(listaMetas || []);
-    } catch (err) {
-      console.error("Error al cargar metas:", err);
-    }
+  const actualizarProgresoDiario = (cambios: Partial<ProgresoDiario>) => {
+    setProgresoDiario(actual => ({
+      fecha: hoyISO,
+      vasosAgua: actual.fecha === hoyISO ? actual.vasosAgua : 0,
+      skincarePM: actual.fecha === hoyISO ? actual.skincarePM : false,
+      ...cambios,
+    }));
   };
 
   const confirmarEliminacion = async () => {
     if (!itemAEliminar?.id) return;
     await db.entrenamientos.delete(itemAEliminar.id);
     setItemAEliminar(null);
-    cargarEntrenamientos();
   };
 
   // Cálculos reales basados en tu actividad de hoy
-  const hoyISO = new Date().toISOString().split('T')[0];
   const entrenamientosHoy = entrenamientos.filter(e => e.fecha === hoyISO);
   
   const minutosActivosHoy = entrenamientosHoy.reduce((acc, curr) => {
@@ -71,7 +83,7 @@ export const ProgresoView: React.FC<Props> = ({ onNavigate }) => {
 
   const caloriasHoy = minutosActivosHoy * 7;
 
-  const completadasCount = actividadesHoy.filter((a: any) => a.estado === 'completada' || a.completado || a.hecho).length;
+  const completadasCount = actividadesHoy.filter((actividad: ActividadPlanificador) => actividad.estado === 'completada').length;
   const totalTareas = actividadesHoy.length + totalVasosAgua + 1; 
   const completadasTareas = completadasCount + vasosAgua + (skincarePM ? 1 : 0);
   
@@ -86,7 +98,7 @@ export const ProgresoView: React.FC<Props> = ({ onNavigate }) => {
   const diasSemana = Array.from({ length: 7 }, (_, i) => {
     const d = new Date();
     d.setDate(hoyReal.getDate() - hoyReal.getDay() + i + 1);
-    const fechaStr = d.toISOString().split('T')[0];
+    const fechaStr = getLocalDateISO(d);
     const huboActividad = entrenamientos.some(e => e.fecha === fechaStr);
 
     return {
@@ -371,14 +383,14 @@ export const ProgresoView: React.FC<Props> = ({ onNavigate }) => {
           <div className="flex items-center gap-1.5">
             <button
               type="button"
-              onClick={() => setVasosAgua(prev => Math.max(0, prev - 1))}
+              onClick={() => actualizarProgresoDiario({ vasosAgua: Math.max(0, vasosAgua - 1) })}
               className={`w-7 h-7 rounded-lg text-xs font-bold flex items-center justify-center ${tema === 'light' ? 'bg-zinc-200 text-zinc-800 hover:bg-zinc-300' : 'bg-zinc-800 text-zinc-300'}`}
             >
               −
             </button>
             <button
               type="button"
-              onClick={() => setVasosAgua(prev => Math.min(prev + 1, totalVasosAgua))}
+              onClick={() => actualizarProgresoDiario({ vasosAgua: Math.min(vasosAgua + 1, totalVasosAgua) })}
               className="px-3 py-1.5 bg-blue-500 text-white rounded-lg text-xs font-bold shadow-xs hover:bg-blue-600 transition"
             >
               +1 vaso
@@ -399,7 +411,7 @@ export const ProgresoView: React.FC<Props> = ({ onNavigate }) => {
           
           <button
             type="button"
-            onClick={() => setSkincarePM(!skincarePM)}
+            onClick={() => actualizarProgresoDiario({ skincarePM: !skincarePM })}
             className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition ${
               skincarePM 
                 ? 'bg-emerald-500 text-white' 

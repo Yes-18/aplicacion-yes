@@ -1,8 +1,10 @@
 ﻿import React, { useEffect, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useTheme } from '../context/ThemeContext';
-import { db, type AreaEstilo, type CategoriaRegistroEstilo, type AreaIdeaEstilo } from '../db/database';
+import { useTheme } from '../context/useTheme';
+import { db, type AreaEstilo, type CategoriaRegistroEstilo, type AreaIdeaEstilo, type BibliotecaEstiloItem, type RutinaCabelloItem } from '../db/database';
 import { sound } from '../utils/audioAndNotifications';
+import { getCurrentTimestamp } from '../utils/date';
+import { chooseRandom } from '../utils/random';
 
 interface EstiloYoViewProps {
   onVolver: () => void;
@@ -50,6 +52,35 @@ interface ResultadoQMP {
   titulo: string;
   prendas: string[];
 }
+
+interface ExperimentoPiel {
+  id: number;
+  titulo: string;
+  productos: string;
+  semanas: string;
+  estado: 'Quiero probar' | 'Probando' | 'Me funcionó' | 'No me funcionó';
+}
+
+interface BibliotecaEstiloEdicion {
+  id: number;
+  titulo: string;
+  fuente: BibliotecaEstiloItem['fuente'];
+  objetivoOTag: string;
+  notas?: string;
+  imagen?: string;
+  enlaceUrl?: string;
+  estado: BibliotecaEstiloItem['estado'];
+}
+
+interface RutinaCabelloEdicion {
+  id: number;
+  nombre: string;
+  tipo: RutinaCabelloItem['tipo'];
+  objetivo: string;
+  pasos: string[];
+}
+
+type EstadoProductoCabello = '⭐ Me funciona' | '🤍 Normal' | '❌ No me funciona';
 
 const obtenerFechaLocal = (): string => {
   const ahora = new Date();
@@ -124,7 +155,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
   const [expProductos, setExpProductos] = useState('');
   const [expSemanas, setExpSemanas] = useState('3 semanas');
   const [expEstado, setExpEstado] = useState<'Quiero probar' | 'Probando' | 'Me funcionó' | 'No me funcionó'>('Quiero probar');
-  const [experimentosPiel, setExperimentosPiel] = useState<any[]>(() => {
+  const [experimentosPiel, setExperimentosPiel] = useState<ExperimentoPiel[]>(() => {
     const saved = localStorage.getItem('yes_piel_experimentos');
     return saved ? JSON.parse(saved) : [];
   });
@@ -151,7 +182,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
   });
   const [vistaCal, setVistaCal] = useState<'2semanas' | 'mes'>('2semanas');
   const [fechaCalBase, setFechaCalBase] = useState<Date>(new Date());
-  const [fechaPlanBase, setFechaPlanBase] = useState<Date>(new Date()); // Añadido para solucionar el error de referencia
+  const [fechaPlanBase] = useState<Date>(() => new Date());
 
   // ESTADOS BIBLIOTECA UNIVERSAL (TikTok / IG / YT) APROBADA
   const [libArea, setLibArea] = useState<AreaIdeaEstilo>('cabello');
@@ -163,7 +194,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
   const [libImg, setLibImg] = useState<string | undefined>();
   const [libBusqueda, setLibBusqueda] = useState('');
   const [libFiltroArea, setLibFiltroArea] = useState<string>('todos');
-  const [libEditando, setLibEditando] = useState<{ id: number; titulo: string; fuente: any; objetivoOTag: string; notas?: string; imagen?: string; enlaceUrl?: string; estado?: string } | null>(null);
+  const [libEditando, setLibEditando] = useState<BibliotecaEstiloEdicion | null>(null);
 
   // ESTADOS MÓDULO CABELLO PRO (LOCKED & APPROVED)
   const [rutinaNombre, setRutinaNombre] = useState('');
@@ -171,7 +202,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
   const [rutinaObjetivo, setRutinaObjetivo] = useState('Hidratación');
   const [pasosRutinaCabello, setPasosRutinaCabello] = useState<string[]>(['Shampoo', 'Acondicionador', 'Leave-in']);
   const [nuevoPasoCabello, setNuevoPasoCabello] = useState('');
-  const [rutinaEditando, setRutinaEditando] = useState<{ id: number; nombre: string; tipo: any; objetivo: string; pasos: string[] } | null>(null);
+  const [rutinaEditando, setRutinaEditando] = useState<RutinaCabelloEdicion | null>(null);
   const [nuevoPasoEdit, setNuevoPasoEdit] = useState('');
 
   const [recetaNombre, setRecetaNombre] = useState('');
@@ -184,7 +215,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
   const [prodCabelloCat, setProdCabelloCat] = useState('Shampoo');
   const [prodCabelloNombre, setProdCabelloNombre] = useState('');
   const [prodCabelloNota, setProdCabelloNota] = useState('');
-  const [prodCabelloEstado, setProdCabelloEstado] = useState<'⭐ Me funciona' | '🤍 Normal' | '❌ No me funciona'>('⭐ Me funciona');
+  const [prodCabelloEstado, setProdCabelloEstado] = useState<EstadoProductoCabello>('⭐ Me funciona');
   const [prodCabelloImg, setProdCabelloImg] = useState<string | undefined>();
   const [prodEditando, setProdEditando] = useState<{ id: number; categoria: string; nombre: string; notas?: string; imagen?: string } | null>(null);
   const [prendaEditando, setPrendaEditando] = useState<{ id: number; nombre: string; categoria: string; imagen?: string } | null>(null);
@@ -259,8 +290,8 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
   const [maquiInstrucciones, setMaquiInstrucciones] = useState('');
   const [maquiImg, setMaquiImg] = useState<string | undefined>();
   const [perfilEstilo, setPerfilEstilo] = useState({ estatura: '', silueta: '', evitar: '' });
-  const [textoVision, setTextoVision] = useState('');
-  useEffect(() => { if (vision?.verme) setTextoVision(vision.verme); }, [vision]);
+  const [textoVisionEditado, setTextoVisionEditado] = useState<string | null>(null);
+  const textoVision = textoVisionEditado ?? vision?.verme ?? '';
   const [resultadoQMP, setResultadoQMP] = useState<ResultadoQMP | null>(null);
   const [evolucionNota, setEvolucionNota] = useState('');
   const [evolucionCat, setEvolucionCat] = useState<'piel' | 'cabello' | 'estilo' | 'autocuidado' | 'maquillaje' | 'general'>('general');
@@ -296,7 +327,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
   };
 
   const registrarActividad = async (area: AreaEstilo, categoria: CategoriaRegistroEstilo, titulo: string, nota?: string) => {
-    await db.registrosEstilo.add({ area, categoria, titulo, fecha: hoyISO, timestamp: Date.now(), nota });
+    await db.registrosEstilo.add({ area, categoria, titulo, fecha: hoyISO, timestamp: getCurrentTimestamp(), nota });
     sound.playArpegioMagico();
     mostrarToast(`✨ ${titulo} registrado`);
   };
@@ -413,7 +444,8 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
       return;
     }
     if (outfits.length > 0) {
-      const random = outfits[Math.floor(Math.random() * outfits.length)];
+      const random = chooseRandom(outfits);
+      if (!random) return;
       setResultadoQMP({
         titulo: `${random.icono || '✨'} ${random.nombre}`,
         prendas: [random.descripcion || 'Look guardado con éxito']
@@ -586,7 +618,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
             <div className="space-y-2.5 pt-1 text-xs">
               <input type="text" placeholder="Título (ej. Outfit para universidad o Peinado)..." value={libTitulo} onChange={e => setLibTitulo(e.target.value)} className={`w-full p-3 rounded-xl border outline-none ${inputBg}`} />
               <div className="grid grid-cols-2 gap-2">
-                <select value={libArea} onChange={e => setLibArea(e.target.value as any)} className={`p-3 rounded-xl border outline-none ${inputBg}`}>
+                <select value={libArea} onChange={e => setLibArea(e.target.value as AreaIdeaEstilo)} className={`p-3 rounded-xl border outline-none ${inputBg}`}>
                   <option value="skincare">🧴 Piel / Skincare</option>
                   <option value="cabello">💇🏻‍♀️ Cabello</option>
                   <option value="autocuidado">🫧 Autocuidado</option>
@@ -594,7 +626,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
                   <option value="maquillaje">💄 Maquillaje</option>
                   <option value="general">✨ General</option>
                 </select>
-                <select value={libFuente} onChange={e => setLibFuente(e.target.value as any)} className={`p-3 rounded-xl border outline-none ${inputBg}`}>
+                <select value={libFuente} onChange={e => setLibFuente(e.target.value as BibliotecaEstiloItem['fuente'])} className={`p-3 rounded-xl border outline-none ${inputBg}`}>
                   <option value="TikTok">TikTok</option>
                   <option value="Instagram">Instagram</option>
                   <option value="YouTube">YouTube</option>
@@ -623,7 +655,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
                     notas: libNotas.trim() || undefined,
                     estado: 'Por probar',
                     timestamp: Date.now()
-                  } as any);
+                  });
                   setLibTitulo(''); setLibObjetivo(''); setLibNotas(''); setLibUrl(''); setLibImg(undefined);
                   sound.playPorNombre('chime_floral');
                   mostrarToast('💡 Idea guardada en biblioteca');
@@ -679,7 +711,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
                 item.objetivoOTag.toLowerCase().includes(libBusqueda.toLowerCase()) ||
                 (item.notas && item.notas.toLowerCase().includes(libBusqueda.toLowerCase()));
               return matchArea && matchBusqueda;
-            }).sort((a: any, b: any) => (b.estado === 'Favorito' ? 1 : 0) - (a.estado === 'Favorito' ? 1 : 0)).length === 0 ? (
+            }).sort((a, b) => (b.estado === 'Favorito' ? 1 : 0) - (a.estado === 'Favorito' ? 1 : 0)).length === 0 ? (
               <div className={`p-6 rounded-3xl border text-center ${cardBg}`}>
                 <p className={`text-xs ${subText} italic`}>No se encontraron descubrimientos con ese filtro o búsqueda. ✨</p>
               </div>
@@ -691,7 +723,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
                   item.objetivoOTag.toLowerCase().includes(libBusqueda.toLowerCase()) ||
                   (item.notas && item.notas.toLowerCase().includes(libBusqueda.toLowerCase()));
                 return matchArea && matchBusqueda;
-              }).sort((a: any, b: any) => (b.estado === 'Favorito' ? 1 : 0) - (a.estado === 'Favorito' ? 1 : 0)).map((item: any) => (
+              }).sort((a, b) => (b.estado === 'Favorito' ? 1 : 0) - (a.estado === 'Favorito' ? 1 : 0)).map((item) => (
                 <div key={item.id} className={`p-4 rounded-3xl border space-y-2.5 shadow-sm ${cardBg}`}>
                   {item.imagen && (
                     <img 
@@ -718,7 +750,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
                         type="button"
                         onClick={async () => {
                           const esFav = item.estado === 'Favorito';
-                          await db.bibliotecaEstilo.update(item.id!, { estado: esFav ? 'Por probar' : 'Favorito' } as any);
+                          await db.bibliotecaEstilo.update(item.id!, { estado: esFav ? 'Por probar' : 'Favorito' });
                           mostrarToast(esFav ? 'Removido de favoritos' : '⭐ ¡Marcado como favorito!');
                         }}
                         className={`w-8 h-8 rounded-xl flex items-center justify-center text-sm transition shadow-sm ${item.estado === 'Favorito' ? 'bg-amber-400 text-white' : subCardBg}`}
@@ -739,7 +771,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
                       type="button"
                       onClick={async () => {
                         const nuevoEstado = item.estado === 'Probado' ? 'Por probar' : 'Probado';
-                        await db.bibliotecaEstilo.update(item.id!, { estado: nuevoEstado } as any);
+                        await db.bibliotecaEstilo.update(item.id!, { estado: nuevoEstado });
                         mostrarToast(`Estatus actualizado: ${nuevoEstado}`);
                       }}
                       className={`px-3 py-1.5 rounded-xl font-bold text-[10px] transition shadow-sm ${
@@ -807,7 +839,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
                       imagen: libEditando.imagen,
                       enlaceUrl: libEditando.enlaceUrl,
                       estado: libEditando.estado
-                    } as any);
+                    });
                     setLibEditando(null);
                     mostrarToast('✨ Idea actualizada');
                   }}
@@ -1212,7 +1244,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
               <div className="space-y-2 pt-3 border-t border-pink-100 dark:border-zinc-800 text-xs">
                 <label className="font-bold block text-pink-500">Añadir nuevo paso corporal:</label>
                 <div className="flex gap-2">
-                  <select value={tipoPasoCorp} onChange={e => setTipoPasoCorp(e.target.value as any)} className={`p-2.5 rounded-xl border outline-none ${inputBg}`}>
+                  <select value={tipoPasoCorp} onChange={e => setTipoPasoCorp(e.target.value as 'bano' | 'exfoliacion')} className={`p-2.5 rounded-xl border outline-none ${inputBg}`}>
                     <option value="bano">Post-Baño</option>
                     <option value="exfoliacion">Exfoliación</option>
                   </select>
@@ -1432,7 +1464,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
                 <input type="text" placeholder="Productos involucrados..." value={expProductos} onChange={e => setExpProductos(e.target.value)} className={`w-full p-3 rounded-xl border outline-none ${inputBg}`} />
                 <div className="grid grid-cols-2 gap-2">
                   <input type="text" placeholder="Duración (ej. 3 semanas)..." value={expSemanas} onChange={e => setExpSemanas(e.target.value)} className={`p-3 rounded-xl border outline-none ${inputBg}`} />
-                  <select value={expEstado} onChange={e => setExpEstado(e.target.value as any)} className={`p-3 rounded-xl border outline-none ${inputBg}`}>
+                  <select value={expEstado} onChange={e => setExpEstado(e.target.value as ExperimentoPiel['estado'])} className={`p-3 rounded-xl border outline-none ${inputBg}`}>
                     <option value="Quiero probar">Quiero probar ⏳</option>
                     <option value="Probando">Probando 🧪</option>
                     <option value="Me funcionó">Me funcionó ⭐</option>
@@ -1459,11 +1491,11 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
                 {experimentosPiel.length === 0 ? (
                   <p className={`text-[11px] italic ${subText}`}>No hay experimentos registrados aún.</p>
                 ) : (
-                  experimentosPiel.map((exp: any) => (
+                  experimentosPiel.map((exp) => (
                     <div key={exp.id} className={`p-3.5 rounded-2xl border space-y-1.5 shadow-sm ${subCardBg}`}>
                       <div className="flex justify-between items-center font-bold">
                         <span>🧪 {exp.titulo}</span>
-                        <button type="button" onClick={() => setExperimentosPiel(experimentosPiel.filter((x: any) => x.id !== exp.id))} className="text-zinc-400 hover:text-rose-500">✕</button>
+                        <button type="button" onClick={() => setExperimentosPiel(experimentosPiel.filter(x => x.id !== exp.id))} className="text-zinc-400 hover:text-rose-500">✕</button>
                       </div>
                       <p className={subText}>🧴 Productos: {exp.productos || 'N/A'} · ⏳ {exp.semanas}</p>
                       <span className="inline-block px-2.5 py-0.5 rounded-full bg-pink-500/10 text-pink-600 dark:text-pink-300 font-bold text-[10px]">
@@ -2026,7 +2058,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
                 <div className="space-y-2.5 pt-2 border-t border-purple-100 dark:border-zinc-800 text-xs">
                   <input type="text" placeholder="Nombre de rutina..." value={rutinaNombre} onChange={e => setRutinaNombre(e.target.value)} className={`w-full p-3 rounded-xl border outline-none ${inputBg}`} />
                   <div className="grid grid-cols-2 gap-2">
-                    <select value={rutinaTipo} onChange={e => setRutinaTipo(e.target.value as any)} className={`p-3 rounded-xl border outline-none ${inputBg}`}>
+                    <select value={rutinaTipo} onChange={e => setRutinaTipo(e.target.value as RutinaCabelloItem['tipo'])} className={`p-3 rounded-xl border outline-none ${inputBg}`}>
                       <option value="Lavado">Lavado</option>
                       <option value="Definición">Definición</option>
                       <option value="Tratamiento">Tratamiento</option>
@@ -2081,7 +2113,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
                       <div className="grid grid-cols-2 gap-2">
                         <div>
                           <label className="font-bold block mb-1">Tipo:</label>
-                          <select value={rutinaEditando.tipo} onChange={e => setRutinaEditando({ ...rutinaEditando, tipo: e.target.value as any })} className={`w-full p-3 rounded-xl border outline-none ${inputBg}`}>
+                          <select value={rutinaEditando.tipo} onChange={e => setRutinaEditando({ ...rutinaEditando, tipo: e.target.value as RutinaCabelloItem['tipo'] })} className={`w-full p-3 rounded-xl border outline-none ${inputBg}`}>
                             <option value="Lavado">Lavado</option>
                             <option value="Definición">Definición</option>
                             <option value="Tratamiento">Tratamiento</option>
@@ -2229,7 +2261,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
                 
                 <div>
                   <label className="font-bold block mb-1">Estatus del producto:</label>
-                  <select value={prodCabelloEstado} onChange={e => setProdCabelloEstado(e.target.value as any)} className={`w-full p-3 rounded-xl border outline-none ${inputBg}`}>
+                  <select value={prodCabelloEstado} onChange={e => setProdCabelloEstado(e.target.value as EstadoProductoCabello)} className={`w-full p-3 rounded-xl border outline-none ${inputBg}`}>
                     <option value="⭐ Me funciona">⭐ Me funciona</option>
                     <option value="🤍 Normal">🤍 Normal</option>
                     <option value="❌ No me funciona">❌ No me funciona</option>
@@ -2953,7 +2985,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
             <h3 className="text-xs font-black uppercase tracking-wider text-purple-500">🌷 ¿Cómo quiero verme y sentirme?</h3>
             <textarea
               value={textoVision}
-              onChange={e => setTextoVision(e.target.value)}
+              onChange={e => setTextoVisionEditado(e.target.value)}
               onBlur={async () => {
                 if (vision?.id) {
                   await db.visionPersonal.update(vision.id, { verme: textoVision, actualizadoEn: Date.now() });
@@ -2983,7 +3015,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
 
           <div className={`p-4 rounded-3xl border space-y-3 ${cardBg}`}>
             <h3 className="text-xs font-black uppercase tracking-wider text-amber-500">✨ Registrar foto de evolución</h3>
-            <select value={evolucionCat} onChange={e => setEvolucionCat(e.target.value as any)} className={`w-full p-3 rounded-xl border text-xs outline-none ${inputBg}`}>
+            <select value={evolucionCat} onChange={e => setEvolucionCat(e.target.value as typeof evolucionCat)} className={`w-full p-3 rounded-xl border text-xs outline-none ${inputBg}`}>
               <option value="piel">Piel</option>
               <option value="cabello">Cabello</option>
               <option value="estilo">Estilo</option>

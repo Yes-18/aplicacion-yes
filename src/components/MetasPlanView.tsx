@@ -1,7 +1,9 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { db, type MetaItem, type ActividadPlanificador, type MetaAccion, type BloqueDisponibilidad, type MomentoBloque } from '../db/database';
-import { useTheme } from '../context/ThemeContext';
+import { useLiveQuery } from 'dexie-react-hooks';
+import { db, type MetaItem, type ActividadPlanificador, type MetaAccion, type MomentoBloque, type PrioridadActividad, type TipoActividadHorario } from '../db/database';
+import { useTheme } from '../context/useTheme';
 import { sound, solicitarPermisoNotificaciones, emitirNotificacionDispositivo, type TipoSonido } from '../utils/audioAndNotifications';
+import { getCurrentTimestamp, getLocalDateISO } from '../utils/date';
 import { useDeviceType } from '../hooks/useDeviceType';
 
 interface MetasPlanViewProps {
@@ -22,10 +24,10 @@ export const MetasPlanView: React.FC<MetasPlanViewProps> = ({
   const [tab, setTab] = useState<'metas' | 'hoy' | 'semana' | 'calendario' | 'horarios'>(subVistaInicial);
   
   // Meta en detalle
-  const [metaSeleccionadaDetalle, setMetaSeleccionadaDetalle] = useState<MetaItem | null>(null);
+  const [metaSeleccionadaId, setMetaSeleccionadaId] = useState<number | null>(null);
 
   // Fechas y Calendario
-  const hoyISO = new Date().toISOString().split('T')[0];
+  const hoyISO = getLocalDateISO();
   const [fechaSeleccionada, setFechaSeleccionada] = useState<string>(hoyISO);
   const [mesCalendario, setMesCalendario] = useState<Date>(new Date());
 
@@ -41,9 +43,24 @@ export const MetasPlanView: React.FC<MetasPlanViewProps> = ({
   const actividadesNotificadas = useRef<Set<string>>(new Set());
 
   // Base de datos
-  const [metas, setMetas] = useState<MetaItem[]>([]);
-  const [actividades, setActividades] = useState<ActividadPlanificador[]>([]);
-  const [bloquesHorarios, setBloquesHorarios] = useState<BloqueDisponibilidad[]>([]);
+  const metasSinOrden = useLiveQuery(() => db.metas.toArray(), []) ?? [];
+  const metas = [...metasSinOrden].sort((a, b) => {
+    const aCompleta = (a.progreso || 0) >= 100 || a.estado === 'completada';
+    const bCompleta = (b.progreso || 0) >= 100 || b.estado === 'completada';
+    if (!aCompleta && bCompleta) return -1;
+    if (aCompleta && !bCompleta) return 1;
+    const pesoPrioridad = { alta: 3, media: 2, baja: 1 };
+    return (pesoPrioridad[b.prioridad] || 2) - (pesoPrioridad[a.prioridad] || 2);
+  });
+  const metaSeleccionadaDetalle = metas.find(meta => meta.id === metaSeleccionadaId) ?? null;
+  const actividades = useLiveQuery(
+    () => db.planificador.where('fechaISO').equals(fechaSeleccionada).toArray(),
+    [fechaSeleccionada],
+  ) ?? [];
+  const bloquesHorarios = useLiveQuery(
+    () => db.disponibilidad.where('diaSemana').equals(new Date(`${fechaSeleccionada}T12:00:00`).getDay()).toArray(),
+    [fechaSeleccionada],
+  ) ?? [];
 
   // Modal Meta
   const [mostrarModalMeta, setMostrarModalMeta] = useState<boolean>(false);
@@ -112,9 +129,10 @@ export const MetasPlanView: React.FC<MetasPlanViewProps> = ({
   ];
 
   useEffect(() => {
-    cargarDatos();
-    solicitarPermisoNotificaciones().catch(() => {});
-  }, [fechaSeleccionada]);
+    void solicitarPermisoNotificaciones().catch(error => {
+      console.warn('No se pudo solicitar permiso para notificaciones:', error);
+    });
+  }, []);
 
   // Monitor en tiempo real de recordatorios
   useEffect(() => {
@@ -122,7 +140,7 @@ export const MetasPlanView: React.FC<MetasPlanViewProps> = ({
       try {
         const ahora = new Date();
         const horaActualStr = `${String(ahora.getHours()).padStart(2, '0')}:${String(ahora.getMinutes()).padStart(2, '0')}`;
-        const fechaActualISO = ahora.toISOString().split('T')[0];
+        const fechaActualISO = getLocalDateISO(ahora);
 
         const actividadesHoy = await db.planificador.where('fechaISO').equals(fechaActualISO).toArray();
         
@@ -150,41 +168,6 @@ export const MetasPlanView: React.FC<MetasPlanViewProps> = ({
 
     return () => clearInterval(timer);
   }, [sonidoElegido]);
-
-  // Carga y ordenamiento de metas y actividades
-  const cargarDatos = async () => {
-    try {
-      const listMetas = await db.metas.toArray();
-      
-      const metasOrdenadas = (listMetas || []).sort((a, b) => {
-        const aCompleta = (a.progreso || 0) >= 100 || a.estado === 'completada';
-        const bCompleta = (b.progreso || 0) >= 100 || b.estado === 'completada';
-
-        if (!aCompleta && bCompleta) return -1;
-        if (aCompleta && !bCompleta) return 1;
-
-        const pesoPrioridad = { alta: 3, media: 2, baja: 1 };
-        const pesoA = pesoPrioridad[a.prioridad || 'alta'] || 2;
-        const pesoB = pesoPrioridad[b.prioridad || 'alta'] || 2;
-        return pesoB - pesoA;
-      });
-
-      setMetas(metasOrdenadas);
-
-      if (metaSeleccionadaDetalle?.id) {
-        const metaActualizada = metasOrdenadas.find(m => m.id === metaSeleccionadaDetalle.id);
-        if (metaActualizada) setMetaSeleccionadaDetalle(metaActualizada);
-      }
-
-      const listAct = await db.planificador.where('fechaISO').equals(fechaSeleccionada).toArray();
-      setActividades(listAct || []);
-
-      const listDisp = await db.disponibilidad.toArray();
-      setBloquesHorarios(listDisp || []);
-    } catch (e) {
-      console.error('Error cargando datos:', e);
-    }
-  };
 
   const toggleDiaSemana = (diaId: number) => {
     sound.playClick();
@@ -215,7 +198,9 @@ export const MetasPlanView: React.FC<MetasPlanViewProps> = ({
     let accionesCumplidas = 0;
 
     if (metaObj.acciones) {
-      accionesCumplidas = metaObj.acciones.filter(a => (a.progresoVecesHoy || 0) >= (a.vecesPorDia || 1)).length;
+      accionesCumplidas = metaObj.acciones.filter(a =>
+        a.progresoFecha === hoyISO && (a.progresoVecesHoy || 0) >= (a.vecesPorDia || 1)
+      ).length;
     }
 
     const nuevoPorcentaje = Math.min(100, Math.round((accionesCumplidas / totalAcciones) * 100));
@@ -225,7 +210,6 @@ export const MetasPlanView: React.FC<MetasPlanViewProps> = ({
       estado: nuevoPorcentaje === 100 ? 'completada' : 'activa'
     });
 
-    await cargarDatos();
   };
 
   const resetearProgresoMeta = async (metaId: number) => {
@@ -255,7 +239,6 @@ export const MetasPlanView: React.FC<MetasPlanViewProps> = ({
       }
     }
 
-    await cargarDatos();
   };
 
   const incrementarContadorAccion = async (metaId: number | undefined, accion: MetaAccion) => {
@@ -265,7 +248,7 @@ export const MetasPlanView: React.FC<MetasPlanViewProps> = ({
     if (!metaObj || !metaObj.acciones) return;
 
     const vecesMax = accion.vecesPorDia || 1;
-    const progresoActual = accion.progresoVecesHoy || 0;
+    const progresoActual = accion.progresoFecha === hoyISO ? accion.progresoVecesHoy || 0 : 0;
     const nuevoProgreso = progresoActual + 1;
 
     let completado = false;
@@ -280,7 +263,8 @@ export const MetasPlanView: React.FC<MetasPlanViewProps> = ({
       if (a.id === accion.id) {
         return {
           ...a,
-          progresoVecesHoy: completado ? vecesMax : nuevoProgreso
+          progresoVecesHoy: completado ? vecesMax : nuevoProgreso,
+          progresoFecha: hoyISO
         };
       }
       return a;
@@ -308,7 +292,7 @@ export const MetasPlanView: React.FC<MetasPlanViewProps> = ({
 
     const accionesActualizadas = metaObj.acciones.map(a => {
       if (a.id === accionId) {
-        return { ...a, progresoVecesHoy: 0 };
+        return { ...a, progresoVecesHoy: 0, progresoFecha: hoyISO };
       }
       return a;
     });
@@ -348,7 +332,7 @@ export const MetasPlanView: React.FC<MetasPlanViewProps> = ({
     sound.playPorNombre(sonidoElegido);
 
     const nuevaAccion: MetaAccion = {
-      id: Date.now().toString(),
+      id: getCurrentTimestamp().toString(),
       nombre: accionEnDetalleNombre.trim(),
       duracionMin: accionEnDetalleDuracion || 15,
       prioridad: accionEnDetallePrioridad || 'alta',
@@ -357,6 +341,7 @@ export const MetasPlanView: React.FC<MetasPlanViewProps> = ({
       franja: franjaSeleccionada || 'manana',
       vecesPorDia: vecesAlDia || 1,
       progresoVecesHoy: 0,
+      progresoFecha: hoyISO,
       recordatoriosHoras: recordatoriosLista
     };
 
@@ -407,8 +392,7 @@ export const MetasPlanView: React.FC<MetasPlanViewProps> = ({
     await db.metas.delete(idMetaParaBorrar);
     await db.planificador.where('metaId').equals(idMetaParaBorrar).delete();
     setIdMetaParaBorrar(null);
-    setMetaSeleccionadaDetalle(null);
-    await cargarDatos();
+    setMetaSeleccionadaId(null);
   };
 
   const guardarMetaModal = async () => {
@@ -445,7 +429,6 @@ export const MetasPlanView: React.FC<MetasPlanViewProps> = ({
     setNombreMeta('');
     setMotivoMeta('');
     setFechaObjMeta('');
-    await cargarDatos();
   };
 
   const toggleCompletarActividad = async (act: ActividadPlanificador) => {
@@ -467,7 +450,6 @@ export const MetasPlanView: React.FC<MetasPlanViewProps> = ({
       await recalcularProgresoMeta(act.metaId);
     }
 
-    await cargarDatos();
     if (actividadSeleccionada?.id === act.id) {
       setActividadSeleccionada({ ...actividadSeleccionada, estado: nuevoEstado });
     }
@@ -480,7 +462,7 @@ export const MetasPlanView: React.FC<MetasPlanViewProps> = ({
     if (esParaManana) {
       const manana = new Date(fechaSeleccionada + 'T12:00:00');
       manana.setDate(manana.getDate() + 1);
-      const mananaISO = manana.toISOString().split('T')[0];
+      const mananaISO = getLocalDateISO(manana);
       await db.planificador.update(actividadSeleccionada.id, { fechaISO: mananaISO, estado: 'pospuesta' });
     } else {
       const ahora = new Date();
@@ -505,7 +487,6 @@ export const MetasPlanView: React.FC<MetasPlanViewProps> = ({
 
     setMostrarModalPosponer(false);
     setActividadSeleccionada(null);
-    await cargarDatos();
   };
 
   const cancelarActividad = async (act: ActividadPlanificador) => {
@@ -513,7 +494,6 @@ export const MetasPlanView: React.FC<MetasPlanViewProps> = ({
     sound.playClick();
     await db.planificador.update(act.id, { estado: 'cancelada' });
     setActividadSeleccionada(null);
-    await cargarDatos();
   };
 
   const confirmarEliminarActividad = async () => {
@@ -526,7 +506,6 @@ export const MetasPlanView: React.FC<MetasPlanViewProps> = ({
     }
     setIdActividadParaBorrar(null);
     setActividadSeleccionada(null);
-    await cargarDatos();
   };
 
   const guardarActividadModal = async () => {
@@ -563,7 +542,6 @@ export const MetasPlanView: React.FC<MetasPlanViewProps> = ({
     setMostrarModalActividad(false);
     setActividadEditandoId(null);
     setNuevaActNombre('');
-    await cargarDatos();
   };
 
   const guardarBloqueHorario = async () => {
@@ -577,13 +555,11 @@ export const MetasPlanView: React.FC<MetasPlanViewProps> = ({
       esOcupado: esOcupadoDisp
     });
     setEtiquetaHorario('');
-    await cargarDatos();
   };
 
   const eliminarBloqueHorario = async (id: number) => {
     sound.playClick();
     await db.disponibilidad.delete(id);
-    await cargarDatos();
   };
 
   const calcularDiasSemanaActual = () => {
@@ -596,7 +572,7 @@ export const MetasPlanView: React.FC<MetasPlanViewProps> = ({
       return Array.from({ length: 7 }, (_, i) => {
         const d = new Date(primerDia);
         d.setDate(primerDia.getDate() + i);
-        const iso = d.toISOString().split('T')[0];
+        const iso = getLocalDateISO(d);
         return {
           nombre: ['L', 'M', 'M', 'J', 'V', 'S', 'D'][i],
           numero: d.getDate(),
@@ -788,7 +764,7 @@ export const MetasPlanView: React.FC<MetasPlanViewProps> = ({
             <button
               key={vistaKey}
               type="button"
-              onClick={() => { sound.playClick(); setTab(vistaKey); setMetaSeleccionadaDetalle(null); }}
+              onClick={() => { sound.playClick(); setTab(vistaKey); setMetaSeleccionadaId(null); }}
               className={`flex-1 py-1.5 px-3 rounded-xl whitespace-nowrap transition capitalize ${
                 tab === vistaKey && !metaSeleccionadaDetalle
                   ? 'bg-pink-600 text-white shadow-sm font-bold'
@@ -807,7 +783,7 @@ export const MetasPlanView: React.FC<MetasPlanViewProps> = ({
           <div className="flex justify-between items-center px-1">
             <button
               type="button"
-              onClick={() => { sound.playClick(); setMetaSeleccionadaDetalle(null); }}
+              onClick={() => { sound.playClick(); setMetaSeleccionadaId(null); }}
               className="text-xs text-pink-400 hover:underline font-bold flex items-center gap-1"
             >
               ‹ Volver a Mis metas
@@ -912,7 +888,7 @@ export const MetasPlanView: React.FC<MetasPlanViewProps> = ({
               {metaSeleccionadaDetalle.acciones && metaSeleccionadaDetalle.acciones.length > 0 ? (
                 metaSeleccionadaDetalle.acciones.map((acc) => {
                   const vecesMax = acc.vecesPorDia || 1;
-                  const progreso = acc.progresoVecesHoy || 0;
+                  const progreso = acc.progresoFecha === hoyISO ? acc.progresoVecesHoy || 0 : 0;
                   const completado = progreso >= vecesMax;
 
                   return (
@@ -1000,7 +976,7 @@ export const MetasPlanView: React.FC<MetasPlanViewProps> = ({
                 return (
                   <div
                     key={meta.id || idx}
-                    onClick={() => { sound.playClick(); setMetaSeleccionadaDetalle(meta); }}
+                    onClick={() => { sound.playClick(); setMetaSeleccionadaId(meta.id ?? null); }}
                     className={`p-4 rounded-3xl border transition space-y-3 cursor-pointer ${
                       estaCompletada
                         ? 'border-zinc-800/60 bg-zinc-950/40 opacity-75'
@@ -2038,7 +2014,7 @@ export const MetasPlanView: React.FC<MetasPlanViewProps> = ({
                 <label className="text-[11px] text-zinc-400 block mb-1">Tipo</label>
                 <select
                   value={nuevaActTipo}
-                  onChange={(e) => setNuevaActTipo(e.target.value as any)}
+                  onChange={(e) => setNuevaActTipo(e.target.value as TipoActividadHorario)}
                   className="w-full bg-zinc-950 border border-zinc-800 rounded-xl p-2 text-xs text-zinc-100"
                 >
                   <option value="flexible">Flexible</option>
@@ -2052,7 +2028,7 @@ export const MetasPlanView: React.FC<MetasPlanViewProps> = ({
                 <label className="text-[11px] text-zinc-400 block mb-1">Prioridad</label>
                 <select
                   value={nuevaActPrioridad}
-                  onChange={(e) => setNuevaActPrioridad(e.target.value as any)}
+                  onChange={(e) => setNuevaActPrioridad(e.target.value as PrioridadActividad)}
                   className="w-full bg-zinc-950 border border-zinc-800 rounded-xl p-2 text-xs text-zinc-100"
                 >
                   <option value="alta">Alta</option>

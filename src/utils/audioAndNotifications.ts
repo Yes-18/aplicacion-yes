@@ -163,7 +163,11 @@ export async function solicitarPermisoNotificaciones(): Promise<boolean> {
 export function emitirNotificacionDispositivo(titulo: string, cuerpo: string, tipoSonido: TipoSonido = 'chime_floral') {
   sound.playPorNombre(tipoSonido);
   if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
-    try { navigator.vibrate([150, 80, 150]); } catch {}
+    try {
+      navigator.vibrate([150, 80, 150]);
+    } catch (error) {
+      console.warn('No se pudo activar la vibración:', error);
+    }
   }
   if ('Notification' in window && Notification.permission === 'granted') {
     new Notification(titulo, { body: cuerpo, icon: '🎯' });

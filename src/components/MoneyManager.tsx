@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from 'react';
+import { useLiveQuery } from 'dexie-react-hooks';
 import { db, eliminarTransaccion, actualizarTransaccion, type TransaccionDinero } from '../db/database';
+import { getLocalDateISO } from '../utils/date';
 
 interface CategoriaItem {
   id: string;
@@ -8,13 +10,53 @@ interface CategoriaItem {
   color: string;
 }
 
+interface CategoriaEnEdicion extends CategoriaItem {
+  nombreAnterior: string;
+  tipo: 'gasto' | 'ingreso';
+}
+
+const CATEGORIAS_GASTO_INICIALES: CategoriaItem[] = [
+  { id: '1', nombre: 'Transporte', icono: '🚌', color: 'bg-blue-500/20 text-blue-300 border-blue-500/30' },
+  { id: '2', nombre: 'Universidad', icono: '🎓', color: 'bg-purple-500/20 text-purple-300 border-purple-500/30' },
+  { id: '4', nombre: 'Comida', icono: '🥑', color: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30' },
+  { id: '5', nombre: 'Skincare', icono: '✨', color: 'bg-rose-500/20 text-rose-300 border-rose-500/30' },
+  { id: '6', nombre: 'Otros', icono: '🛍️', color: 'bg-amber-500/20 text-amber-300 border-amber-500/30' },
+];
+
+const CATEGORIAS_INGRESO_INICIALES: CategoriaItem[] = [
+  { id: '101', nombre: 'Beca', icono: '🎓', color: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30' },
+  { id: '102', nombre: 'Proyectos', icono: '💻', color: 'bg-blue-500/20 text-blue-300 border-blue-500/30' },
+  { id: '103', nombre: 'Apoyo', icono: '🎁', color: 'bg-purple-500/20 text-purple-300 border-purple-500/30' },
+  { id: '104', nombre: 'Otros', icono: '💵', color: 'bg-amber-500/20 text-amber-300 border-amber-500/30' },
+];
+
+function leerCategorias(key: string, iniciales: CategoriaItem[]): CategoriaItem[] {
+  const guardadas = localStorage.getItem(key);
+  if (!guardadas) return iniciales;
+  try {
+    const categorias = JSON.parse(guardadas) as CategoriaItem[];
+    if (!Array.isArray(categorias)) return iniciales;
+    return key === 'yes_finanzas_categorias_gasto'
+      ? categorias.filter(categoria => !(categoria.id === '3' && categoria.nombre === 'Moto'))
+      : categorias;
+  } catch {
+    return iniciales;
+  }
+}
+
 export const MoneyManager: React.FC = () => {
-  const [transacciones, setTransacciones] = useState<TransaccionDinero[]>([]);
+  const transacciones = useLiveQuery(
+    () => db.finanzas.orderBy('timestamp').reverse().toArray(),
+    [],
+  ) ?? [];
   const [vista, setVista] = useState<'diario' | 'calendario' | 'analisis' | 'nuevo'>('diario');
   const [ocultarSaldos, setOcultarSaldos] = useState<boolean>(false);
   
   // Estado para el Límite de Presupuesto Mensual editable
-  const [presupuestoMensual, setPresupuestoMensual] = useState<number>(2500);
+  const [presupuestoMensual, setPresupuestoMensual] = useState<number>(() => {
+    const guardado = Number(localStorage.getItem('yes_finanzas_presupuesto'));
+    return Number.isFinite(guardado) && guardado > 0 ? guardado : 2500;
+  });
   const [editandoPresupuesto, setEditandoPresupuesto] = useState<boolean>(false);
   const [nuevoPresupuestoInput, setNuevoPresupuestoInput] = useState<string>('2500');
 
@@ -22,21 +64,8 @@ export const MoneyManager: React.FC = () => {
   const [offsetMes, setOffsetMes] = useState<number>(0);
 
   // Categorías personalizables
-  const [categoriasGasto, setCategoriasGasto] = useState<CategoriaItem[]>([
-    { id: '1', nombre: 'Transporte', icono: '🚌', color: 'bg-blue-500/20 text-blue-300 border-blue-500/30' },
-    { id: '2', nombre: 'Universidad', icono: '🎓', color: 'bg-purple-500/20 text-purple-300 border-purple-500/30' },
-    { id: '3', nombre: 'Moto', icono: '🏍️', color: 'bg-pink-500/20 text-pink-300 border-pink-500/30' },
-    { id: '4', nombre: 'Comida', icono: '🥑', color: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30' },
-    { id: '5', nombre: 'Skincare', icono: '✨', color: 'bg-rose-500/20 text-rose-300 border-rose-500/30' },
-    { id: '6', nombre: 'Otros', icono: '🛍️', color: 'bg-amber-500/20 text-amber-300 border-amber-500/30' },
-  ]);
-
-  const [categoriasIngreso, setCategoriasIngreso] = useState<CategoriaItem[]>([
-    { id: '101', nombre: 'Beca', icono: '🎓', color: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30' },
-    { id: '102', nombre: 'Proyectos', icono: '💻', color: 'bg-blue-500/20 text-blue-300 border-blue-500/30' },
-    { id: '103', nombre: 'Apoyo', icono: '🎁', color: 'bg-purple-500/20 text-purple-300 border-purple-500/30' },
-    { id: '104', nombre: 'Otros', icono: '💵', color: 'bg-amber-500/20 text-amber-300 border-amber-500/30' },
-  ]);
+  const [categoriasGasto, setCategoriasGasto] = useState<CategoriaItem[]>(() => leerCategorias('yes_finanzas_categorias_gasto', CATEGORIAS_GASTO_INICIALES));
+  const [categoriasIngreso, setCategoriasIngreso] = useState<CategoriaItem[]>(() => leerCategorias('yes_finanzas_categorias_ingreso', CATEGORIAS_INGRESO_INICIALES));
 
   // Modales
   const [mostrarModalCat, setMostrarModalCat] = useState<boolean>(false);
@@ -44,7 +73,7 @@ export const MoneyManager: React.FC = () => {
   const [nuevaCatIcono, setNuevaCatIcono] = useState<string>('⭐');
   const [nuevaCatTipo, setNuevaCatTipo] = useState<'gasto' | 'ingreso'>('gasto');
 
-  const [catEditando, setCatEditando] = useState<CategoriaItem | null>(null);
+  const [catEditando, setCatEditando] = useState<CategoriaEnEdicion | null>(null);
 
   // Modal para Confirmar Borrado Estilizado 🗑️
   const [idParaBorrar, setIdParaBorrar] = useState<number | null>(null);
@@ -55,30 +84,25 @@ export const MoneyManager: React.FC = () => {
   const [tipoAccionAhorro, setTipoAccionAhorro] = useState<'ingreso' | 'gasto'>('ingreso');
 
   // Formulario de alta
-  const [tipo, setTipo] = useState<'gasto' | 'ingreso' | 'abono_moto'>('gasto');
+  const [tipo, setTipo] = useState<'gasto' | 'ingreso'>('gasto');
   const [montoStr, setMontoStr] = useState<string>('0');
   const [concepto, setConcepto] = useState<string>('');
   const [categoriaSel, setCategoriaSel] = useState<string>('Transporte');
-  const [fechaRegistro, setFechaRegistro] = useState<string>(new Date().toISOString().split('T')[0]);
+  const [fechaRegistro, setFechaRegistro] = useState<string>(() => getLocalDateISO());
 
   // Estado para Edición
   const [editandoTransaccion, setEditandoTransaccion] = useState<TransaccionDinero | null>(null);
 
   useEffect(() => {
-    cargarTransacciones();
-  }, []);
+    localStorage.setItem('yes_finanzas_categorias_gasto', JSON.stringify(categoriasGasto));
+    localStorage.setItem('yes_finanzas_categorias_ingreso', JSON.stringify(categoriasIngreso));
+    localStorage.setItem('yes_finanzas_presupuesto', String(presupuestoMensual));
+  }, [categoriasGasto, categoriasIngreso, presupuestoMensual]);
 
-  useEffect(() => {
-    if (tipo === 'gasto' && categoriasGasto.length > 0) {
-      setCategoriaSel(categoriasGasto[0].nombre);
-    } else if (tipo === 'ingreso' && categoriasIngreso.length > 0) {
-      setCategoriaSel(categoriasIngreso[0].nombre);
-    }
-  }, [tipo]);
-
-  const cargarTransacciones = async () => {
-    const lista = await db.finanzas.orderBy('timestamp').reverse().toArray();
-    setTransacciones(lista);
+  const cambiarTipo = (nuevoTipo: 'gasto' | 'ingreso') => {
+    setTipo(nuevoTipo);
+    const categorias = nuevoTipo === 'gasto' ? categoriasGasto : categoriasIngreso;
+    setCategoriaSel(categorias[0]?.nombre ?? '');
   };
 
   // Teclado Numérico
@@ -102,20 +126,21 @@ export const MoneyManager: React.FC = () => {
   const guardarMovimiento = async () => {
     const montoNum = parseFloat(montoStr);
     if (isNaN(montoNum) || montoNum <= 0) return;
+    const categorias = tipo === 'gasto' ? categoriasGasto : categoriasIngreso;
+    if (!categorias.some(categoria => categoria.nombre === categoriaSel)) return;
 
     await db.finanzas.add({
       fecha: fechaRegistro,
       timestamp: new Date(fechaRegistro + 'T12:00:00').getTime(),
-      concepto: concepto.trim() || (tipo === 'abono_moto' ? 'Abono Moto 🏍️' : categoriaSel),
+      concepto: concepto.trim() || categoriaSel,
       monto: montoNum,
-      categoria: tipo === 'abono_moto' ? 'Moto' : categoriaSel,
+      categoria: categoriaSel,
       tipo
     });
 
     setMontoStr('0');
     setConcepto('');
     setVista('diario');
-    await cargarTransacciones();
   };
 
   // Guardar movimiento directo de Ahorro 💎
@@ -123,7 +148,7 @@ export const MoneyManager: React.FC = () => {
     const montoNum = parseFloat(montoAhorroInput);
     if (isNaN(montoNum) || montoNum <= 0) return;
 
-    const hoyISO = new Date().toISOString().split('T')[0];
+    const hoyISO = getLocalDateISO();
 
     await db.finanzas.add({
       fecha: hoyISO,
@@ -136,7 +161,6 @@ export const MoneyManager: React.FC = () => {
 
     setMontoAhorroInput('');
     setMostrarModalAhorro(false);
-    await cargarTransacciones();
   };
 
   const iniciarEdicion = (item: TransaccionDinero) => {
@@ -154,14 +178,12 @@ export const MoneyManager: React.FC = () => {
     });
 
     setEditandoTransaccion(null);
-    await cargarTransacciones();
   };
 
   const confirmarBorrado = async () => {
     if (idParaBorrar !== null) {
       await eliminarTransaccion(idParaBorrar);
       setIdParaBorrar(null);
-      await cargarTransacciones();
     }
   };
 
@@ -185,36 +207,63 @@ export const MoneyManager: React.FC = () => {
     setMostrarModalCat(false);
   };
 
-  const guardarIconoCategoria = () => {
+  const guardarCategoria = async () => {
     if (!catEditando) return;
-    
-    const actualizarLista = (lista: CategoriaItem[]) =>
-      lista.map(c => c.id === catEditando.id ? { ...c, icono: catEditando.icono } : c);
+    const nombre = catEditando.nombre.trim();
+    if (!nombre) return;
 
-    setCategoriasGasto(actualizarLista(categoriasGasto));
-    setCategoriasIngreso(actualizarLista(categoriasIngreso));
+    const categorias = catEditando.tipo === 'gasto' ? categoriasGasto : categoriasIngreso;
+    if (categorias.some(c => c.id !== catEditando.id && c.nombre.toLocaleLowerCase() === nombre.toLocaleLowerCase())) return;
+
+    const actualizarLista = (lista: CategoriaItem[]) =>
+      lista.map(c => c.id === catEditando.id ? { id: c.id, nombre, icono: catEditando.icono, color: c.color } : c);
+
+    if (catEditando.tipo === 'gasto') {
+      setCategoriasGasto(actualizarLista(categoriasGasto));
+    } else {
+      setCategoriasIngreso(actualizarLista(categoriasIngreso));
+    }
+
+    if (nombre !== catEditando.nombreAnterior) {
+      const movimientosCategoria = transacciones.filter(t =>
+        t.categoria === catEditando.nombreAnterior &&
+        (catEditando.tipo === 'ingreso' ? t.tipo === 'ingreso' : t.tipo === 'gasto' || t.tipo === 'abono_moto')
+      );
+      await Promise.all(movimientosCategoria.map(t =>
+        t.id ? actualizarTransaccion(t.id, { categoria: nombre }) : Promise.resolve()
+      ));
+      if (categoriaSel === catEditando.nombreAnterior) setCategoriaSel(nombre);
+    }
+
     setCatEditando(null);
   };
 
   const eliminarCategoriaLocal = (id: string, tipoCat: 'gasto' | 'ingreso') => {
     if (tipoCat === 'gasto') {
-      setCategoriasGasto(categoriasGasto.filter(c => c.id !== id));
+      const categoriasRestantes = categoriasGasto.filter(c => c.id !== id);
+      setCategoriasGasto(categoriasRestantes);
+      if (categoriasGasto.find(c => c.id === id)?.nombre === categoriaSel) {
+        setCategoriaSel(categoriasRestantes[0]?.nombre ?? '');
+      }
     } else {
-      setCategoriasIngreso(categoriasIngreso.filter(c => c.id !== id));
+      const categoriasRestantes = categoriasIngreso.filter(c => c.id !== id);
+      setCategoriasIngreso(categoriasRestantes);
+      if (categoriasIngreso.find(c => c.id === id)?.nombre === categoriaSel) {
+        setCategoriaSel(categoriasRestantes[0]?.nombre ?? '');
+      }
     }
   };
 
   // Cálculos de Totales
   const totalIngresosGral = transacciones.filter(t => t.tipo === 'ingreso' && t.categoria !== 'Ahorro').reduce((a, b) => a + b.monto, 0);
-  const totalGastosGral = transacciones.filter(t => t.tipo === 'gasto' && t.categoria !== 'Ahorro').reduce((a, b) => a + b.monto, 0);
-  const totalMoto = transacciones.filter(t => t.tipo === 'abono_moto').reduce((a, b) => a + b.monto, 0);
+  const totalGastosGral = transacciones.filter(t => (t.tipo === 'gasto' || t.tipo === 'abono_moto') && t.categoria !== 'Ahorro').reduce((a, b) => a + b.monto, 0);
 
   // Cálculo Fondo Ahorro Aparte 💎
   const ahorroEntradas = transacciones.filter(t => t.categoria === 'Ahorro' && t.tipo === 'ingreso').reduce((a, b) => a + b.monto, 0);
   const ahorroSalidas = transacciones.filter(t => t.categoria === 'Ahorro' && t.tipo === 'gasto').reduce((a, b) => a + b.monto, 0);
   const totalAhorroCuenta = ahorroEntradas - ahorroSalidas;
 
-  const balance = totalIngresosGral - (totalGastosGral + totalMoto + ahorroEntradas);
+  const balance = totalIngresosGral - (totalGastosGral + ahorroEntradas);
 
   const formatMonto = (num: number) => {
     if (ocultarSaldos) return '$••••••';
@@ -244,11 +293,22 @@ export const MoneyManager: React.FC = () => {
 
   const gastosMesSeleccionado = transacciones.filter(t => {
     const f = new Date(t.fecha + 'T12:00:00');
-    return f.getFullYear() === anioVisual && f.getMonth() === mesVisualIdx && t.tipo === 'gasto' && t.categoria !== 'Ahorro';
+    return f.getFullYear() === anioVisual && f.getMonth() === mesVisualIdx && (t.tipo === 'gasto' || t.tipo === 'abono_moto') && t.categoria !== 'Ahorro';
   });
 
   const totalGastosMesVisual = gastosMesSeleccionado.reduce((a, b) => a + b.monto, 0);
   const porcentajePresupuesto = Math.min(Math.round((totalGastosMesVisual / presupuestoMensual) * 100), 100);
+  const categoriasGastoAnalisis = [
+    ...categoriasGasto,
+    ...Array.from(new Set(gastosMesSeleccionado.map(t => t.categoria)))
+      .filter(nombre => !categoriasGasto.some(categoria => categoria.nombre === nombre))
+      .map(nombre => ({
+        id: `historial-${nombre}`,
+        nombre,
+        icono: '💸',
+        color: 'bg-pink-500/20 text-pink-300 border-pink-500/30'
+      }))
+  ];
 
   const listaCategoriasActual = tipo === 'ingreso' ? categoriasIngreso : categoriasGasto;
 
@@ -312,19 +372,8 @@ export const MoneyManager: React.FC = () => {
       {vista === 'diario' && (
         <div className="space-y-4">
           
-          {/* Fila de Tarjetas Destacadas: Moto 🏍️ + Fondo de Ahorro 💎 */}
-          <div className="grid grid-cols-2 gap-3">
-            {/* Moto */}
-            <div className="bg-gradient-to-br from-purple-900/30 to-pink-900/20 p-3.5 rounded-2xl border border-purple-500/20 flex justify-between items-center">
-              <div>
-                <p className="text-[11px] font-bold text-purple-200 flex items-center gap-1">
-                  <span>🏍️</span> Abonos Moto
-                </p>
-                <span className="text-sm font-black text-pink-300">{formatMonto(totalMoto)}</span>
-              </div>
-            </div>
-
-            {/* Cuenta de Ahorros Aparte */}
+          {/* Cuenta de Ahorros Aparte */}
+          <div className="grid grid-cols-1 gap-3">
             <div className="bg-gradient-to-br from-emerald-950/40 to-teal-950/30 p-3.5 rounded-2xl border border-emerald-500/20 flex justify-between items-center">
               <div>
                 <p className="text-[11px] font-bold text-emerald-300 flex items-center gap-1">
@@ -350,7 +399,7 @@ export const MoneyManager: React.FC = () => {
               <div className="space-y-2.5 max-h-72 overflow-y-auto pr-1">
                 {transacciones.map((t) => {
                   const catObj = [...categoriasGasto, ...categoriasIngreso].find(c => c.nombre === t.categoria);
-                  const icono = t.categoria === 'Ahorro' ? '💎' : t.tipo === 'abono_moto' ? '🏍️' : t.tipo === 'ingreso' ? (catObj?.icono || '💵') : (catObj?.icono || '💸');
+                  const icono = t.categoria === 'Ahorro' ? '💎' : t.tipo === 'ingreso' ? (catObj?.icono || '💵') : (catObj?.icono || '💸');
 
                   return (
                     <div key={t.id} className="p-3 bg-zinc-950/80 rounded-2xl border border-zinc-800/80 flex justify-between items-center text-xs">
@@ -365,8 +414,7 @@ export const MoneyManager: React.FC = () => {
                       <div className="flex items-center gap-2">
                         <span className={`font-bold ${
                           t.categoria === 'Ahorro' ? 'text-teal-300' :
-                          t.tipo === 'ingreso' ? 'text-emerald-400' :
-                          t.tipo === 'abono_moto' ? 'text-purple-400' : 'text-pink-400'
+                          t.tipo === 'ingreso' ? 'text-emerald-400' : 'text-pink-400'
                         }`}>
                           {t.tipo === 'ingreso' ? '+' : '-'}{formatMonto(t.monto)}
                         </span>
@@ -602,24 +650,18 @@ export const MoneyManager: React.FC = () => {
       {/* VISTA 3: NUEVO MOVIMIENTO */}
       {vista === 'nuevo' && (
         <div className="bg-zinc-900/90 backdrop-blur-md p-5 rounded-3xl border border-pink-500/20 space-y-4 shadow-xl animate-fadeIn">
-          <div className="grid grid-cols-3 gap-2 text-xs">
+          <div className="grid grid-cols-2 gap-2 text-xs">
             <button
-              onClick={() => setTipo('gasto')}
+              onClick={() => cambiarTipo('gasto')}
               className={`py-2 rounded-xl font-bold border ${tipo === 'gasto' ? 'bg-pink-500/20 border-pink-500 text-pink-300' : 'bg-zinc-950 border-zinc-800 text-zinc-500'}`}
             >
               💸 Gasto
             </button>
             <button
-              onClick={() => setTipo('ingreso')}
+              onClick={() => cambiarTipo('ingreso')}
               className={`py-2 rounded-xl font-bold border ${tipo === 'ingreso' ? 'bg-emerald-500/20 border-emerald-500 text-emerald-300' : 'bg-zinc-950 border-zinc-800 text-zinc-500'}`}
             >
               💵 Ingreso
-            </button>
-            <button
-              onClick={() => setTipo('abono_moto')}
-              className={`py-2 rounded-xl font-bold border ${tipo === 'abono_moto' ? 'bg-purple-500/20 border-purple-500 text-purple-300' : 'bg-zinc-950 border-zinc-800 text-zinc-500'}`}
-            >
-              🏍️ Moto
             </button>
           </div>
 
@@ -638,8 +680,7 @@ export const MoneyManager: React.FC = () => {
             <span className="text-3xl font-black text-pink-400">${montoStr}</span>
           </div>
 
-          {tipo !== 'abono_moto' && (
-            <div>
+          <div>
               <div className="flex justify-between items-center mb-2">
                 <p className="text-[11px] text-zinc-400 font-medium">Categorías de {tipo}:</p>
                 <button
@@ -672,10 +713,10 @@ export const MoneyManager: React.FC = () => {
                       type="button"
                       onClick={(e) => {
                         e.stopPropagation();
-                        setCatEditando(cat);
+                        setCatEditando({ ...cat, nombreAnterior: cat.nombre, tipo });
                       }}
                       className="absolute top-1 left-1 bg-zinc-900 text-zinc-400 hover:text-amber-300 rounded-full w-4 h-4 text-[9px] border border-zinc-700 flex items-center justify-center opacity-80"
-                      title="Cambiar icono de categoría"
+                      title="Editar categoría"
                     >
                       ✏️
                     </button>
@@ -694,8 +735,7 @@ export const MoneyManager: React.FC = () => {
                   </div>
                 ))}
               </div>
-            </div>
-          )}
+          </div>
 
           <input
             type="text"
@@ -730,14 +770,24 @@ export const MoneyManager: React.FC = () => {
         </div>
       )}
 
-      {/* MODAL CAMBIAR ICONO DE CATEGORÍA */}
+      {/* MODAL EDITAR CATEGORÍA */}
       {catEditando && (
         <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
           <div className="bg-zinc-900 border border-zinc-800 p-5 rounded-3xl w-full max-w-sm space-y-4 animate-fadeIn">
-            <h3 className="text-sm font-bold text-pink-400">✏️ Cambiar Icono de "{catEditando.nombre}"</h3>
+            <h3 className="text-sm font-bold text-pink-400">✏️ Editar categoría</h3>
 
             <div>
-              <label className="text-[11px] text-zinc-400 block mb-1">Escribe o selecciona un nuevo Emoji:</label>
+              <label className="text-[11px] text-zinc-400 block mb-1">Nombre</label>
+              <input
+                type="text"
+                value={catEditando.nombre}
+                onChange={(e) => setCatEditando({ ...catEditando, nombre: e.target.value })}
+                className="w-full bg-zinc-950 border border-zinc-800 rounded-xl p-2.5 text-xs text-zinc-100 focus:outline-none focus:border-pink-500"
+              />
+            </div>
+
+            <div>
+              <label className="text-[11px] text-zinc-400 block mb-1">Icono (Emoji)</label>
               <input
                 type="text"
                 value={catEditando.icono}
@@ -756,10 +806,10 @@ export const MoneyManager: React.FC = () => {
               </button>
               <button
                 type="button"
-                onClick={guardarIconoCategoria}
+                onClick={guardarCategoria}
                 className="flex-1 py-2.5 bg-pink-600 hover:bg-pink-500 text-white font-bold rounded-xl text-xs"
               >
-                Guardar Icono
+                Guardar Cambios
               </button>
             </div>
           </div>
@@ -918,7 +968,7 @@ export const MoneyManager: React.FC = () => {
               <p className="text-xs text-zinc-500 italic text-center py-2">No hay gastos registrados en {mesNombreVisual}.</p>
             ) : (
               <div className="space-y-3">
-                {categoriasGasto.map((cat) => {
+                {categoriasGastoAnalisis.map((cat) => {
                   const totalCat = gastosMesSeleccionado
                     .filter(t => t.categoria === cat.nombre)
                     .reduce((a, b) => a + b.monto, 0);

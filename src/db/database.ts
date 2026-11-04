@@ -1,4 +1,5 @@
 import Dexie, { type Table } from 'dexie';
+import type { FinanceLog, HabitLog, MoodLog, PrivateNote } from '../db';
 
 export type TipoActividadHorario = 'fija' | 'preferida' | 'flexible' | 'recurrente' | 'opcional';
 export type PrioridadActividad = 'alta' | 'media' | 'baja';
@@ -41,6 +42,7 @@ export interface MetaAccion {
   recordatoriosHoras?: string[];
   vecesPorDia?: number;
   progresoVecesHoy?: number;
+  progresoFecha?: string;
 }
 
 export interface MetaItem {
@@ -129,6 +131,8 @@ export interface BibliotecaEstiloItem {
   fuente: 'TikTok' | 'Instagram' | 'YouTube' | 'Enlace' | 'Nota';
   objetivoOTag: string;
   notas?: string;
+  enlaceUrl?: string;
+  imagen?: string;
   estado: 'Por probar' | 'Probado' | 'Favorito' | 'Guardado';
   timestamp: number;
 }
@@ -219,6 +223,10 @@ export interface VisionPersonal {
 }
 
 export class YesDatabase extends Dexie {
+  habitLogs!: Table<HabitLog>;
+  moodLogs!: Table<MoodLog>;
+  financeLogs!: Table<FinanceLog>;
+  privateNotes!: Table<PrivateNote>;
   miEspacio!: Table<CheckInMiEspacio>;
   finanzas!: Table<TransaccionDinero>;
   metas!: Table<MetaItem>;
@@ -241,7 +249,11 @@ export class YesDatabase extends Dexie {
   constructor() {
     super('Yes8MesesDB');
 
-    this.version(12).stores({
+    this.version(13).stores({
+      habitLogs: '++id, date, habitId, completed, timestamp',
+      moodLogs: '++id, date, mood, timestamp',
+      financeLogs: '++id, date, category, type, timestamp',
+      privateNotes: '++id, date, category, timestamp',
       miEspacio: '++id, fecha, timestamp',
       finanzas: '++id, fecha, timestamp, tipo, categoria',
       metas: '++id, area, estado, prioridad',

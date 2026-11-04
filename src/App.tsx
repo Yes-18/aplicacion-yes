@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { ThemeProvider, useTheme } from './context/ThemeContext';
+import { ThemeProvider } from './context/ThemeProvider';
+import { useTheme } from './context/useTheme';
 import { HomeDashboard } from './components/HomeDashboard';
 import { MiDiaView } from './components/MiDiaView';
 import { MoneyManager } from './components/MoneyManager';
@@ -11,8 +12,10 @@ import { CuerpoSaludView } from './components/CuerpoSaludView';
 import { QuickRegisterModal } from './components/QuickRegisterModal';
 import { EstiloYoView } from './components/EstiloYoView';
 
+type ActiveTab = 'inicio' | 'plan' | 'espacio' | 'progreso' | 'finanzas' | 'perfil';
+
 function MainApp() {
-  const [activeTab, setActiveTab] = useState<'inicio' | 'plan' | 'espacio' | 'progreso' | 'finanzas' | 'perfil'>('inicio');
+  const [activeTab, setActiveTab] = useState<ActiveTab>('inicio');
   const [vistaActual, setVistaActual] = useState<string>('inicio');
   const [subVistaPlanInicial, setSubVistaPlanInicial] = useState<'metas' | 'hoy' | 'semana' | 'calendario' | 'horarios'>('metas');
   const [mostrarModalRapido, setMostrarModalRapido] = useState<boolean>(false);
@@ -28,6 +31,9 @@ function MainApp() {
     } else if (areaId === 'salud') { 
       setActiveTab('inicio');
       setVistaActual('salud');
+    } else if (areaId === 'cuerpo_salud') {
+      setActiveTab('inicio');
+      setVistaActual('salud');
     } else if (areaId === 'estilo' || areaId === 'estilo_yo') { 
       setActiveTab('inicio');
       setVistaActual('estilo_yo');
@@ -35,8 +41,8 @@ function MainApp() {
       setActiveTab('plan');
       setSubVistaPlanInicial('metas');
     } else if (areaId === 'mi_dia') {
-      setActiveTab('plan');
-      setSubVistaPlanInicial('hoy');
+      setActiveTab('inicio');
+      setVistaActual('mi_dia');
     } else if (areaId === 'disponibilidad' || areaId === 'horarios') {
       setActiveTab('plan');
       setSubVistaPlanInicial('horarios');
@@ -113,7 +119,12 @@ function MainApp() {
         )}
 
         {activeTab === 'espacio' && <MiEspacio />}
-        {activeTab === 'progreso' && <ProgresoView onNavigate={(tab) => setActiveTab(tab as any)} />}
+        {activeTab === 'progreso' && (
+          <ProgresoView onNavigate={(tab, seccion) => {
+            setActiveTab(tab);
+            if (seccion) setSubVistaPlanInicial(seccion);
+          }} />
+        )}
         {activeTab === 'finanzas' && <MoneyManager />}
 
         {activeTab === 'perfil' && (

@@ -1,6 +1,41 @@
-import React, { useState, useEffect } from 'react';
-import { useTheme } from '../context/ThemeContext';
+import React from 'react';
+import { useTheme } from '../context/useTheme';
 import { sound } from '../utils/audioAndNotifications';
+
+interface Saludo {
+  titulo: string;
+  subtitulo: string;
+}
+
+const mensajesManana: Saludo[] = [
+  { titulo: '¡Buenos días, Yesenia! 🌷', subtitulo: 'Amaneció un gran día para avanzar hacia tus metas.' },
+  { titulo: 'Mañana de propósito, Yesenia ☀️', subtitulo: '¿Lista para construir tu camino paso a paso?' },
+  { titulo: 'Un nuevo despertar para cuidarte 🌸', subtitulo: 'Haz tu check-in y comienza con una sonrisa.' },
+];
+
+const mensajesTarde: Saludo[] = [
+  { titulo: 'Buenas tardes, Yesenia ☕', subtitulo: 'Vas excelente en tu día. Tómate un respiro si lo necesitas.' },
+  { titulo: 'Mitad del día, Yesenia 💪', subtitulo: 'Mantén el enfoque, cada pequeña acción cuenta.' },
+  { titulo: 'Tarde productiva y consciente 🌿', subtitulo: '¿Cómo va tu energía en este momento?' },
+];
+
+const mensajesNoche: Saludo[] = [
+  { titulo: 'Buenas noches, Yesenia 🌙', subtitulo: 'Es hora de desconectar, reflexionar y descansar.' },
+  { titulo: 'Cerrando el día con orgullo 💫', subtitulo: 'Gran esfuerzo hoy. Toca recargar energías para mañana.' },
+  { titulo: 'Noche de paz y autocuidado ✨', subtitulo: 'Revisa cómo te fue hoy y descansa tranquila.' },
+];
+
+function elegirSaludo(fecha: Date): Saludo {
+  const hora = fecha.getHours();
+  const mensajes = hora >= 12 && hora < 19
+    ? mensajesTarde
+    : hora >= 19 || hora < 5
+      ? mensajesNoche
+      : mensajesManana;
+  return mensajes[Math.floor(Math.random() * mensajes.length)];
+}
+
+const saludoInicial = elegirSaludo(new Date());
 
 interface HomeDashboardProps {
   onNavigateArea: (areaId: string) => void;
@@ -8,42 +43,7 @@ interface HomeDashboardProps {
 
 export const HomeDashboard: React.FC<HomeDashboardProps> = ({ onNavigateArea }) => {
   const { tema } = useTheme();
-  const [saludoDinamico, setSaludoDinamico] = useState<{ titulo: string; subtitulo: string }>({
-    titulo: '¿Cómo está tu energía hoy, Yesenia?',
-    subtitulo: 'Haz tu check-in emocional y cuídate un momentito.'
-  });
-
-  useEffect(() => {
-    const hora = new Date().getHours();
-
-    const mensajesManana = [
-      { titulo: '¡Buenos días, Yesenia! 🌷', subtitulo: 'Amaneció un gran día para avanzar hacia tus metas.' },
-      { titulo: 'Mañana de propósito, Yesenia ☀️', subtitulo: '¿Lista para construir tu camino paso a paso?' },
-      { titulo: 'Un nuevo despertar para cuidarte 🌸', subtitulo: 'Haz tu check-in y comienza con una sonrisa.' },
-    ];
-
-    const mensajesTarde = [
-      { titulo: 'Buenas tardes, Yesenia ☕', subtitulo: 'Vas excelente en tu día. Tómate un respiro si lo necesitas.' },
-      { titulo: 'Mitad del día, Yesenia 💪', subtitulo: 'Mantén el enfoque, cada pequeña acción cuenta.' },
-      { titulo: 'Tarde productiva y consciente 🌿', subtitulo: '¿Cómo va tu energía en este momento?' },
-    ];
-
-    const mensajesNoche = [
-      { titulo: 'Buenas noches, Yesenia 🌙', subtitulo: 'Es hora de desconectar, reflexionar y descansar.' },
-      { titulo: 'Cerrando el día con orgullo 💫', subtitulo: 'Gran esfuerzo hoy. Toca recargar energías para mañana.' },
-      { titulo: 'Noche de paz y autocuidado ✨', subtitulo: 'Revisa cómo te fue hoy y descansa tranquila.' },
-    ];
-
-    let seleccionados = mensajesManana;
-    if (hora >= 12 && hora < 19) {
-      seleccionados = mensajesTarde;
-    } else if (hora >= 19 || hora < 5) {
-      seleccionados = mensajesNoche;
-    }
-
-    const aleatorio = seleccionados[Math.floor(Math.random() * seleccionados.length)];
-    setSaludoDinamico(aleatorio);
-  }, []);
+  const saludoDinamico = saludoInicial;
 
   const areasDeVida = [
     { 

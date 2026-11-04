@@ -1,7 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
+import { useLiveQuery } from 'dexie-react-hooks';
 import { db, eliminarRegistroMiEspacio, type CheckInMiEspacio } from '../db/database';
 import { generarResumenContexto, abrirChatGPT } from '../services/chatgptService';
-import { useTheme } from '../context/ThemeContext';
+import { getLocalDateISO } from '../utils/date';
+import { useTheme } from '../context/useTheme';
 
 export const MiEspacio: React.FC = () => {
   const { tema } = useTheme();
@@ -35,7 +37,10 @@ export const MiEspacio: React.FC = () => {
   const [guardado, setGuardado] = useState<boolean>(false);
   const [copiado, setCopiado] = useState<boolean>(false);
   const [ultimoRegistro, setUltimoRegistro] = useState<CheckInMiEspacio | null>(null);
-  const [historial, setHistorial] = useState<CheckInMiEspacio[]>([]);
+  const historial = useLiveQuery(
+    () => db.miEspacio.orderBy('timestamp').reverse().toArray(),
+    [],
+  ) ?? [];
 
   // Estado para Modal de Confirmación de Borrado Estilizado 🗑️
   const [idParaBorrar, setIdParaBorrar] = useState<number | null>(null);
@@ -56,15 +61,6 @@ export const MiEspacio: React.FC = () => {
     5: { bgLight: 'bg-pink-300', bgDark: 'bg-pink-500/80', emoji: '😊' },
   };
 
-  useEffect(() => {
-    cargarHistorial();
-  }, []);
-
-  const cargarHistorial = async () => {
-    const registros = await db.miEspacio.orderBy('timestamp').reverse().toArray();
-    setHistorial(registros);
-  };
-
   const toggleEmocionChip = (emocion: string) => {
     if (emocionesElegidas.includes(emocion)) {
       setEmocionesElegidas(emocionesElegidas.filter(e => e !== emocion));
@@ -82,7 +78,7 @@ export const MiEspacio: React.FC = () => {
   };
 
   const guardarCheckIn = async () => {
-    const hoyISO = new Date().toISOString().split('T')[0];
+    const hoyISO = getLocalDateISO();
     
     const nuevoRegistro: CheckInMiEspacio = {
       fecha: hoyISO,
@@ -105,7 +101,6 @@ export const MiEspacio: React.FC = () => {
     
     setUltimoRegistro(nuevoRegistro);
     setGuardado(true);
-    await cargarHistorial();
   };
 
   const handleCopiarContexto = () => {
@@ -120,7 +115,6 @@ export const MiEspacio: React.FC = () => {
     if (idParaBorrar !== null) {
       await eliminarRegistroMiEspacio(idParaBorrar);
       setIdParaBorrar(null);
-      await cargarHistorial();
     }
   };
 

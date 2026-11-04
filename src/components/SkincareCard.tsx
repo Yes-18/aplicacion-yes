@@ -1,6 +1,7 @@
-import React, { useState, useEffect } from 'react';
-import { db } from '../db';
+import React, { useState } from 'react';
+import { db } from '../db/database';
 import { useLiveQuery } from 'dexie-react-hooks';
+import { getCurrentTimestamp, getLocalDateISO } from '../utils/date';
 
 interface Step {
   id: number;
@@ -15,45 +16,44 @@ interface SunscreenLog {
 }
 
 export const SkincareCard: React.FC = () => {
-  const todayStr = new Date().toISOString().split('T')[0];
+  const todayStr = getLocalDateISO();
 
-  // Pasos AM (Mañana)
-  const [stepsAM, setStepsAM] = useState<Step[]>([
+  const pasosAMBase: Step[] = [
     { id: 1, title: 'Limpiador Suave Dermatológico', desc: 'Limpieza de impurezas acumuladas en la noche', done: false },
     { id: 2, title: 'Tratamiento Médico AM / Hidratante', desc: 'Aplicación de fórmula médica / crema hidratante', done: false },
     { id: 3, title: 'Protector Solar FPS 50+', desc: 'Protección estricta para recuperar y unificar tono natural', done: false }
-  ]);
+  ];
 
-  // Pasos PM (Noche)
-  const [stepsPM, setStepsPM] = useState<Step[]>([
+  const pasosPMBase: Step[] = [
     { id: 1, title: 'Limpieza Profunda', desc: 'Retirar sudor, contaminación y protector solar', done: false },
     { id: 2, title: 'Tratamiento Dermatológico Nocturno', desc: 'Medicamento tópico indicado por dermatología para acné', done: false },
     { id: 3, title: 'Crema Reparadora / Hidratante', desc: 'Restauración y calma de la barrera cutánea', done: false }
-  ]);
+  ];
 
-  // Historial de horas de aplicación del protector solar
-  const [sunscreenHistory, setSunscreenHistory] = useState<SunscreenLog[]>([]);
-
-  // Consultar registros de la base de datos local
-  const logs = useLiveQuery(() => db.habitLogs.where('date').equals(todayStr).toArray()) || [];
-
-  // Sincronizar estado local al cargar
-  useEffect(() => {
-    const amLog = logs.find(l => l.habitId === 'skincare_am');
-    if (amLog && amLog.stepProgress) {
-      setStepsAM(prev => prev.map((s, idx) => ({ ...s, done: idx < amLog.stepProgress! })));
+  const [sunscreenHistory, setSunscreenHistory] = useState<SunscreenLog[]>(() => {
+    const saved = localStorage.getItem(`sunscreen_${todayStr}`);
+    if (!saved) return [];
+    try {
+      const history = JSON.parse(saved) as SunscreenLog[];
+      return Array.isArray(history) ? history : [];
+    } catch {
+      return [];
     }
-    const pmLog = logs.find(l => l.habitId === 'skincare_pm');
-    if (pmLog && pmLog.stepProgress) {
-      setStepsPM(prev => prev.map((s, idx) => ({ ...s, done: idx < pmLog.stepProgress! })));
-    }
+  });
 
-    // Cargar historial de bloqueador desde localStorage para el día de hoy
-    const savedSunscreen = localStorage.getItem(`sunscreen_${todayStr}`);
-    if (savedSunscreen) {
-      setSunscreenHistory(JSON.parse(savedSunscreen));
-    }
-  }, [logs]);
+  const logsQuery = useLiveQuery(
+    () => db.habitLogs.where('date').equals(todayStr).toArray(),
+    [todayStr],
+  );
+  const logs = logsQuery ?? [];
+  const stepsAM = pasosAMBase.map((step, index) => ({
+    ...step,
+    done: index < (logs.find(log => log.habitId === 'skincare_am')?.stepProgress ?? 0),
+  }));
+  const stepsPM = pasosPMBase.map((step, index) => ({
+    ...step,
+    done: index < (logs.find(log => log.habitId === 'skincare_pm')?.stepProgress ?? 0),
+  }));
 
   // Función para registrar reaplicación de bloqueador solar con HORA EXACTA
   const handleAddSunscreen = async () => {
@@ -62,7 +62,7 @@ export const SkincareCard: React.FC = () => {
     
     const newLog: SunscreenLog = {
       time: timeFormatted,
-      timestamp: Date.now()
+      timestamp: getCurrentTimestamp()
     };
 
     const updatedHistory = [...sunscreenHistory, newLog];
@@ -71,10 +71,8 @@ export const SkincareCard: React.FC = () => {
 
     // Si es la primera aplicación del día, marcar el Paso 3 del Skincare AM como hecho
     if (!stepsAM[2].done) {
-      const updatedAM = [...stepsAM];
-      updatedAM[2].done = true;
-      setStepsAM(updatedAM);
-      saveAMProgress(updatedAM);
+      const updatedAM = stepsAM.map((step, index) => ({ ...step, done: index === 2 || step.done }));
+      await saveAMProgress(updatedAM);
     }
   };
 
@@ -87,7 +85,7 @@ export const SkincareCard: React.FC = () => {
       await db.habitLogs.update(existing.id, {
         completed: isAllDone,
         stepProgress: completedCount,
-        timestamp: Date.now()
+        timestamp: getCurrentTimestamp()
       });
     } else {
       await db.habitLogs.add({
@@ -95,22 +93,22 @@ export const SkincareCard: React.FC = () => {
         habitId: 'skincare_am',
         completed: isAllDone,
         stepProgress: completedCount,
-        timestamp: Date.now()
+        timestamp: getCurrentTimestamp()
       });
     }
   };
 
   const toggleStepAM = async (index: number) => {
-    const updated = [...stepsAM];
-    updated[index].done = !updated[index].done;
-    setStepsAM(updated);
+    const updated = stepsAM.map((step, stepIndex) =>
+      stepIndex === index ? { ...step, done: !step.done } : step
+    );
     await saveAMProgress(updated);
   };
 
   const toggleStepPM = async (index: number) => {
-    const updated = [...stepsPM];
-    updated[index].done = !updated[index].done;
-    setStepsPM(updated);
+    const updated = stepsPM.map((step, stepIndex) =>
+      stepIndex === index ? { ...step, done: !step.done } : step
+    );
 
     const completedCount = updated.filter(s => s.done).length;
     const isAllDone = completedCount === 3;
@@ -120,7 +118,7 @@ export const SkincareCard: React.FC = () => {
       await db.habitLogs.update(existing.id, {
         completed: isAllDone,
         stepProgress: completedCount,
-        timestamp: Date.now()
+        timestamp: getCurrentTimestamp()
       });
     } else {
       await db.habitLogs.add({
@@ -128,7 +126,7 @@ export const SkincareCard: React.FC = () => {
         habitId: 'skincare_pm',
         completed: isAllDone,
         stepProgress: completedCount,
-        timestamp: Date.now()
+        timestamp: getCurrentTimestamp()
       });
     }
   };

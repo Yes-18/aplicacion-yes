@@ -1,11 +1,15 @@
-import React, { useState, useEffect } from 'react';
-import { db, type BloqueDisponibilidad } from '../db/database';
-import { useTheme } from '../context/ThemeContext';
+import React, { useState } from 'react';
+import { useLiveQuery } from 'dexie-react-hooks';
+import { db } from '../db/database';
+import { useTheme } from '../context/useTheme';
 
 export const DisponibilidadView: React.FC<{ onVolver: () => void }> = ({ onVolver }) => {
   const { tema } = useTheme();
   const [diaSel, setDiaSel] = useState<number>(1); // 1 = Lunes
-  const [bloques, setBloques] = useState<BloqueDisponibilidad[]>([]);
+  const bloques = useLiveQuery(
+    () => db.disponibilidad.where('diaSemana').equals(diaSel).toArray(),
+    [diaSel],
+  ) ?? [];
 
   // Formulario nuevo bloque
   const [etiqueta, setEtiqueta] = useState<string>('');
@@ -14,19 +18,6 @@ export const DisponibilidadView: React.FC<{ onVolver: () => void }> = ({ onVolve
   const [esOcupado, setEsOcupado] = useState<boolean>(true);
 
   const diasSemana = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
-
-  useEffect(() => {
-    cargarBloques();
-  }, [diaSel]);
-
-  const cargarBloques = async () => {
-    try {
-      const lista = await db.disponibilidad.where('diaSemana').equals(diaSel).toArray();
-      setBloques(lista);
-    } catch (e) {
-      console.error(e);
-    }
-  };
 
   const guardarBloque = async () => {
     if (!etiqueta.trim()) return;
@@ -39,12 +30,10 @@ export const DisponibilidadView: React.FC<{ onVolver: () => void }> = ({ onVolve
     });
 
     setEtiqueta('');
-    await cargarBloques();
   };
 
   const eliminarBloque = async (id: number) => {
     await db.disponibilidad.delete(id);
-    await cargarBloques();
   };
 
   return (

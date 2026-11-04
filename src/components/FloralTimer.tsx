@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
+import { getCurrentTimestamp } from '../utils/date';
 
 interface SavedSession {
   exerciseName: string;
@@ -10,17 +11,18 @@ interface SavedSession {
 export const FloralTimer: React.FC = () => {
   const [timeLeft, setTimeLeft] = useState<number>(1800); // 30 mins
   const [activeExercise, setActiveExercise] = useState<string>("Retracción Escapular y Postura");
-  const [hasInterruptedSession, setHasInterruptedSession] = useState<boolean>(false);
-
-  useEffect(() => {
+  const [hasInterruptedSession, setHasInterruptedSession] = useState<boolean>(() => {
     const saved = localStorage.getItem('yes_active_workout');
     if (saved) {
-      const parsed: SavedSession = JSON.parse(saved);
-      if (Date.now() - parsed.timestamp < 12 * 60 * 60 * 1000) {
-        setHasInterruptedSession(true);
+      try {
+        const parsed = JSON.parse(saved) as SavedSession;
+        return getCurrentTimestamp() - parsed.timestamp < 12 * 60 * 60 * 1000;
+      } catch {
+        localStorage.removeItem('yes_active_workout');
       }
     }
-  }, []);
+    return false;
+  });
 
   const handleResume = () => {
     const saved = localStorage.getItem('yes_active_workout');
