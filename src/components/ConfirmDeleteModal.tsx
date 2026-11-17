@@ -1,4 +1,5 @@
 import React from 'react';
+import { AppIcon } from './AppIcon';
 
 interface ConfirmDeleteModalProps {
   isOpen: boolean;
@@ -21,7 +22,7 @@ export const ConfirmDeleteModal: React.FC<ConfirmDeleteModalProps> = ({
     <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
       <div className="bg-zinc-900 border border-red-500/30 p-6 rounded-3xl w-full max-w-xs space-y-4 text-center shadow-2xl animate-fadeIn">
         <div className="w-12 h-12 bg-red-500/20 text-red-400 rounded-full flex items-center justify-center mx-auto text-xl border border-red-500/30">
-          🗑️
+          <AppIcon icon="🗑️" />
         </div>
         <h3 className="text-base font-bold text-zinc-100">{titulo}</h3>
         <p className="text-xs text-zinc-400 leading-relaxed">{mensaje}</p>
@@ -39,7 +40,7 @@ export const ConfirmDeleteModal: React.FC<ConfirmDeleteModalProps> = ({
             onClick={onConfirm}
             className="py-2.5 bg-red-600 hover:bg-red-500 text-white font-bold rounded-xl text-xs shadow-lg shadow-red-600/20 transition"
           >
-            Sí, eliminar 🗑️
+            Sí, eliminar <AppIcon icon="🗑️" />
           </button>
         </div>
       </div>

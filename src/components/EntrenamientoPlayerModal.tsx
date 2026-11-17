@@ -5,6 +5,7 @@ import { sound } from '../utils/audioAndNotifications';
 import { getLocalDateISO } from '../utils/date';
 import { db } from '../db/database';
 import { useTheme } from '../context/useTheme';
+import { AppIcon } from './AppIcon';
 
 interface Props {
   rutinaNombre: string;
@@ -405,7 +406,7 @@ export const EntrenamientoPlayerModal: React.FC<Props> = ({
                  onClick={() => { setMostrarMenuVolver(false); reiniciarEjercicioActual(); }}
                  className={`w-full py-3 px-4 rounded-2xl text-left font-bold transition flex items-center gap-2.5 ${modalOptBg}`}
                >
-                 <span className="text-base">🔄</span>
+                 <AppIcon icon="🔄" className="text-base" />
                  <div>
                    <span className="block font-black">Reiniciar ejercicio</span>
                    <span className={`text-[10px] ${tema === 'light' ? 'text-zinc-500' : 'text-zinc-400'}`}>Vuelve a empezar desde la primera serie</span>
@@ -417,7 +418,7 @@ export const EntrenamientoPlayerModal: React.FC<Props> = ({
                  disabled={indice === 0}
                  className={`w-full py-3 px-4 rounded-2xl text-left font-bold transition flex items-center gap-2.5 disabled:opacity-40 ${modalOptBg}`}
                >
-                 <span className="text-base">⏮</span>
+                 <AppIcon icon="⏮" className="text-base" />
                  <div>
                    <span className="block font-black">Ir al ejercicio anterior</span>
                    <span className={`text-[10px] ${tema === 'light' ? 'text-zinc-500' : 'text-zinc-400'}`}>Regresa al ejercicio previo</span>
@@ -449,7 +450,7 @@ export const EntrenamientoPlayerModal: React.FC<Props> = ({
        {/* FASE 1: PREGUNTA DE CALENTAMIENTO */}
        {fase === 'calentamiento_opcion' ? (
          <div className="flex-1 flex flex-col items-center justify-center p-6 text-center space-y-6 my-auto animate-fadeIn">
-           <span className="text-4xl">🌸</span>
+           <AppIcon icon="🌸" className="text-4xl" />
            <div className="space-y-2">
              <h2 className="text-xl font-black">¿Cómo quieres calentar hoy?</h2>
              <p className={`text-xs max-w-xs mx-auto ${tema === 'light' ? 'text-zinc-600' : 'text-zinc-400'}`}>
@@ -465,7 +466,7 @@ export const EntrenamientoPlayerModal: React.FC<Props> = ({
                }`}
              >
                <div>
-                 <span className="text-xs font-black block text-pink-500">🚶 Con caminadora</span>
+                 <span className="text-xs font-black block text-pink-500"><AppIcon icon="🚶" /> Con caminadora</span>
                  <span className={`text-[11px] ${tema === 'light' ? 'text-zinc-500' : 'text-zinc-400'}`}>5 min de caminata suave + movilidad específica</span>
                </div>
                <span className="text-pink-500 font-bold text-xs group-hover:translate-x-1 transition">Elegir ›</span>
@@ -478,7 +479,7 @@ export const EntrenamientoPlayerModal: React.FC<Props> = ({
                }`}
              >
                <div>
-                 <span className="text-xs font-black block text-pink-500">🏠 Sin caminadora</span>
+                 <span className="text-xs font-black block text-pink-500"><AppIcon icon="🏠" /> Sin caminadora</span>
                  <span className={`text-[11px] ${tema === 'light' ? 'text-zinc-500' : 'text-zinc-400'}`}>Movilidad articular específica del día</span>
                </div>
                <span className="text-pink-500 font-bold text-xs group-hover:translate-x-1 transition">Elegir ›</span>
@@ -490,7 +491,7 @@ export const EntrenamientoPlayerModal: React.FC<Props> = ({
          <div className="flex-1 flex flex-col items-center justify-center p-6 text-center space-y-6 my-auto animate-fadeIn">
            <div>
              <span className="text-[10px] font-black uppercase text-pink-500 tracking-widest">Fase de Calentamiento</span>
-             <h2 className="text-2xl font-black mt-1">🚶 Caminadora</h2>
+             <h2 className="text-2xl font-black mt-1"><AppIcon icon="🚶" /> Caminadora</h2>
              <p className={`text-xs mt-1 ${tema === 'light' ? 'text-zinc-600' : 'text-zinc-400'}`}>Mantén un ritmo constante y suave.</p>
            </div>
 
@@ -520,7 +521,7 @@ export const EntrenamientoPlayerModal: React.FC<Props> = ({
          /* FASE 3: TRANSICIÓN A MOVILIDAD */
          <div className="flex-1 flex flex-col items-center justify-center p-6 text-center space-y-6 my-auto animate-fadeIn">
            <div className="w-20 h-20 rounded-full bg-pink-500/10 border-2 border-pink-500 flex items-center justify-center text-4xl animate-bounce shadow-xl">
-             ✨
+             <AppIcon icon="✨" />
            </div>
            <div className="space-y-2">
              <span className="text-xs font-black uppercase text-pink-500 tracking-widest">Caminadora Finalizada</span>
@@ -540,7 +541,7 @@ export const EntrenamientoPlayerModal: React.FC<Props> = ({
          /* FASE 4: CELEBRACIÓN */
          <div className="flex-1 flex flex-col items-center justify-center p-6 text-center space-y-6 my-auto animate-fadeIn">
            <div className="w-24 h-24 rounded-full bg-pink-500/10 border-2 border-pink-500 flex items-center justify-center text-5xl animate-bounce shadow-xl shadow-pink-500/20">
-             🏆
+             <AppIcon icon="🏆" />
            </div>
            <div className="space-y-2">
              <span className="text-xs font-black uppercase text-pink-500 tracking-widest">¡Misión Cumplida!</span>
@@ -553,7 +554,7 @@ export const EntrenamientoPlayerModal: React.FC<Props> = ({
              onClick={confirmarFinalizacion}
              className="w-full max-w-sm py-4 bg-pink-500 hover:bg-pink-600 text-white font-black rounded-2xl text-xs shadow-xl shadow-pink-500/30 transition"
            >
-             FINALIZAR Y GUARDAR PROGRESO 🌸
+             FINALIZAR Y GUARDAR PROGRESO <AppIcon icon="🌸" />
            </button>
          </div>
        ) : (
@@ -568,7 +569,7 @@ export const EntrenamientoPlayerModal: React.FC<Props> = ({
              
              <div className="text-center px-2 flex-1">
                <span className="text-[9px] font-black uppercase tracking-widest text-pink-500 block">
-                 {esCalentamientoActual ? '🔥 Calentamiento' : '🍑 Rutina Principal'}
+                 {esCalentamientoActual ? <><AppIcon icon="🔥" /> Calentamiento</> : <><AppIcon icon="🍑" /> Rutina Principal</>}
                </span>
                <h2 className="text-base sm:text-lg font-black tracking-wider uppercase text-pink-500 drop-shadow-sm">
                  {ejercicio.nombre}
@@ -582,7 +583,7 @@ export const EntrenamientoPlayerModal: React.FC<Props> = ({
                onClick={() => { sound.playClick(); setMostrarMenuMusica(!mostrarMenuMusica); }} 
                className={`text-sm p-1.5 rounded-full ${musicaActiva ? 'text-pink-500 bg-pink-500/10' : tema === 'light' ? 'text-zinc-600 bg-zinc-200' : 'text-zinc-400 bg-zinc-800/60'}`}
              >
-               🎵
+               <AppIcon icon="🎵" />
              </button>
 
              {/* MENÚ DE MÚSICA */}
@@ -633,7 +634,7 @@ export const EntrenamientoPlayerModal: React.FC<Props> = ({
                      rel="noopener noreferrer"
                      className="w-full py-2 bg-red-600/20 hover:bg-red-600/30 text-red-500 rounded-xl font-bold flex items-center justify-center gap-1.5 text-[10px] transition border border-red-500/30"
                    >
-                     <span>🎵 Abrir YouTube Music ↗</span>
+                     <span><AppIcon icon="🎵" /> Abrir YouTube Music ↗</span>
                    </a>
                  </div>
                </div>
@@ -653,7 +654,7 @@ export const EntrenamientoPlayerModal: React.FC<Props> = ({
                  onClick={() => setVideoSilenciado(!videoSilenciado)}
                  className="absolute bottom-2 right-2 bg-black/70 hover:bg-black text-white text-[10px] font-bold px-2.5 py-1 rounded-xl backdrop-blur-sm transition z-10 flex items-center gap-1 shadow"
                >
-                 {videoSilenciado ? '🔇 Silenciado' : '🔊 Con Audio'}
+                 <AppIcon icon={videoSilenciado ? '🔇' : '🔊'} /> {videoSilenciado ? 'Silenciado' : 'Con Audio'}
                </button>
              </div>
            </div>
@@ -667,7 +668,7 @@ export const EntrenamientoPlayerModal: React.FC<Props> = ({
                  <div className={`w-full max-w-sm rounded-2xl p-2.5 text-left text-xs space-y-1 border shadow-sm ${cardBg}`}>
                    <div className="flex justify-between items-center text-[10px] font-black uppercase text-pink-500 border-b border-zinc-200 dark:border-zinc-800 pb-1">
                      <span>Meta: {itemActual.reps}</span>
-                     {ejercicio.respiracion && <span className="text-zinc-500 dark:text-zinc-400">🌬️ {ejercicio.respiracion}</span>}
+                     {ejercicio.respiracion && <span className="text-zinc-500 dark:text-zinc-400"><AppIcon icon="🌬️" /> {ejercicio.respiracion}</span>}
                    </div>
                    <p className={`text-[11px] line-clamp-2 ${tema === 'light' ? 'text-zinc-700' : 'text-zinc-200'}`}>• {ejercicio.instrucciones?.[0] || 'Mantén postura firme y controlada.'}</p>
                  </div>
@@ -676,7 +677,7 @@ export const EntrenamientoPlayerModal: React.FC<Props> = ({
                    <div className={`px-4 py-1 rounded-full text-xs font-black uppercase tracking-wider animate-bounce ${
                      esSegundoLado ? 'bg-rose-500 text-white shadow-lg shadow-rose-500/30' : 'bg-pink-500/20 text-pink-500 border border-pink-500/40'
                    }`}>
-                     {esSegundoLado ? '🔄 ¡Cambia de lado / pierna!' : '▶ Primer lado'}
+                     {esSegundoLado ? <><AppIcon icon="🔄" /> ¡Cambia de lado / pierna!</> : <><AppIcon icon="▶" /> Primer lado</>}
                    </div>
                  )}
 
@@ -728,7 +729,7 @@ export const EntrenamientoPlayerModal: React.FC<Props> = ({
                        onClick={repetirSerieActual}
                        className={`py-3 rounded-2xl font-bold text-xs border transition flex items-center justify-center gap-1.5 ${controlBtnBg}`}
                      >
-                       <span>🔄</span>
+                       <AppIcon icon="🔄" />
                        <span>Repetir serie</span>
                      </button>
 
@@ -736,7 +737,7 @@ export const EntrenamientoPlayerModal: React.FC<Props> = ({
                        onClick={saltarDescanso}
                        className="py-3 bg-pink-500 hover:bg-pink-600 text-white font-black rounded-2xl text-xs shadow-lg shadow-pink-500/20 transition flex items-center justify-center gap-1.5"
                      >
-                       <span>⏭</span>
+                       <AppIcon icon="⏭" />
                        <span>Saltar descanso</span>
                      </button>
                    </div>

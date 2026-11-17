@@ -140,10 +140,10 @@ export const SkincareCard: React.FC = () => {
       <div className="flex justify-between items-center">
         <div>
           <span className="text-xs font-semibold tracking-wider text-pink-400 bg-pink-500/10 px-3 py-1 rounded-full border border-pink-500/30">
-            ⭐ ESENCIAL
+            <AppIcon icon="⭐" /> ESENCIAL
           </span>
           <h2 className="text-xl font-bold mt-2 flex items-center gap-2">
-            <span>✨</span> Skincare Dermatológico
+            <AppIcon icon="✨" /> Skincare Dermatológico
           </h2>
         </div>
       </div>
@@ -152,7 +152,7 @@ export const SkincareCard: React.FC = () => {
       <div className="bg-zinc-800/40 border border-zinc-700/50 p-4 rounded-2xl space-y-3">
         <div className="flex justify-between items-center">
           <h3 className="text-xs font-bold text-amber-300 uppercase tracking-wider flex items-center gap-1.5">
-            <span>☀️</span> Rutina de Mañana (AM)
+            <AppIcon icon="☀️" /> Rutina de Mañana (AM)
           </h3>
           <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${completedAM === 3 ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30' : 'bg-zinc-700 text-zinc-300'}`}>
             {completedAM === 3 ? '✓ Completado' : `${completedAM}/3 Pasos`}
@@ -191,7 +191,7 @@ export const SkincareCard: React.FC = () => {
         <div className="flex justify-between items-center">
           <div>
             <h3 className="text-xs font-bold text-amber-300 uppercase tracking-wider flex items-center gap-1.5">
-              <span>🧴</span> Protector Solar (Reaplicaciones)
+              <AppIcon icon="🧴" /> Protector Solar (Reaplicaciones)
             </h3>
             <p className="text-[10px] text-zinc-400 mt-0.5">
               Hoy llevas <strong className="text-amber-400">{sunscreenHistory.length}</strong> {sunscreenHistory.length === 1 ? 'aplicación' : 'aplicaciones'}
@@ -214,7 +214,7 @@ export const SkincareCard: React.FC = () => {
                 key={index}
                 className="bg-zinc-800/80 border border-amber-500/30 text-amber-300 text-[10px] font-mono px-2.5 py-1 rounded-lg flex items-center gap-1"
               >
-                <span>🕒</span> #{index + 1}: {item.time}
+                <AppIcon icon="⏰" /> #{index + 1}: {item.time}
               </span>
             ))}
           </div>
@@ -225,7 +225,7 @@ export const SkincareCard: React.FC = () => {
       <div className="bg-zinc-800/40 border border-zinc-700/50 p-4 rounded-2xl space-y-3">
         <div className="flex justify-between items-center">
           <h3 className="text-xs font-bold text-indigo-300 uppercase tracking-wider flex items-center gap-1.5">
-            <span>🌙</span> Rutina de Noche (PM)
+            <AppIcon icon="🌙" /> Rutina de Noche (PM)
           </h3>
           <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${completedPM === 3 ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30' : 'bg-zinc-700 text-zinc-300'}`}>
             {completedPM === 3 ? '✓ Completado' : `${completedPM}/3 Pasos`}
@@ -262,3 +262,4 @@ export const SkincareCard: React.FC = () => {
     </div>
   );
 };
+import { AppIcon } from './AppIcon';

@@ -4,8 +4,9 @@ import { db, eliminarRegistroMiEspacio, type CheckInMiEspacio } from '../db/data
 import { generarResumenContexto, abrirChatGPT } from '../services/chatgptService';
 import { getLocalDateISO } from '../utils/date';
 import { useTheme } from '../context/useTheme';
+import { BackHomeButton } from './BackHomeButton';
 
-export const MiEspacio: React.FC = () => {
+export const MiEspacio: React.FC<{ onVolver: () => void }> = ({ onVolver }) => {
   const { tema } = useTheme();
 
   const [subVista, setSubVista] = useState<'checkin' | 'pixels'>('checkin');
@@ -139,17 +140,20 @@ export const MiEspacio: React.FC = () => {
           ? 'bg-gradient-to-br from-pink-50 via-purple-50 to-white border-pink-200'
           : 'bg-gradient-to-br from-purple-950/40 to-pink-950/30 border-pink-500/20'
       }`}>
-        <div className="flex justify-between items-center">
-          <div>
-            <h1 className="text-xl font-bold flex items-center gap-2">
-              <span>Mi espacio</span> 🌷
-            </h1>
-            <p className={`text-xs mt-0.5 ${tema === 'light' ? 'text-zinc-500' : 'text-zinc-400'}`}>
-              ¿Cómo estás realmente hoy?
-            </p>
+        <div className="flex flex-wrap justify-between items-center gap-3">
+          <div className="flex items-center gap-2.5">
+            <BackHomeButton onClick={onVolver} />
+            <div>
+              <h1 className="text-xl font-bold flex items-center gap-2">
+                <span>Mi espacio</span> 🌷
+              </h1>
+              <p className={`text-xs mt-0.5 ${tema === 'light' ? 'text-zinc-500' : 'text-zinc-400'}`}>
+                ¿Cómo estás realmente hoy?
+              </p>
+            </div>
           </div>
 
-          <div className="flex bg-zinc-900/10 p-1 rounded-2xl border border-pink-200/40 text-xs font-semibold">
+          <div className="flex max-w-full bg-zinc-900/10 p-1 rounded-2xl border border-pink-200/40 text-xs font-semibold">
             <button
               onClick={() => setSubVista('checkin')}
               className={`px-3 py-1.5 rounded-xl transition ${

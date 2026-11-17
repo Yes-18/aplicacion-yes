@@ -1,7 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { db, eliminarTransaccion, actualizarTransaccion, type TransaccionDinero } from '../db/database';
+import { db, eliminarTransaccion, actualizarTransaccion, type CuentaFinanciera, type TransaccionDinero } from '../db/database';
 import { getLocalDateISO } from '../utils/date';
+import { AppIcon } from './AppIcon';
+import { useTheme } from '../context/useTheme';
+import { BackHomeButton } from './BackHomeButton';
 
 interface CategoriaItem {
   id: string;
@@ -30,6 +33,9 @@ const CATEGORIAS_INGRESO_INICIALES: CategoriaItem[] = [
   { id: '104', nombre: 'Otros', icono: '💵', color: 'bg-amber-500/20 text-amber-300 border-amber-500/30' },
 ];
 
+const ICONOS_CUENTA = ['💳', '🏦', '💵', '📒', '🐷'] as const;
+const CUENTAS_VACIAS: CuentaFinanciera[] = [];
+
 function leerCategorias(key: string, iniciales: CategoriaItem[]): CategoriaItem[] {
   const guardadas = localStorage.getItem(key);
   if (!guardadas) return iniciales;
@@ -44,13 +50,24 @@ function leerCategorias(key: string, iniciales: CategoriaItem[]): CategoriaItem[
   }
 }
 
-export const MoneyManager: React.FC = () => {
+export const MoneyManager: React.FC<{ onVolver: () => void }> = ({ onVolver }) => {
+  const { tema } = useTheme();
   const transacciones = useLiveQuery(
     () => db.finanzas.orderBy('timestamp').reverse().toArray(),
     [],
   ) ?? [];
+  const cuentas = useLiveQuery(
+    () => db.cuentasFinanzas.orderBy('creadaEn').toArray(),
+    [],
+  ) ?? CUENTAS_VACIAS;
   const [vista, setVista] = useState<'diario' | 'calendario' | 'analisis' | 'nuevo'>('diario');
   const [ocultarSaldos, setOcultarSaldos] = useState<boolean>(false);
+  const [cuentaSeleccionadaId, setCuentaSeleccionadaId] = useState<number | null>(null);
+  const [mostrarFormularioCuenta, setMostrarFormularioCuenta] = useState(false);
+  const [nombreCuentaNueva, setNombreCuentaNueva] = useState('');
+  const [iconoCuentaNueva, setIconoCuentaNueva] = useState<string>('💳');
+  const [saldoInicialCuenta, setSaldoInicialCuenta] = useState('0');
+  const [errorCuenta, setErrorCuenta] = useState('');
   
   // Estado para el Límite de Presupuesto Mensual editable
   const [presupuestoMensual, setPresupuestoMensual] = useState<number>(() => {
@@ -72,6 +89,7 @@ export const MoneyManager: React.FC = () => {
   const [nuevaCatNombre, setNuevaCatNombre] = useState<string>('');
   const [nuevaCatIcono, setNuevaCatIcono] = useState<string>('⭐');
   const [nuevaCatTipo, setNuevaCatTipo] = useState<'gasto' | 'ingreso'>('gasto');
+  const [errorCategoria, setErrorCategoria] = useState<string>('');
 
   const [catEditando, setCatEditando] = useState<CategoriaEnEdicion | null>(null);
 
@@ -87,11 +105,15 @@ export const MoneyManager: React.FC = () => {
   const [tipo, setTipo] = useState<'gasto' | 'ingreso'>('gasto');
   const [montoStr, setMontoStr] = useState<string>('0');
   const [concepto, setConcepto] = useState<string>('');
-  const [categoriaSel, setCategoriaSel] = useState<string>('Transporte');
+  const [categoriaSel, setCategoriaSel] = useState<string>(() => categoriasGasto[0]?.nombre ?? '');
   const [fechaRegistro, setFechaRegistro] = useState<string>(() => getLocalDateISO());
 
   // Estado para Edición
   const [editandoTransaccion, setEditandoTransaccion] = useState<TransaccionDinero | null>(null);
+
+  const cuentaSeleccionadaIdActiva = cuentas.some(cuenta => cuenta.id === cuentaSeleccionadaId)
+    ? cuentaSeleccionadaId
+    : cuentas[0]?.id ?? null;
 
   useEffect(() => {
     localStorage.setItem('yes_finanzas_categorias_gasto', JSON.stringify(categoriasGasto));
@@ -125,7 +147,7 @@ export const MoneyManager: React.FC = () => {
 
   const guardarMovimiento = async () => {
     const montoNum = parseFloat(montoStr);
-    if (isNaN(montoNum) || montoNum <= 0) return;
+    if (isNaN(montoNum) || montoNum <= 0 || cuentaSeleccionadaIdActiva === null) return;
     const categorias = tipo === 'gasto' ? categoriasGasto : categoriasIngreso;
     if (!categorias.some(categoria => categoria.nombre === categoriaSel)) return;
 
@@ -135,7 +157,8 @@ export const MoneyManager: React.FC = () => {
       concepto: concepto.trim() || categoriaSel,
       monto: montoNum,
       categoria: categoriaSel,
-      tipo
+      tipo,
+      cuentaId: cuentaSeleccionadaIdActiva,
     });
 
     setMontoStr('0');
@@ -146,7 +169,7 @@ export const MoneyManager: React.FC = () => {
   // Guardar movimiento directo de Ahorro 💎
   const guardarAhorroDirecto = async () => {
     const montoNum = parseFloat(montoAhorroInput);
-    if (isNaN(montoNum) || montoNum <= 0) return;
+    if (isNaN(montoNum) || montoNum <= 0 || cuentaSeleccionadaIdActiva === null) return;
 
     const hoyISO = getLocalDateISO();
 
@@ -156,11 +179,47 @@ export const MoneyManager: React.FC = () => {
       concepto: tipoAccionAhorro === 'ingreso' ? 'Ahorro Guardado 💎' : 'Retiro de Ahorro 💎',
       monto: montoNum,
       categoria: 'Ahorro',
-      tipo: tipoAccionAhorro
+      tipo: tipoAccionAhorro,
+      cuentaId: cuentaSeleccionadaIdActiva,
     });
 
     setMontoAhorroInput('');
     setMostrarModalAhorro(false);
+  };
+
+  const agregarCuenta = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const nombre = nombreCuentaNueva.trim();
+    const saldoInicial = Number(saldoInicialCuenta);
+    if (!nombre) {
+      setErrorCuenta('Escribe un nombre para la cuenta.');
+      return;
+    }
+    if (!Number.isFinite(saldoInicial) || saldoInicial < 0) {
+      setErrorCuenta('El saldo inicial debe ser cero o mayor.');
+      return;
+    }
+    if (cuentas.some(cuenta => cuenta.nombre.toLocaleLowerCase() === nombre.toLocaleLowerCase())) {
+      setErrorCuenta('Ya existe una cuenta con ese nombre.');
+      return;
+    }
+    try {
+      const id = await db.cuentasFinanzas.add({
+        nombre,
+        icono: iconoCuentaNueva,
+        saldoInicial,
+        creadaEn: Date.now(),
+      });
+      setCuentaSeleccionadaId(id);
+      setNombreCuentaNueva('');
+      setIconoCuentaNueva('💳');
+      setSaldoInicialCuenta('0');
+      setErrorCuenta('');
+      setMostrarFormularioCuenta(false);
+    } catch (causa) {
+      console.error('No se pudo crear la cuenta financiera.', causa);
+      setErrorCuenta('No se pudo crear la cuenta. Inténtalo de nuevo.');
+    }
   };
 
   const iniciarEdicion = (item: TransaccionDinero) => {
@@ -189,12 +248,24 @@ export const MoneyManager: React.FC = () => {
 
   // Categorías
   const agregarCategoria = () => {
-    if (!nuevaCatNombre.trim()) return;
+    const nombre = nuevaCatNombre.trim();
+    const categorias = nuevaCatTipo === 'gasto' ? categoriasGasto : categoriasIngreso;
+    if (!nombre) {
+      setErrorCategoria('Escribe un nombre para la categoría.');
+      return;
+    }
+    if (categorias.some(categoria => categoria.nombre.toLocaleLowerCase() === nombre.toLocaleLowerCase())) {
+      setErrorCategoria('Ya existe una categoría con ese nombre.');
+      return;
+    }
+
     const nuevaItem: CategoriaItem = {
       id: Date.now().toString(),
-      nombre: nuevaCatNombre.trim(),
+      nombre,
       icono: nuevaCatIcono || '⭐',
-      color: 'bg-pink-500/20 text-pink-300 border-pink-500/30'
+      color: nuevaCatTipo === 'ingreso'
+        ? 'bg-emerald-100 text-emerald-800 border-emerald-300 dark:bg-emerald-950/50 dark:text-emerald-200 dark:border-emerald-800'
+        : 'bg-red-100 text-red-800 border-red-300 dark:bg-red-950/50 dark:text-red-200 dark:border-red-800'
     };
 
     if (nuevaCatTipo === 'gasto') {
@@ -202,18 +273,26 @@ export const MoneyManager: React.FC = () => {
     } else {
       setCategoriasIngreso([...categoriasIngreso, nuevaItem]);
     }
+    if (tipo === nuevaCatTipo) setCategoriaSel(nuevaItem.nombre);
 
     setNuevaCatNombre('');
+    setErrorCategoria('');
     setMostrarModalCat(false);
   };
 
   const guardarCategoria = async () => {
     if (!catEditando) return;
     const nombre = catEditando.nombre.trim();
-    if (!nombre) return;
+    if (!nombre) {
+      setErrorCategoria('Escribe un nombre para la categoría.');
+      return;
+    }
 
     const categorias = catEditando.tipo === 'gasto' ? categoriasGasto : categoriasIngreso;
-    if (categorias.some(c => c.id !== catEditando.id && c.nombre.toLocaleLowerCase() === nombre.toLocaleLowerCase())) return;
+    if (categorias.some(c => c.id !== catEditando.id && c.nombre.toLocaleLowerCase() === nombre.toLocaleLowerCase())) {
+      setErrorCategoria('Ya existe una categoría con ese nombre.');
+      return;
+    }
 
     const actualizarLista = (lista: CategoriaItem[]) =>
       lista.map(c => c.id === catEditando.id ? { id: c.id, nombre, icono: catEditando.icono, color: c.color } : c);
@@ -236,6 +315,7 @@ export const MoneyManager: React.FC = () => {
     }
 
     setCatEditando(null);
+    setErrorCategoria('');
   };
 
   const eliminarCategoriaLocal = (id: string, tipoCat: 'gasto' | 'ingreso') => {
@@ -254,16 +334,24 @@ export const MoneyManager: React.FC = () => {
     }
   };
 
-  // Cálculos de Totales
-  const totalIngresosGral = transacciones.filter(t => t.tipo === 'ingreso' && t.categoria !== 'Ahorro').reduce((a, b) => a + b.monto, 0);
-  const totalGastosGral = transacciones.filter(t => (t.tipo === 'gasto' || t.tipo === 'abono_moto') && t.categoria !== 'Ahorro').reduce((a, b) => a + b.monto, 0);
-
   // Cálculo Fondo Ahorro Aparte 💎
   const ahorroEntradas = transacciones.filter(t => t.categoria === 'Ahorro' && t.tipo === 'ingreso').reduce((a, b) => a + b.monto, 0);
   const ahorroSalidas = transacciones.filter(t => t.categoria === 'Ahorro' && t.tipo === 'gasto').reduce((a, b) => a + b.monto, 0);
   const totalAhorroCuenta = ahorroEntradas - ahorroSalidas;
 
-  const balance = totalIngresosGral - (totalGastosGral + ahorroEntradas);
+  const calcularSaldoCuenta = (cuenta: CuentaFinanciera) => cuenta.saldoInicial + transacciones
+    .filter(transaccion => transaccion.cuentaId === cuenta.id)
+    .reduce((saldo, transaccion) => {
+      if (transaccion.categoria === 'Ahorro') {
+        return saldo + (transaccion.tipo === 'ingreso' ? -transaccion.monto : transaccion.tipo === 'gasto' ? transaccion.monto : 0);
+      }
+      if (transaccion.tipo === 'ingreso') return saldo + transaccion.monto;
+      if (transaccion.tipo === 'gasto' || transaccion.tipo === 'abono_moto') return saldo - transaccion.monto;
+      return saldo;
+    }, 0);
+  const balance = cuentas.reduce((total, cuenta) => total + calcularSaldoCuenta(cuenta), 0);
+  const movimientosCuentaSeleccionada = transacciones.filter(transaccion => transaccion.cuentaId === cuentaSeleccionadaIdActiva);
+  const cuentaSeleccionada = cuentas.find(cuenta => cuenta.id === cuentaSeleccionadaIdActiva);
 
   const formatMonto = (num: number) => {
     if (ocultarSaldos) return '$••••••';
@@ -306,63 +394,165 @@ export const MoneyManager: React.FC = () => {
         id: `historial-${nombre}`,
         nombre,
         icono: '💸',
-        color: 'bg-pink-500/20 text-pink-300 border-pink-500/30'
+        color: 'bg-red-100 text-red-800 border-red-300 dark:bg-red-950/50 dark:text-red-200 dark:border-red-800'
       }))
   ];
 
   const listaCategoriasActual = tipo === 'ingreso' ? categoriasIngreso : categoriasGasto;
 
   return (
-    <div className="max-w-md mx-auto p-4 space-y-5 text-zinc-100 font-sans pb-28">
+    <div data-finance-theme={tema} className="finance-view w-full max-w-6xl mx-auto p-3 sm:p-4 lg:p-6 space-y-5 text-zinc-900 dark:text-zinc-100 font-sans pb-28">
       
       {/* Header Estilo Money+ */}
-      <div className="bg-gradient-to-r from-pink-950/40 via-purple-950/40 to-pink-950/40 backdrop-blur-md p-5 rounded-3xl border border-pink-500/20 flex justify-between items-center shadow-lg">
-        <div>
-          <span className="text-[10px] uppercase font-bold tracking-widest text-pink-400">Libro Contable</span>
-          <h1 className="text-xl font-bold text-zinc-100 flex items-center gap-2">
-            Money+ YES 🌷
+      <div className={`backdrop-blur-md p-5 rounded-3xl border flex flex-wrap gap-3 justify-between items-center shadow-sm ${
+        tema === 'light'
+          ? 'bg-gradient-to-br from-orange-50 via-white to-orange-50 border-orange-200 text-zinc-900'
+          : 'bg-gradient-to-br from-orange-950/70 via-zinc-900 to-orange-950/40 border-orange-900/80 text-zinc-100'
+      }`}>
+        <div className="flex items-center gap-3">
+        <BackHomeButton onClick={onVolver} color="orange" />
+        <span className={`p-3 rounded-2xl border text-2xl ${tema === 'light' ? 'bg-white border-orange-100' : 'bg-zinc-900 border-zinc-700'}`}>
+            <AppIcon icon="💵" />
+          </span>
+          <div>
+          <span className="text-[10px] uppercase font-bold tracking-widest text-orange-500 dark:text-orange-300">Finanzas personales</span>
+          <h1 className="text-xl font-bold flex items-center gap-2">
+            Dinero & Cuentas
           </h1>
+          </div>
         </div>
         <div className="text-right">
           <div className="flex items-center gap-1.5 justify-end">
-            <span className="text-[10px] text-zinc-400">Disponible</span>
+            <span className="text-[10px] text-zinc-500 dark:text-zinc-400">Total disponible</span>
             <button 
               onClick={() => setOcultarSaldos(!ocultarSaldos)}
-              className="text-xs text-zinc-400 hover:text-pink-300 transition"
+              type="button"
+              className="text-xs text-zinc-500 dark:text-zinc-400 hover:text-orange-500 dark:hover:text-orange-300 transition"
               title="Ocultar/Mostrar saldo"
+              aria-label={ocultarSaldos ? 'Mostrar saldos' : 'Ocultar saldos'}
             >
-              {ocultarSaldos ? '🙈' : '👁️'}
+              <AppIcon icon={ocultarSaldos ? '🙈' : '👁️'} />
             </button>
           </div>
-          <span className={`text-lg font-extrabold ${balance >= 0 ? 'text-pink-300' : 'text-red-400'}`}>
+          <span className={`text-lg font-extrabold ${balance >= 0 ? 'text-emerald-700 dark:text-emerald-300' : 'text-red-700 dark:text-red-300'}`}>
             {formatMonto(balance)}
           </span>
         </div>
       </div>
 
+      <section className={`p-4 rounded-3xl border space-y-3 ${
+        tema === 'light' ? 'bg-white border-zinc-200' : 'bg-zinc-900/80 border-zinc-800'
+      }`}>
+        <div className="flex items-center justify-between gap-2">
+          <div>
+            <h2 className="text-sm font-bold">Mis cuentas</h2>
+            <p className="text-[10px] text-zinc-500 dark:text-zinc-400">Separa efectivo, tarjeta y otras cuentas.</p>
+          </div>
+          <button
+            type="button"
+            onClick={() => { setMostrarFormularioCuenta(!mostrarFormularioCuenta); setErrorCuenta(''); }}
+            className="shrink-0 rounded-xl bg-orange-500 px-3 py-2 text-[10px] font-bold text-white transition hover:bg-orange-600"
+          >
+            + Nueva cuenta
+          </button>
+        </div>
+        {mostrarFormularioCuenta && (
+          <form onSubmit={agregarCuenta} className={`grid grid-cols-1 sm:grid-cols-[1fr_110px_140px_auto] gap-2 rounded-2xl p-3 ${
+            tema === 'light' ? 'bg-zinc-50' : 'bg-zinc-950/70'
+          }`}>
+            <input
+              aria-label="Nombre de la nueva cuenta"
+              value={nombreCuentaNueva}
+              onChange={event => setNombreCuentaNueva(event.target.value)}
+              placeholder="Ej. Tarjeta del banco"
+              maxLength={50}
+              required
+              className="min-w-0 rounded-xl border border-zinc-200 bg-white px-3 py-2 text-xs text-zinc-900 outline-none focus:border-orange-400 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
+            />
+            <label className="flex items-center gap-2 rounded-xl border border-zinc-200 bg-white px-3 dark:border-zinc-700 dark:bg-zinc-900">
+              <AppIcon icon={iconoCuentaNueva} />
+              <select
+                aria-label="Icono de la nueva cuenta"
+                value={iconoCuentaNueva}
+                onChange={event => setIconoCuentaNueva(event.target.value)}
+                className="min-w-0 flex-1 bg-transparent py-2 text-xs text-zinc-900 outline-none dark:text-zinc-100"
+              >
+                {ICONOS_CUENTA.map(icono => (
+                  <option key={icono} value={icono}>{icono}</option>
+                ))}
+              </select>
+            </label>
+            <input
+              aria-label="Saldo inicial"
+              type="number"
+              min="0"
+              step="0.01"
+              value={saldoInicialCuenta}
+              onChange={event => setSaldoInicialCuenta(event.target.value)}
+              placeholder="Saldo inicial"
+              className="min-w-0 rounded-xl border border-zinc-200 bg-white px-3 py-2 text-xs text-zinc-900 outline-none focus:border-orange-400 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
+            />
+            <button type="submit" className="rounded-xl bg-orange-500 px-4 py-2 text-xs font-bold text-white hover:bg-orange-600 dark:bg-orange-500 dark:hover:bg-orange-400">
+              Crear cuenta
+            </button>
+            {errorCuenta && <p role="alert" className="text-xs text-red-600 dark:text-red-300 sm:col-span-4">{errorCuenta}</p>}
+          </form>
+        )}
+        {cuentas.length === 0 ? (
+          <p className="text-xs text-zinc-500 dark:text-zinc-400">Cargando tus cuentas…</p>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+            {cuentas.map(cuenta => (
+              <button
+                type="button"
+                key={cuenta.id}
+                onClick={() => setCuentaSeleccionadaId(cuenta.id ?? null)}
+                aria-pressed={cuenta.id === cuentaSeleccionadaIdActiva}
+                className={`min-w-0 rounded-2xl border p-3 text-left transition ${
+                  cuenta.id === cuentaSeleccionadaIdActiva
+                    ? 'border-orange-500 bg-orange-500 text-white dark:border-orange-500 dark:bg-orange-500 dark:text-white'
+                    : 'border-zinc-200 bg-zinc-50 text-zinc-700 hover:border-orange-200 dark:border-zinc-800 dark:bg-zinc-950/60 dark:text-zinc-300 dark:hover:border-orange-900'
+                }`}
+              >
+                <span className="flex items-center justify-between gap-2">
+                  <span className="flex min-w-0 items-center gap-2">
+                    <AppIcon icon={cuenta.icono} className="text-lg" />
+                    <span className="truncate text-xs font-bold">{cuenta.nombre}</span>
+                  </span>
+                  {cuenta.esPrincipal && <span className="shrink-0 text-[9px] text-zinc-500 dark:text-zinc-400">Principal</span>}
+                </span>
+                <span className="mt-2 block text-sm font-black">{formatMonto(calcularSaldoCuenta(cuenta))}</span>
+              </button>
+            ))}
+          </div>
+        )}
+      </section>
+
       {/* Navegación Interna de Pestañas */}
-      <div className="flex bg-zinc-900/90 p-1.5 rounded-2xl border border-zinc-800 text-xs text-center font-semibold">
+      <div className={`flex bg-zinc-900/90 p-1.5 rounded-2xl border border-zinc-800 text-xs text-center font-semibold ${
+        tema === 'light' ? 'bg-white border-zinc-200' : ''
+      }`}>
         <button
           onClick={() => setVista('diario')}
-          className={`flex-1 py-2 rounded-xl transition ${vista === 'diario' ? 'bg-pink-500/20 text-pink-300 border border-pink-500/30' : 'text-zinc-500'}`}
+          className={`flex-1 py-2 rounded-xl transition ${vista === 'diario' ? 'bg-orange-500 text-white border border-orange-500 shadow-sm' : 'text-zinc-500 dark:text-zinc-400'}`}
         >
           📖 Registro
         </button>
         <button
           onClick={() => setVista('calendario')}
-          className={`flex-1 py-2 rounded-xl transition ${vista === 'calendario' ? 'bg-pink-500/20 text-pink-300 border border-pink-500/30' : 'text-zinc-500'}`}
+          className={`flex-1 py-2 rounded-xl transition ${vista === 'calendario' ? 'bg-orange-500 text-white border border-orange-500 shadow-sm' : 'text-zinc-500 dark:text-zinc-400'}`}
         >
           📅 Calendario
         </button>
         <button
           onClick={() => setVista('analisis')}
-          className={`flex-1 py-2 rounded-xl transition ${vista === 'analisis' ? 'bg-pink-500/20 text-pink-300 border border-pink-500/30' : 'text-zinc-500'}`}
+          className={`flex-1 py-2 rounded-xl transition ${vista === 'analisis' ? 'bg-orange-500 text-white border border-orange-500 shadow-sm' : 'text-zinc-500 dark:text-zinc-400'}`}
         >
           📊 Análisis
         </button>
         <button
           onClick={() => setVista('nuevo')}
-          className="flex-1 py-2 rounded-xl bg-gradient-to-r from-pink-500 to-purple-600 text-white font-bold shadow-md hover:opacity-90 transition"
+          className="flex-1 py-2 rounded-xl bg-orange-500 hover:bg-orange-600 dark:bg-orange-500 dark:hover:bg-orange-400 text-white font-bold shadow-sm transition"
         >
           + Agregar
         </button>
@@ -374,48 +564,57 @@ export const MoneyManager: React.FC = () => {
           
           {/* Cuenta de Ahorros Aparte */}
           <div className="grid grid-cols-1 gap-3">
-            <div className="bg-gradient-to-br from-emerald-950/40 to-teal-950/30 p-3.5 rounded-2xl border border-emerald-500/20 flex justify-between items-center">
+            <div className={`p-3.5 rounded-2xl border flex justify-between items-center ${
+              tema === 'light' ? 'bg-emerald-50 border-emerald-200' : 'bg-emerald-950/30 border-emerald-900/70'
+            }`}>
               <div>
-                <p className="text-[11px] font-bold text-emerald-300 flex items-center gap-1">
-                  <span>💎</span> Mi Ahorro
+                <p className="text-[11px] font-bold text-emerald-800 dark:text-emerald-200 flex items-center gap-2">
+                  <AppIcon icon="🐷" className="text-lg" /> Mi Ahorro
                 </p>
-                <span className="text-sm font-black text-emerald-400">{formatMonto(totalAhorroCuenta)}</span>
+                <span className="text-sm font-black text-emerald-700 dark:text-emerald-300">{formatMonto(totalAhorroCuenta)}</span>
               </div>
               <button
+                type="button"
                 onClick={() => setMostrarModalAhorro(true)}
-                className="text-[10px] bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-2 py-1 rounded-lg font-bold hover:bg-emerald-500/30 transition"
+                className="text-[10px] bg-emerald-100 text-emerald-800 border border-emerald-200 px-3 py-2 rounded-lg font-bold hover:bg-emerald-200 transition dark:bg-emerald-900/50 dark:text-emerald-200 dark:border-emerald-800 dark:hover:bg-emerald-900"
               >
-                + / -
+                Guardar / retirar
               </button>
             </div>
           </div>
 
-          <div className="bg-zinc-900/70 p-4 rounded-3xl border border-zinc-800 space-y-3">
-            <h3 className="text-xs font-bold text-zinc-400 uppercase tracking-wider">Movimientos Recientes</h3>
+          <div className={`p-4 rounded-3xl border space-y-3 ${
+            tema === 'light' ? 'bg-white border-zinc-200' : 'bg-zinc-900/70 border-zinc-800'
+          }`}>
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="text-xs font-bold text-zinc-600 dark:text-zinc-300 uppercase tracking-wider">Movimientos Recientes</h3>
+              <span className="text-[10px] text-zinc-500 dark:text-zinc-400">{cuentaSeleccionada?.nombre ?? 'Selecciona una cuenta'}</span>
+            </div>
             
-            {transacciones.length === 0 ? (
-              <p className="text-xs text-zinc-500 italic text-center py-4">No hay gastos ni ingresos aún.</p>
+            {movimientosCuentaSeleccionada.length === 0 ? (
+              <p className="text-xs text-zinc-500 dark:text-zinc-400 italic text-center py-4">No hay movimientos en esta cuenta todavía.</p>
             ) : (
               <div className="space-y-2.5 max-h-72 overflow-y-auto pr-1">
-                {transacciones.map((t) => {
+                {movimientosCuentaSeleccionada.map((t) => {
                   const catObj = [...categoriasGasto, ...categoriasIngreso].find(c => c.nombre === t.categoria);
-                  const icono = t.categoria === 'Ahorro' ? '💎' : t.tipo === 'ingreso' ? (catObj?.icono || '💵') : (catObj?.icono || '💸');
+                  const icono = t.categoria === 'Ahorro' ? '🐷' : t.tipo === 'ingreso' ? (catObj?.icono || '💵') : (catObj?.icono || '💸');
 
                   return (
-                    <div key={t.id} className="p-3 bg-zinc-950/80 rounded-2xl border border-zinc-800/80 flex justify-between items-center text-xs">
+                    <div key={t.id} className={`p-3 rounded-2xl border flex justify-between items-center text-xs ${
+                      tema === 'light' ? 'bg-zinc-50 border-zinc-200' : 'bg-zinc-950/80 border-zinc-800/80'
+                    }`}>
                       <div className="flex items-center gap-3">
-                        <span className="text-lg p-2 bg-zinc-900 rounded-xl border border-zinc-800">{icono}</span>
+                        <span className={`text-lg p-2 rounded-xl border ${
+                          tema === 'light' ? 'bg-white border-zinc-200' : 'bg-zinc-900 border-zinc-800'
+                        }`}><AppIcon icon={icono} /></span>
                         <div>
-                          <p className="font-semibold text-zinc-200">{t.concepto}</p>
-                          <p className="text-[10px] text-zinc-500">{t.fecha} • {t.categoria}</p>
+                          <p className="font-semibold text-zinc-800 dark:text-zinc-200">{t.concepto}</p>
+                          <p className="text-[10px] text-zinc-500 dark:text-zinc-400">{t.fecha} • {t.categoria}</p>
                         </div>
                       </div>
 
                       <div className="flex items-center gap-2">
-                        <span className={`font-bold ${
-                          t.categoria === 'Ahorro' ? 'text-teal-300' :
-                          t.tipo === 'ingreso' ? 'text-emerald-400' : 'text-pink-400'
-                        }`}>
+                        <span className={`font-bold ${t.tipo === 'ingreso' ? 'text-emerald-700 dark:text-emerald-300' : 'text-red-700 dark:text-red-300'}`}>
                           {t.tipo === 'ingreso' ? '+' : '-'}{formatMonto(t.monto)}
                         </span>
                         
@@ -449,21 +648,28 @@ export const MoneyManager: React.FC = () => {
       {/* MODAL RAPIDO PARA REGISTRAR EN MI AHORRO 💎 */}
       {mostrarModalAhorro && (
         <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-zinc-900 border border-emerald-500/30 p-5 rounded-3xl w-full max-w-sm space-y-4 animate-fadeIn">
-            <h3 className="text-sm font-bold text-emerald-300 flex items-center gap-2">
-              <span>💎</span> Movimiento en Fondo de Ahorro
+          <div className={`border p-5 rounded-3xl w-full max-w-sm space-y-4 animate-fadeIn ${
+            tema === 'light' ? 'bg-white border-emerald-200 text-zinc-900' : 'bg-zinc-900 border-emerald-900 text-zinc-100'
+          }`}>
+            <h3 className="text-sm font-bold text-emerald-800 dark:text-emerald-200 flex items-center gap-2">
+              <AppIcon icon="🐷" /> Movimiento en Mi Ahorro
             </h3>
+            <p className="text-[10px] text-zinc-500 dark:text-zinc-400">
+              Se registra en {cuentaSeleccionada?.nombre ?? 'la cuenta seleccionada'}.
+            </p>
 
             <div className="grid grid-cols-2 gap-2 text-xs">
               <button
+                type="button"
                 onClick={() => setTipoAccionAhorro('ingreso')}
-                className={`py-2 rounded-xl font-bold border ${tipoAccionAhorro === 'ingreso' ? 'bg-emerald-500/20 border-emerald-500 text-emerald-300' : 'bg-zinc-950 border-zinc-800 text-zinc-500'}`}
+                className={`py-2 rounded-xl font-bold border ${tipoAccionAhorro === 'ingreso' ? 'bg-emerald-100 border-emerald-300 text-emerald-800 dark:bg-emerald-950/50 dark:border-emerald-800 dark:text-emerald-200' : 'bg-zinc-100 border-zinc-200 text-zinc-500 dark:bg-zinc-950 dark:border-zinc-800'}`}
               >
                 + Guardar Ahorro
               </button>
               <button
+                type="button"
                 onClick={() => setTipoAccionAhorro('gasto')}
-                className={`py-2 rounded-xl font-bold border ${tipoAccionAhorro === 'gasto' ? 'bg-amber-500/20 border-amber-500 text-amber-300' : 'bg-zinc-950 border-zinc-800 text-zinc-500'}`}
+                className={`py-2 rounded-xl font-bold border ${tipoAccionAhorro === 'gasto' ? 'bg-red-100 border-red-300 text-red-800 dark:bg-red-950/50 dark:border-red-800 dark:text-red-200' : 'bg-zinc-100 border-zinc-200 text-zinc-500 dark:bg-zinc-950 dark:border-zinc-800'}`}
               >
                 - Retirar de Ahorro
               </button>
@@ -477,7 +683,7 @@ export const MoneyManager: React.FC = () => {
                 value={montoAhorroInput}
                 onChange={(e) => setMontoAhorroInput(e.target.value)}
                 placeholder="0.00"
-                className="w-full bg-zinc-950 border border-zinc-800 rounded-xl p-2.5 text-xs text-zinc-100 focus:outline-none focus:border-emerald-500"
+                className="w-full bg-zinc-50 border border-zinc-200 rounded-xl p-2.5 text-xs text-zinc-900 focus:outline-none focus:border-emerald-500 dark:bg-zinc-950 dark:border-zinc-800 dark:text-zinc-100"
               />
             </div>
 
@@ -485,14 +691,14 @@ export const MoneyManager: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setMostrarModalAhorro(false)}
-                className="flex-1 py-2.5 bg-zinc-800 text-zinc-300 font-bold rounded-xl text-xs"
+                className="flex-1 py-2.5 bg-zinc-100 text-zinc-700 font-bold rounded-xl text-xs dark:bg-zinc-800 dark:text-zinc-300"
               >
                 Cancelar
               </button>
               <button
                 type="button"
                 onClick={guardarAhorroDirecto}
-                className="flex-1 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl text-xs"
+                className={`flex-1 py-2.5 text-white font-bold rounded-xl text-xs ${tipoAccionAhorro === 'ingreso' ? 'bg-emerald-700 hover:bg-emerald-800 dark:bg-emerald-600 dark:hover:bg-emerald-500' : 'bg-red-700 hover:bg-red-800 dark:bg-red-600 dark:hover:bg-red-500'}`}
               >
                 Confirmar
               </button>
@@ -537,7 +743,7 @@ export const MoneyManager: React.FC = () => {
       {editandoTransaccion && (
         <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
           <div className="bg-zinc-900 border border-zinc-800 p-5 rounded-3xl w-full max-w-sm space-y-4 animate-fadeIn">
-            <h3 className="text-sm font-bold text-pink-400">✏️ Editar Movimiento</h3>
+            <h3 className="text-sm font-bold text-orange-400">✏️ Editar Movimiento</h3>
 
             <div>
               <label className="text-[11px] text-zinc-400 block mb-1">Concepto / Nota</label>
@@ -545,7 +751,7 @@ export const MoneyManager: React.FC = () => {
                 type="text"
                 value={editandoTransaccion.concepto}
                 onChange={(e) => setEditandoTransaccion({ ...editandoTransaccion, concepto: e.target.value })}
-                className="w-full bg-zinc-950 border border-zinc-800 rounded-xl p-2.5 text-xs text-zinc-100 focus:outline-none focus:border-pink-500"
+                className="w-full bg-zinc-950 border border-zinc-800 rounded-xl p-2.5 text-xs text-zinc-100 focus:outline-none focus:border-orange-500"
               />
             </div>
 
@@ -557,7 +763,7 @@ export const MoneyManager: React.FC = () => {
                   step="0.01"
                   value={editandoTransaccion.monto}
                   onChange={(e) => setEditandoTransaccion({ ...editandoTransaccion, monto: parseFloat(e.target.value) || 0 })}
-                  className="w-full bg-zinc-950 border border-zinc-800 rounded-xl p-2.5 text-xs text-zinc-100 focus:outline-none focus:border-pink-500"
+                  className="w-full bg-zinc-950 border border-zinc-800 rounded-xl p-2.5 text-xs text-zinc-100 focus:outline-none focus:border-orange-500"
                 />
               </div>
 
@@ -567,7 +773,7 @@ export const MoneyManager: React.FC = () => {
                   type="date"
                   value={editandoTransaccion.fecha}
                   onChange={(e) => setEditandoTransaccion({ ...editandoTransaccion, fecha: e.target.value })}
-                  className="w-full bg-zinc-950 border border-zinc-800 rounded-xl p-2.5 text-xs text-zinc-100 focus:outline-none focus:border-pink-500"
+                  className="w-full bg-zinc-950 border border-zinc-800 rounded-xl p-2.5 text-xs text-zinc-100 focus:outline-none focus:border-orange-500"
                 />
               </div>
             </div>
@@ -583,7 +789,7 @@ export const MoneyManager: React.FC = () => {
               <button
                 type="button"
                 onClick={guardarEdicion}
-                className="flex-1 py-2.5 bg-pink-600 hover:bg-pink-500 text-white font-bold rounded-xl text-xs"
+                className="flex-1 py-2.5 bg-orange-500 hover:bg-orange-500 text-white font-bold rounded-xl text-xs"
               >
                 Guardar Cambios
               </button>
@@ -594,22 +800,22 @@ export const MoneyManager: React.FC = () => {
 
       {/* VISTA 2: CALENDARIO MENSUAL 📅 */}
       {vista === 'calendario' && (
-        <div className="bg-zinc-900/80 p-5 rounded-3xl border border-zinc-800 space-y-4">
-          <div className="flex justify-between items-center bg-zinc-950 p-2.5 rounded-2xl border border-zinc-800">
+        <div className={`p-5 rounded-3xl border space-y-4 ${tema === 'light' ? 'bg-white border-zinc-200' : 'bg-zinc-900/80 border-zinc-800'}`}>
+          <div className={`flex justify-between items-center p-2.5 rounded-2xl border ${tema === 'light' ? 'bg-zinc-50 border-zinc-200' : 'bg-zinc-950 border-zinc-800'}`}>
             <button
               onClick={() => setOffsetMes(offsetMes - 1)}
-              className="p-1.5 px-3 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-pink-400 font-bold text-xs"
+              className={`p-1.5 px-3 rounded-xl font-bold text-xs ${tema === 'light' ? 'bg-white hover:bg-orange-50 text-orange-700' : 'bg-zinc-900 hover:bg-zinc-800 text-orange-300'}`}
             >
               ◀ Mes anterior
             </button>
             
-            <span className="text-xs font-bold text-pink-300 capitalize">
+            <span className="text-xs font-bold text-orange-700 dark:text-orange-300 capitalize">
               {mesNombreVisual} {anioVisual}
             </span>
 
             <button
               onClick={() => setOffsetMes(offsetMes + 1)}
-              className="p-1.5 px-3 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-pink-400 font-bold text-xs"
+              className={`p-1.5 px-3 rounded-xl font-bold text-xs ${tema === 'light' ? 'bg-white hover:bg-orange-50 text-orange-700' : 'bg-zinc-900 hover:bg-zinc-800 text-orange-300'}`}
             >
               Siguiente ▶
             </button>
@@ -629,12 +835,14 @@ export const MoneyManager: React.FC = () => {
                 <div
                   key={dia}
                   className={`p-1.5 rounded-xl border flex flex-col items-center justify-between min-h-[52px] ${
-                    esHoy ? 'border-pink-500 bg-pink-950/20' : 'border-zinc-800/80 bg-zinc-950/60'
+                    esHoy
+                      ? 'border-orange-400 bg-orange-50 dark:border-orange-700 dark:bg-orange-950/20'
+                      : 'border-zinc-200 bg-white dark:border-zinc-800/80 dark:bg-zinc-950/60'
                   }`}
                 >
-                  <span className={`text-[10px] font-bold ${esHoy ? 'text-pink-400' : 'text-zinc-400'}`}>{dia}</span>
+                  <span className={`text-[10px] font-bold ${esHoy ? 'text-orange-700 dark:text-orange-300' : 'text-zinc-600 dark:text-zinc-400'}`}>{dia}</span>
                   {gastoDia > 0 ? (
-                    <span className="text-[9px] font-extrabold text-pink-300 bg-pink-500/20 px-1 py-0.5 rounded-md w-full truncate">
+                    <span className="text-[9px] font-extrabold text-red-800 bg-red-100 px-1 py-0.5 rounded-md w-full truncate dark:text-red-200 dark:bg-red-500/20">
                       ${gastoDia < 1000 ? gastoDia : `${(gastoDia/1000).toFixed(1)}k`}
                     </span>
                   ) : (
@@ -649,19 +857,23 @@ export const MoneyManager: React.FC = () => {
 
       {/* VISTA 3: NUEVO MOVIMIENTO */}
       {vista === 'nuevo' && (
-        <div className="bg-zinc-900/90 backdrop-blur-md p-5 rounded-3xl border border-pink-500/20 space-y-4 shadow-xl animate-fadeIn">
+        <div className={`backdrop-blur-md p-5 rounded-3xl border space-y-4 shadow-xl animate-fadeIn ${
+          tema === 'light' ? 'bg-white border-zinc-200' : 'bg-zinc-900/90 border-zinc-800'
+        }`}>
           <div className="grid grid-cols-2 gap-2 text-xs">
             <button
+              type="button"
               onClick={() => cambiarTipo('gasto')}
-              className={`py-2 rounded-xl font-bold border ${tipo === 'gasto' ? 'bg-pink-500/20 border-pink-500 text-pink-300' : 'bg-zinc-950 border-zinc-800 text-zinc-500'}`}
+              className={`py-2 rounded-xl font-bold border ${tipo === 'gasto' ? 'bg-red-100 border-red-300 text-red-800 dark:bg-red-950/50 dark:border-red-800 dark:text-red-200' : 'bg-zinc-50 border-zinc-200 text-zinc-500 dark:bg-zinc-950 dark:border-zinc-800'}`}
             >
-              💸 Gasto
+              <span className="text-red-700 dark:text-red-300">−</span> Gasto
             </button>
             <button
+              type="button"
               onClick={() => cambiarTipo('ingreso')}
-              className={`py-2 rounded-xl font-bold border ${tipo === 'ingreso' ? 'bg-emerald-500/20 border-emerald-500 text-emerald-300' : 'bg-zinc-950 border-zinc-800 text-zinc-500'}`}
+              className={`py-2 rounded-xl font-bold border ${tipo === 'ingreso' ? 'bg-emerald-100 border-emerald-300 text-emerald-800 dark:bg-emerald-950/50 dark:border-emerald-800 dark:text-emerald-200' : 'bg-zinc-50 border-zinc-200 text-zinc-500 dark:bg-zinc-950 dark:border-zinc-800'}`}
             >
-              💵 Ingreso
+              <span className="text-emerald-700 dark:text-emerald-300">+</span> Ingreso
             </button>
           </div>
 
@@ -671,13 +883,28 @@ export const MoneyManager: React.FC = () => {
               type="date"
               value={fechaRegistro}
               onChange={(e) => setFechaRegistro(e.target.value)}
-              className="bg-zinc-900 border border-zinc-800 rounded-lg p-1 text-zinc-200 text-xs focus:outline-none focus:border-pink-500"
+              className="bg-zinc-900 border border-zinc-800 rounded-lg p-1 text-zinc-200 text-xs focus:outline-none focus:border-orange-500"
             />
           </div>
 
+          <label className="block space-y-1">
+            <span className="text-[11px] text-zinc-500 dark:text-zinc-400 font-medium">Cuenta donde registrar</span>
+            <select
+              aria-label="Cuenta del movimiento"
+              value={cuentaSeleccionadaIdActiva ?? ''}
+              onChange={event => setCuentaSeleccionadaId(event.target.value ? Number(event.target.value) : null)}
+              className="w-full rounded-xl border border-zinc-200 bg-white px-3 py-2 text-xs text-zinc-900 focus:outline-none focus:border-orange-400 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-100"
+              required
+            >
+              {cuentas.map(cuenta => (
+                <option key={cuenta.id} value={cuenta.id}>{cuenta.nombre}</option>
+              ))}
+            </select>
+          </label>
+
           <div className="bg-zinc-950 p-4 rounded-2xl border border-zinc-800 text-right space-y-1">
             <span className="text-[10px] text-zinc-500 uppercase tracking-wider block">Monto a registrar</span>
-            <span className="text-3xl font-black text-pink-400">${montoStr}</span>
+            <span className={`text-3xl font-black ${tipo === 'ingreso' ? 'text-emerald-700 dark:text-emerald-300' : 'text-red-700 dark:text-red-300'}`}>${montoStr}</span>
           </div>
 
           <div>
@@ -687,9 +914,10 @@ export const MoneyManager: React.FC = () => {
                   type="button"
                   onClick={() => {
                     setNuevaCatTipo(tipo === 'ingreso' ? 'ingreso' : 'gasto');
+                    setErrorCategoria('');
                     setMostrarModalCat(true);
                   }}
-                  className="text-[10px] text-pink-400 font-bold underline hover:text-pink-300"
+                  className="text-[10px] text-orange-400 font-bold underline hover:text-orange-300"
                 >
                   + Nueva Categoría
                 </button>
@@ -702,10 +930,14 @@ export const MoneyManager: React.FC = () => {
                       type="button"
                       onClick={() => setCategoriaSel(cat.nombre)}
                       className={`w-full p-2.5 rounded-2xl border flex flex-col items-center gap-1 transition ${
-                        categoriaSel === cat.nombre ? cat.color + ' scale-105 shadow-md' : 'bg-zinc-950/60 border-zinc-800/80 text-zinc-400'
+                        categoriaSel === cat.nombre
+                          ? (tipo === 'ingreso'
+                            ? 'bg-emerald-100 text-emerald-800 border-emerald-300 dark:bg-emerald-950/50 dark:text-emerald-200 dark:border-emerald-800'
+                            : 'bg-red-100 text-red-800 border-red-300 dark:bg-red-950/50 dark:text-red-200 dark:border-red-800') + ' scale-105 shadow-md'
+                          : 'bg-zinc-50 border-zinc-200 text-zinc-500 dark:bg-zinc-950/60 dark:border-zinc-800/80 dark:text-zinc-400'
                       }`}
                     >
-                      <span className="text-xl">{cat.icono}</span>
+                      <AppIcon icon={cat.icono} className="text-xl" />
                       <span className="text-[10px] font-bold truncate max-w-[80px]">{cat.nombre}</span>
                     </button>
 
@@ -713,6 +945,7 @@ export const MoneyManager: React.FC = () => {
                       type="button"
                       onClick={(e) => {
                         e.stopPropagation();
+                        setErrorCategoria('');
                         setCatEditando({ ...cat, nombreAnterior: cat.nombre, tipo });
                       }}
                       className="absolute top-1 left-1 bg-zinc-900 text-zinc-400 hover:text-amber-300 rounded-full w-4 h-4 text-[9px] border border-zinc-700 flex items-center justify-center opacity-80"
@@ -742,7 +975,7 @@ export const MoneyManager: React.FC = () => {
             value={concepto}
             onChange={(e) => setConcepto(e.target.value)}
             placeholder="Nota o detalle (opcional)..."
-            className="w-full bg-zinc-950 border border-zinc-800 rounded-2xl p-3 text-xs text-zinc-200 focus:outline-none focus:border-pink-500"
+            className="w-full bg-zinc-950 border border-zinc-800 rounded-2xl p-3 text-xs text-zinc-200 focus:outline-none focus:border-orange-500"
           />
 
           <div className="grid grid-cols-4 gap-2 pt-2">
@@ -761,8 +994,12 @@ export const MoneyManager: React.FC = () => {
               </button>
             ))}
             <button
+              type="button"
               onClick={guardarMovimiento}
-              className="col-span-3 py-3 bg-gradient-to-r from-pink-500 to-purple-600 text-white font-black rounded-2xl shadow-lg shadow-pink-500/20 text-sm"
+              disabled={cuentaSeleccionadaIdActiva === null}
+              className={`col-span-3 py-3 text-white font-black rounded-2xl shadow-sm text-sm disabled:opacity-50 ${
+                tipo === 'ingreso' ? 'bg-emerald-700 hover:bg-emerald-800 dark:bg-emerald-600 dark:hover:bg-emerald-500' : 'bg-red-700 hover:bg-red-800 dark:bg-red-600 dark:hover:bg-red-500'
+              }`}
             >
               ✓ Confirmar
             </button>
@@ -774,17 +1011,21 @@ export const MoneyManager: React.FC = () => {
       {catEditando && (
         <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
           <div className="bg-zinc-900 border border-zinc-800 p-5 rounded-3xl w-full max-w-sm space-y-4 animate-fadeIn">
-            <h3 className="text-sm font-bold text-pink-400">✏️ Editar categoría</h3>
+            <h3 className="text-sm font-bold text-orange-400">✏️ Editar categoría</h3>
 
             <div>
               <label className="text-[11px] text-zinc-400 block mb-1">Nombre</label>
               <input
                 type="text"
                 value={catEditando.nombre}
-                onChange={(e) => setCatEditando({ ...catEditando, nombre: e.target.value })}
-                className="w-full bg-zinc-950 border border-zinc-800 rounded-xl p-2.5 text-xs text-zinc-100 focus:outline-none focus:border-pink-500"
+                onChange={(e) => {
+                  setCatEditando({ ...catEditando, nombre: e.target.value });
+                  setErrorCategoria('');
+                }}
+                className="w-full bg-zinc-950 border border-zinc-800 rounded-xl p-2.5 text-xs text-zinc-100 focus:outline-none focus:border-orange-500"
               />
             </div>
+            {errorCategoria && <p className="text-[11px] text-red-400">{errorCategoria}</p>}
 
             <div>
               <label className="text-[11px] text-zinc-400 block mb-1">Icono (Emoji)</label>
@@ -792,7 +1033,7 @@ export const MoneyManager: React.FC = () => {
                 type="text"
                 value={catEditando.icono}
                 onChange={(e) => setCatEditando({ ...catEditando, icono: e.target.value })}
-                className="w-full bg-zinc-950 border border-zinc-800 rounded-xl p-3 text-center text-2xl text-zinc-100 focus:outline-none focus:border-pink-500"
+                className="w-full bg-zinc-950 border border-zinc-800 rounded-xl p-3 text-center text-2xl text-zinc-100 focus:outline-none focus:border-orange-500"
               />
             </div>
 
@@ -807,7 +1048,7 @@ export const MoneyManager: React.FC = () => {
               <button
                 type="button"
                 onClick={guardarCategoria}
-                className="flex-1 py-2.5 bg-pink-600 hover:bg-pink-500 text-white font-bold rounded-xl text-xs"
+                className="flex-1 py-2.5 bg-orange-500 hover:bg-orange-500 text-white font-bold rounded-xl text-xs"
               >
                 Guardar Cambios
               </button>
@@ -820,18 +1061,22 @@ export const MoneyManager: React.FC = () => {
       {mostrarModalCat && (
         <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
           <div className="bg-zinc-900 border border-zinc-800 p-5 rounded-3xl w-full max-w-sm space-y-4 animate-fadeIn">
-            <h3 className="text-sm font-bold text-pink-400">✨ Nueva Categoría de {nuevaCatTipo}</h3>
+            <h3 className="text-sm font-bold text-orange-400">✨ Nueva Categoría de {nuevaCatTipo}</h3>
 
             <div>
               <label className="text-[11px] text-zinc-400 block mb-1">Nombre de la categoría</label>
               <input
                 type="text"
                 value={nuevaCatNombre}
-                onChange={(e) => setNuevaCatNombre(e.target.value)}
+                onChange={(e) => {
+                  setNuevaCatNombre(e.target.value);
+                  setErrorCategoria('');
+                }}
                 placeholder="Ej. Libros, Ropa, Regalo..."
-                className="w-full bg-zinc-950 border border-zinc-800 rounded-xl p-2.5 text-xs text-zinc-100 focus:outline-none focus:border-pink-500"
+                className="w-full bg-zinc-950 border border-zinc-800 rounded-xl p-2.5 text-xs text-zinc-100 focus:outline-none focus:border-orange-500"
               />
             </div>
+            {errorCategoria && <p className="text-[11px] text-red-400">{errorCategoria}</p>}
 
             <div>
               <label className="text-[11px] text-zinc-400 block mb-1">Icono (Emoji)</label>
@@ -840,7 +1085,7 @@ export const MoneyManager: React.FC = () => {
                 value={nuevaCatIcono}
                 onChange={(e) => setNuevaCatIcono(e.target.value)}
                 placeholder="Ej. 📚, 👔, 🎁"
-                className="w-full bg-zinc-950 border border-zinc-800 rounded-xl p-2.5 text-xs text-zinc-100 focus:outline-none focus:border-pink-500 text-center text-lg"
+                className="w-full bg-zinc-950 border border-zinc-800 rounded-xl p-2.5 text-xs text-zinc-100 focus:outline-none focus:border-orange-500 text-center text-lg"
               />
             </div>
 
@@ -855,7 +1100,7 @@ export const MoneyManager: React.FC = () => {
               <button
                 type="button"
                 onClick={agregarCategoria}
-                className="flex-1 py-2.5 bg-pink-600 hover:bg-pink-500 text-white font-bold rounded-xl text-xs"
+                className="flex-1 py-2.5 bg-orange-500 hover:bg-orange-500 text-white font-bold rounded-xl text-xs"
               >
                 Agregar Categoría
               </button>
@@ -867,34 +1112,34 @@ export const MoneyManager: React.FC = () => {
       {/* VISTA 4: ANÁLISIS DE GASTOS Y EDITAR PRESUPUESTO MENSUAL 📊 */}
       {vista === 'analisis' && (
         <div className="space-y-4">
-          <div className="flex justify-between items-center bg-zinc-900/90 p-3 rounded-2xl border border-zinc-800 text-xs">
+          <div className={`flex justify-between items-center p-3 rounded-2xl border text-xs ${tema === 'light' ? 'bg-white border-zinc-200' : 'bg-zinc-900/90 border-zinc-800'}`}>
             <button
               onClick={() => setOffsetMes(offsetMes - 1)}
-              className="px-2.5 py-1 bg-zinc-950 text-pink-400 rounded-xl border border-zinc-800 font-bold"
+              className={`px-2.5 py-1 rounded-xl border font-bold ${tema === 'light' ? 'bg-zinc-50 text-orange-700 border-zinc-200' : 'bg-zinc-950 text-orange-300 border-zinc-800'}`}
             >
               ◀
             </button>
-            <span className="font-bold text-pink-300 capitalize">{mesNombreVisual} {anioVisual}</span>
+            <span className="font-bold text-orange-700 dark:text-orange-300 capitalize">{mesNombreVisual} {anioVisual}</span>
             <button
               onClick={() => setOffsetMes(offsetMes + 1)}
-              className="px-2.5 py-1 bg-zinc-950 text-pink-400 rounded-xl border border-zinc-800 font-bold"
+              className={`px-2.5 py-1 rounded-xl border font-bold ${tema === 'light' ? 'bg-zinc-50 text-orange-700 border-zinc-200' : 'bg-zinc-950 text-orange-300 border-zinc-800'}`}
             >
               ▶
             </button>
           </div>
 
           {/* Barra de Presupuesto Mensual con opción de Edición ✏️ */}
-          <div className="bg-zinc-900/80 p-5 rounded-3xl border border-zinc-800 space-y-3">
+          <div className={`p-5 rounded-3xl border space-y-3 ${tema === 'light' ? 'bg-white border-zinc-200' : 'bg-zinc-900/80 border-zinc-800'}`}>
             <div className="flex justify-between items-center text-xs">
               <div className="flex items-center gap-2">
-                <span className="font-bold text-pink-400">Presupuesto de {mesNombreVisual}</span>
+                <span className="font-bold text-orange-400">Presupuesto de {mesNombreVisual}</span>
                 <button
                   type="button"
                   onClick={() => {
                     setNuevoPresupuestoInput(presupuestoMensual.toString());
                     setEditandoPresupuesto(true);
                   }}
-                  className="text-zinc-400 hover:text-pink-300 transition text-[11px]"
+                  className="text-zinc-400 hover:text-orange-300 transition text-[11px]"
                   title="Editar presupuesto límite"
                 >
                   ✏️
@@ -907,7 +1152,7 @@ export const MoneyManager: React.FC = () => {
               <div 
                 className={`h-full transition-all duration-500 rounded-full ${
                   porcentajePresupuesto > 90 ? 'bg-red-500' :
-                  porcentajePresupuesto > 70 ? 'bg-amber-500' : 'bg-gradient-to-r from-pink-500 to-purple-500'
+                  porcentajePresupuesto > 70 ? 'bg-amber-500' : 'bg-gradient-to-r from-red-400 to-rose-600'
                 }`}
                 style={{ width: `${porcentajePresupuesto}%` }}
               />
@@ -923,7 +1168,7 @@ export const MoneyManager: React.FC = () => {
           {editandoPresupuesto && (
             <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
               <div className="bg-zinc-900 border border-zinc-800 p-5 rounded-3xl w-full max-w-sm space-y-4 animate-fadeIn">
-                <h3 className="text-sm font-bold text-pink-400">✏️ Cambiar Presupuesto Mensual</h3>
+                <h3 className="text-sm font-bold text-orange-400">✏️ Cambiar Presupuesto Mensual</h3>
 
                 <div>
                   <label className="text-[11px] text-zinc-400 block mb-1">Nuevo Límite de Gastos ($ MXN)</label>
@@ -931,7 +1176,7 @@ export const MoneyManager: React.FC = () => {
                     type="number"
                     value={nuevoPresupuestoInput}
                     onChange={(e) => setNuevoPresupuestoInput(e.target.value)}
-                    className="w-full bg-zinc-950 border border-zinc-800 rounded-xl p-2.5 text-xs text-zinc-100 focus:outline-none focus:border-pink-500"
+                    className="w-full bg-zinc-950 border border-zinc-800 rounded-xl p-2.5 text-xs text-zinc-100 focus:outline-none focus:border-orange-500"
                   />
                 </div>
 
@@ -952,7 +1197,7 @@ export const MoneyManager: React.FC = () => {
                       }
                       setEditandoPresupuesto(false);
                     }}
-                    className="flex-1 py-2.5 bg-pink-600 hover:bg-pink-500 text-white font-bold rounded-xl text-xs"
+                    className="flex-1 py-2.5 bg-orange-500 hover:bg-orange-500 text-white font-bold rounded-xl text-xs"
                   >
                     Guardar
                   </button>
@@ -961,8 +1206,8 @@ export const MoneyManager: React.FC = () => {
             </div>
           )}
 
-          <div className="bg-zinc-900/80 p-5 rounded-3xl border border-zinc-800 space-y-4">
-            <h3 className="text-xs font-bold text-pink-400 uppercase tracking-wider">Gastos por Categoría</h3>
+          <div className={`p-5 rounded-3xl border space-y-4 ${tema === 'light' ? 'bg-white border-zinc-200' : 'bg-zinc-900/80 border-zinc-800'}`}>
+            <h3 className="text-xs font-bold text-orange-400 uppercase tracking-wider">Gastos por Categoría</h3>
 
             {gastosMesSeleccionado.length === 0 ? (
               <p className="text-xs text-zinc-500 italic text-center py-2">No hay gastos registrados en {mesNombreVisual}.</p>
@@ -981,14 +1226,14 @@ export const MoneyManager: React.FC = () => {
                     <div key={cat.id} className="space-y-1 text-xs">
                       <div className="flex justify-between items-center text-zinc-300 font-medium">
                         <span className="flex items-center gap-2">
-                          <span>{cat.icono}</span>
+                          <AppIcon icon={cat.icono} />
                           <span>{cat.nombre}</span>
                         </span>
-                        <span className="font-bold">{formatMonto(totalCat)} ({porcentaje}%)</span>
+                        <span className="font-bold text-red-700 dark:text-red-300">{formatMonto(totalCat)} ({porcentaje}%)</span>
                       </div>
                       <div className="w-full h-2 bg-zinc-950 rounded-full overflow-hidden">
                         <div 
-                          className="h-full bg-gradient-to-r from-pink-500 to-purple-500 rounded-full transition-all duration-500"
+                          className="h-full bg-gradient-to-r from-red-500 to-orange-600 rounded-full transition-all duration-500"
                           style={{ width: `${porcentaje}%` }}
                         />
                       </div>

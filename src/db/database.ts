@@ -29,6 +29,16 @@ export interface TransaccionDinero {
   monto: number;
   categoria: string;
   tipo: 'ingreso' | 'gasto' | 'abono_moto' | 'ahorro';
+  cuentaId?: number;
+}
+
+export interface CuentaFinanciera {
+  id?: number;
+  nombre: string;
+  icono: string;
+  saldoInicial: number;
+  creadaEn: number;
+  esPrincipal?: boolean;
 }
 
 export interface MetaAccion {
@@ -96,6 +106,115 @@ export interface EntrenamientoLog {
   rutinaNombre: string;
   modo: '15min' | 'completa';
   ejerciciosCount: number;
+}
+
+export interface MateriaAcademica {
+  id?: number;
+  nombre: string;
+  creadoEn: number;
+}
+
+export interface PendienteAcademico {
+  id?: number;
+  titulo: string;
+  tipo: 'tarea' | 'examen' | 'fecha_importante';
+  materiaId?: number;
+  fecha: string;
+  prioridad: 'alta' | 'media' | 'baja';
+  completado: boolean;
+}
+
+export interface ProyectoUniversitario {
+  id?: number;
+  nombre: string;
+  etapa: string;
+  notas?: string;
+  progreso: number;
+  actualizadoEn: number;
+}
+
+export interface SesionEstudio {
+  id?: number;
+  fecha: string;
+  tema: string;
+  habilidad: 'Python' | 'Ciberseguridad' | 'Inglés' | 'Otra';
+  minutos: number;
+  timestamp: number;
+}
+
+export type CategoriaDiario = 'pensamientos' | 'experiencias' | 'aprendizajes' | 'preocupaciones' | 'reflexiones' | 'carta_futuro';
+
+export interface EntradaDiario {
+  id?: number;
+  titulo: string;
+  descripcion: string;
+  fecha: string;
+  categoria: CategoriaDiario;
+  etiquetas: string[];
+  fotografia?: string;
+  favorita: boolean;
+  timestamp: number;
+}
+
+export type CategoriaCrecimiento = 'cualidad' | 'logro' | 'inseguridad' | 'pregunta' | 'afirmacion' | 'me_gusta' | 'mejorar';
+
+export interface RegistroCrecimiento {
+  id?: number;
+  categoria: CategoriaCrecimiento;
+  contenido: string;
+  respuesta?: string;
+  fecha: string;
+  timestamp: number;
+}
+
+export interface HabitoPersonal {
+  id?: number;
+  nombre: string;
+  frecuencia: 'diaria' | 'semanal' | 'personalizada';
+  diasSemana: number[];
+  horario?: string;
+  minimo: string;
+  intermedio: string;
+  completo: string;
+  recordatorio?: string;
+  pausado: boolean;
+  creadoEn: number;
+}
+
+export interface RegistroHabitoPersonal {
+  id?: number;
+  habitoId: number;
+  fecha: string;
+  nivel: 'minimo' | 'intermedio' | 'completo' | 'omitido';
+  motivo?: string;
+  timestamp: number;
+}
+
+export type CategoriaEspiritual = 'versiculo' | 'reflexion' | 'oracion' | 'peticion' | 'agradecimiento' | 'lectura' | 'ensenanza' | 'objetivo';
+
+export interface RegistroEspiritual {
+  id?: number;
+  categoria: CategoriaEspiritual;
+  titulo: string;
+  contenido: string;
+  referencia?: string;
+  completado: boolean;
+  fecha: string;
+  timestamp: number;
+}
+
+export type TipoAprendizaje = 'libro' | 'curso' | 'video' | 'podcast' | 'tema';
+
+export interface RegistroAprendizaje {
+  id?: number;
+  tipo: TipoAprendizaje;
+  titulo: string;
+  estado: 'pendiente' | 'leyendo' | 'terminado';
+  progreso?: string;
+  objetivo?: string;
+  notas?: string;
+  fecha: string;
+  timestamp: number;
 }
 
 // Estilo & Yo Pro Universal
@@ -229,10 +348,21 @@ export class YesDatabase extends Dexie {
   privateNotes!: Table<PrivateNote>;
   miEspacio!: Table<CheckInMiEspacio>;
   finanzas!: Table<TransaccionDinero>;
+  cuentasFinanzas!: Table<CuentaFinanciera>;
   metas!: Table<MetaItem>;
   planificador!: Table<ActividadPlanificador>;
   disponibilidad!: Table<BloqueDisponibilidad>;
   entrenamientos!: Table<EntrenamientoLog>;
+  materiasAcademicas!: Table<MateriaAcademica>;
+  pendientesAcademicos!: Table<PendienteAcademico>;
+  proyectosUniversitarios!: Table<ProyectoUniversitario>;
+  sesionesEstudio!: Table<SesionEstudio>;
+  diarioPersonal!: Table<EntradaDiario>;
+  registrosCrecimiento!: Table<RegistroCrecimiento>;
+  habitosPersonales!: Table<HabitoPersonal>;
+  registrosHabitosPersonales!: Table<RegistroHabitoPersonal>;
+  registrosEspirituales!: Table<RegistroEspiritual>;
+  aprendizajesPersonales!: Table<RegistroAprendizaje>;
 
   perfilesEstilo!: Table<PerfilEstilo>;
   productosEstilo!: Table<ProductoEstilo>;
@@ -260,6 +390,111 @@ export class YesDatabase extends Dexie {
       planificador: '++id, fechaISO, estado, prioridad, tipoHorario, metaId',
       disponibilidad: '++id, diaSemana, esOcupado',
       entrenamientos: '++id, fecha, rutinaNombre, modo',
+      perfilesEstilo: '++id, tipo, actualizadoEn',
+      productosEstilo: '++id, area, categoria, favorito, creadoEn',
+      bibliotecaEstilo: '++id, area, estado, timestamp',
+      rutinasCabello: '++id, tipo, frecuente',
+      recetasCabello: '++id, nombre, estado',
+      planCabello: '++id, fechaISO, completado',
+      registrosEstilo: '++id, area, categoria, fecha, timestamp',
+      outfitsEstilo: '++id, categoria, favorito, fechaCreacion, timestamp',
+      maquillajeItems: '++id, categoria, timestamp',
+      evolucionRegistros: '++id, categoria, fecha, timestamp',
+      visionPersonal: '++id, actualizadoEn',
+    });
+
+    this.version(14).stores({
+      habitLogs: '++id, date, habitId, completed, timestamp',
+      moodLogs: '++id, date, mood, timestamp',
+      financeLogs: '++id, date, category, type, timestamp',
+      privateNotes: '++id, date, category, timestamp',
+      miEspacio: '++id, fecha, timestamp',
+      finanzas: '++id, fecha, timestamp, tipo, categoria',
+      metas: '++id, area, estado, prioridad',
+      planificador: '++id, fechaISO, estado, prioridad, tipoHorario, metaId',
+      disponibilidad: '++id, diaSemana, esOcupado',
+      entrenamientos: '++id, fecha, rutinaNombre, modo',
+      materiasAcademicas: '++id, nombre, creadoEn',
+      pendientesAcademicos: '++id, fecha, tipo, materiaId, prioridad, completado',
+      proyectosUniversitarios: '++id, actualizadoEn',
+      sesionesEstudio: '++id, fecha, habilidad, timestamp',
+      perfilesEstilo: '++id, tipo, actualizadoEn',
+      productosEstilo: '++id, area, categoria, favorito, creadoEn',
+      bibliotecaEstilo: '++id, area, estado, timestamp',
+      rutinasCabello: '++id, tipo, frecuente',
+      recetasCabello: '++id, nombre, estado',
+      planCabello: '++id, fechaISO, completado',
+      registrosEstilo: '++id, area, categoria, fecha, timestamp',
+      outfitsEstilo: '++id, categoria, favorito, fechaCreacion, timestamp',
+      maquillajeItems: '++id, categoria, timestamp',
+      evolucionRegistros: '++id, categoria, fecha, timestamp',
+      visionPersonal: '++id, actualizadoEn',
+    });
+
+    this.version(15).stores({
+      habitLogs: '++id, date, habitId, completed, timestamp',
+      moodLogs: '++id, date, mood, timestamp',
+      financeLogs: '++id, date, category, type, timestamp',
+      privateNotes: '++id, date, category, timestamp',
+      miEspacio: '++id, fecha, timestamp',
+      finanzas: '++id, fecha, timestamp, tipo, categoria, cuentaId',
+      cuentasFinanzas: '++id, nombre, creadaEn',
+      metas: '++id, area, estado, prioridad',
+      planificador: '++id, fechaISO, estado, prioridad, tipoHorario, metaId',
+      disponibilidad: '++id, diaSemana, esOcupado',
+      entrenamientos: '++id, fecha, rutinaNombre, modo',
+      materiasAcademicas: '++id, nombre, creadoEn',
+      pendientesAcademicos: '++id, fecha, tipo, materiaId, prioridad, completado',
+      proyectosUniversitarios: '++id, actualizadoEn',
+      sesionesEstudio: '++id, fecha, habilidad, timestamp',
+      perfilesEstilo: '++id, tipo, actualizadoEn',
+      productosEstilo: '++id, area, categoria, favorito, creadoEn',
+      bibliotecaEstilo: '++id, area, estado, timestamp',
+      rutinasCabello: '++id, tipo, frecuente',
+      recetasCabello: '++id, nombre, estado',
+      planCabello: '++id, fechaISO, completado',
+      registrosEstilo: '++id, area, categoria, fecha, timestamp',
+      outfitsEstilo: '++id, categoria, favorito, fechaCreacion, timestamp',
+      maquillajeItems: '++id, categoria, timestamp',
+      evolucionRegistros: '++id, categoria, fecha, timestamp',
+      visionPersonal: '++id, actualizadoEn',
+    }).upgrade(async transaction => {
+      const cuentas = transaction.table('cuentasFinanzas');
+      const finanzas = transaction.table('finanzas');
+      const cuentaId = await cuentas.add({
+        nombre: 'Libro contable',
+        icono: '📒',
+        saldoInicial: 0,
+        creadaEn: Date.now(),
+        esPrincipal: true,
+      });
+      await finanzas.toCollection().modify(movimiento => {
+        movimiento.cuentaId = cuentaId as number;
+      });
+    });
+
+    this.version(16).stores({
+      habitLogs: '++id, date, habitId, completed, timestamp',
+      moodLogs: '++id, date, mood, timestamp',
+      financeLogs: '++id, date, category, type, timestamp',
+      privateNotes: '++id, date, category, timestamp',
+      miEspacio: '++id, fecha, timestamp',
+      finanzas: '++id, fecha, timestamp, tipo, categoria, cuentaId',
+      cuentasFinanzas: '++id, nombre, creadaEn',
+      metas: '++id, area, estado, prioridad',
+      planificador: '++id, fechaISO, estado, prioridad, tipoHorario, metaId',
+      disponibilidad: '++id, diaSemana, esOcupado',
+      entrenamientos: '++id, fecha, rutinaNombre, modo',
+      materiasAcademicas: '++id, nombre, creadoEn',
+      pendientesAcademicos: '++id, fecha, tipo, materiaId, prioridad, completado',
+      proyectosUniversitarios: '++id, actualizadoEn',
+      sesionesEstudio: '++id, fecha, habilidad, timestamp',
+      diarioPersonal: '++id, fecha, categoria, favorita, timestamp',
+      registrosCrecimiento: '++id, categoria, fecha, timestamp',
+      habitosPersonales: '++id, frecuencia, pausado, creadoEn',
+      registrosHabitosPersonales: '++id, habitoId, fecha, nivel, timestamp',
+      registrosEspirituales: '++id, categoria, fecha, completado, timestamp',
+      aprendizajesPersonales: '++id, tipo, estado, fecha, timestamp',
       perfilesEstilo: '++id, tipo, actualizadoEn',
       productosEstilo: '++id, area, categoria, favorito, creadoEn',
       bibliotecaEstilo: '++id, area, estado, timestamp',

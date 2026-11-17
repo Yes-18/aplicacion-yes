@@ -1,6 +1,11 @@
 import React from 'react';
+import { useLiveQuery } from 'dexie-react-hooks';
 import { useTheme } from '../context/useTheme';
+import { db } from '../db/database';
+import { getLocalDateISO } from '../utils/date';
 import { sound } from '../utils/audioAndNotifications';
+import { AppIcon } from './AppIcon';
+import { useCareerModuleConfig } from '../hooks/useCareerModuleConfig';
 
 interface Saludo {
   titulo: string;
@@ -43,7 +48,18 @@ interface HomeDashboardProps {
 
 export const HomeDashboard: React.FC<HomeDashboardProps> = ({ onNavigateArea }) => {
   const { tema } = useTheme();
+  const careerConfig = useCareerModuleConfig();
   const saludoDinamico = saludoInicial;
+  const hoyISO = getLocalDateISO();
+  const pendientesCarrera = useLiveQuery(
+    () => db.pendientesAcademicos.filter(pendiente => !pendiente.completado).count(),
+    [],
+  ) ?? 0;
+  const sesionesEstudioHoy = useLiveQuery(
+    () => db.sesionesEstudio.where('fecha').equals(hoyISO).toArray(),
+    [hoyISO],
+  ) ?? [];
+  const minutosEstudioHoy = sesionesEstudioHoy.reduce((total, sesion) => total + sesion.minutos, 0);
 
   const areasDeVida = [
     { 
@@ -51,69 +67,64 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({ onNavigateArea }) 
       nombre: 'Cuerpo & Salud', 
       icono: '🏋️', 
       desc: 'Rutinas y bienestar', 
-      bgClass: tema === 'light' ? 'bg-emerald-50/80 border-emerald-200 text-emerald-900' : 'bg-emerald-950/30 border-emerald-500/40 text-emerald-100',
-      iconBg: 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30'
+      color: '#EC4899',
     },
     { 
       id: 'finanzas', 
       nombre: 'Finanzas', 
       icono: '💰', 
       desc: 'Presupuesto y ahorro', 
-      bgClass: tema === 'light' ? 'bg-amber-50/80 border-amber-200 text-amber-900' : 'bg-amber-950/30 border-amber-500/40 text-amber-100',
-      iconBg: 'bg-amber-500/20 text-amber-400 border-amber-500/30'
+      color: '#F97316',
     },
     { 
       id: 'estilo', 
       nombre: 'Estilo & Yo', 
       icono: '✨', 
       desc: 'Skincare y autocuidado', 
-      bgClass: tema === 'light' ? 'bg-purple-50/80 border-purple-200 text-purple-900' : 'bg-purple-950/30 border-purple-500/40 text-purple-100',
-      iconBg: 'bg-purple-500/20 text-purple-400 border-purple-500/30'
+      color: '#8B5CF6',
     },
     { 
       id: 'carrera', 
-      nombre: 'Carrera & Estudio', 
+      nombre: careerConfig.nombre,
       icono: '💼', 
       desc: 'Universidad y proyectos', 
-      bgClass: tema === 'light' ? 'bg-blue-50/80 border-blue-200 text-blue-900' : 'bg-blue-950/30 border-blue-500/40 text-blue-100',
-      iconBg: 'bg-blue-500/20 text-blue-400 border-blue-500/30'
+      color: '#2563EB',
     },
     { 
       id: 'mente', 
       nombre: 'Mente & Crecimiento', 
       icono: '🧠', 
       desc: 'Lectura y desarrollo', 
-      bgClass: tema === 'light' ? 'bg-indigo-50/80 border-indigo-200 text-indigo-900' : 'bg-indigo-950/30 border-indigo-500/40 text-indigo-100',
-      iconBg: 'bg-indigo-500/20 text-indigo-400 border-indigo-500/30'
+      color: '#14B8A6',
     },
     { 
       id: 'relaciones', 
       nombre: 'Relaciones', 
       icono: '❤️', 
       desc: 'Familia y pareja', 
-      bgClass: tema === 'light' ? 'bg-rose-50/80 border-rose-200 text-rose-900' : 'bg-rose-950/30 border-rose-500/40 text-rose-100',
-      iconBg: 'bg-rose-500/20 text-rose-400 border-rose-500/30'
+      color: '#E11D48',
     },
   ];
 
   return (
-    <div className="max-w-md md:max-w-xl mx-auto space-y-4 animate-fadeIn pb-12">
+    <div className="w-full max-w-6xl mx-auto space-y-5 animate-fadeIn pb-12">
       
       {/* 🌷 TARJETA PRINCIPAL */}
-      <div 
+      <button
+        type="button"
         onClick={() => { sound.playClick(); onNavigateArea('espacio'); }}
-        className={`p-4 rounded-3xl border cursor-pointer transition-all hover:scale-[1.01] shadow-md flex items-center justify-between ${
-          tema === 'light' 
-            ? 'bg-gradient-to-r from-pink-50 via-rose-50 to-white border-pink-200 text-pink-950' 
-            : 'bg-gradient-to-r from-pink-950/40 via-purple-950/30 to-zinc-900 border-pink-500/40 text-white'
+        className={`w-full text-left p-4 rounded-3xl border cursor-pointer transition-all hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400 flex items-center justify-between ${
+          tema === 'light'
+            ? 'bg-white border-zinc-200 text-zinc-900'
+            : 'bg-zinc-900 border-zinc-800 text-white'
         }`}
       >
         <div className="flex items-center gap-3.5">
-          <span className="text-2xl p-2.5 bg-pink-500/20 rounded-2xl border border-pink-500/30 shadow-inner block">
-            🌷
+          <span className={`text-2xl p-2.5 rounded-2xl border shadow-inner block ${tema === 'light' ? 'bg-rose-50 border-rose-200' : 'bg-rose-950/50 border-rose-800/70'}`}>
+            <AppIcon icon="🌷" />
           </span>
           <div className="space-y-0.5">
-            <span className="text-[9px] font-black uppercase tracking-wider text-pink-500 block">
+            <span className="text-[9px] font-black uppercase tracking-wider text-rose-600 dark:text-rose-300 block">
               Tu Refugio Diario
             </span>
             <h2 className="text-xs font-black tracking-tight leading-tight">
@@ -124,8 +135,8 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({ onNavigateArea }) 
             </p>
           </div>
         </div>
-        <span className="text-xs font-bold text-pink-500 pl-2">›</span>
-      </div>
+        <span className="text-xs font-bold text-rose-600 dark:text-rose-300 pl-2">›</span>
+      </button>
 
       {/* 🌎 ÁREAS DE TU VIDA (Adaptativo: 2 columnas en móvil, 3 en pantallas grandes) */}
       <div className="space-y-2.5">
@@ -136,34 +147,57 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({ onNavigateArea }) 
           </div>
         </div>
 
-        <div className="grid grid-cols-2 md:grid-cols-3 gap-2.5">
+        <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3">
           {areasDeVida.map((area) => (
-            <div
+            <button
               key={area.id}
+              type="button"
               onClick={() => {
                 sound.playClick();
                 onNavigateArea(area.id);
               }}
-              className={`p-3.5 rounded-3xl border cursor-pointer transition-all hover:scale-[1.02] shadow-sm flex flex-col items-center text-center justify-between ${
-                area.bgClass
+              className={`w-full min-h-36 p-3.5 rounded-3xl border cursor-pointer transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400 flex flex-col items-center text-center justify-center ${
+                tema === 'light' ? 'text-zinc-900' : 'text-zinc-100'
               }`}
+              style={{
+                backgroundColor: tema === 'light'
+                  ? `color-mix(in srgb, ${area.color} 12%, var(--bg-card))`
+                  : `color-mix(in srgb, ${area.color} 13%, var(--bg-main))`,
+                borderColor: tema === 'light'
+                  ? `color-mix(in srgb, ${area.color} 72%, white)`
+                  : `color-mix(in srgb, ${area.color} 62%, var(--bg-main))`,
+              }}
             >
-              <span className={`text-2xl p-3 rounded-2xl border ${area.iconBg} shadow-sm my-1 block`}>
-                {area.icono}
+              <span
+                className="text-2xl p-3 rounded-2xl border shadow-sm my-1 block"
+                style={{
+                  backgroundColor: tema === 'light'
+                    ? `color-mix(in srgb, ${area.color} 18%, var(--bg-main))`
+                    : `color-mix(in srgb, ${area.color} 22%, var(--bg-main))`,
+                  borderColor: tema === 'light'
+                    ? `color-mix(in srgb, ${area.color} 72%, white)`
+                    : `color-mix(in srgb, ${area.color} 68%, var(--bg-main))`,
+                }}
+              >
+                <AppIcon icon={area.icono} color={area.color} />
               </span>
 
               <div className="w-full mt-1">
                 <h4 className="text-xs font-black tracking-tight">{area.nombre}</h4>
-                <p className="text-[9px] opacity-75 leading-tight mt-0.5">{area.desc}</p>
+                <p className="text-[9px] opacity-75 leading-tight mt-0.5">
+                  {area.id === 'carrera'
+                    ? `${careerConfig.descripcion} · ${pendientesCarrera} pendientes · ${minutosEstudioHoy} min hoy`
+                    : area.desc}
+                </p>
               </div>
-            </div>
+            </button>
           ))}
         </div>
       </div>
 
       {/* Frase Motivacional */}
       <div className={`p-3 rounded-2xl border text-center text-[11px] italic ${
-        tema === 'light' ? 'bg-pink-50/50 border-pink-100 text-zinc-600' : 'bg-zinc-900/40 border-zinc-800 text-zinc-400'
+        tema === 'light' ? 'bg-white border-zinc-200 text-zinc-600' : 'bg-zinc-900 border-zinc-800 text-zinc-300'
       }`}>
         “No se trata de ser perfecta, se trata de ser constante contigo misma.” 🌷
       </div>

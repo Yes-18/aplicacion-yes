@@ -4,8 +4,12 @@ import { db } from '../db/database';
 import type { ActividadPlanificador, EntrenamientoLog } from '../db/database';
 import { getLocalDateISO } from '../utils/date';
 import { useTheme } from '../context/useTheme';
+import { useCareerModuleConfig } from '../hooks/useCareerModuleConfig';
+import { AppIcon } from './AppIcon';
+import { BackHomeButton } from './BackHomeButton';
 
 interface Props {
+  onVolver: () => void;
   onNavigate?: (tab: 'plan', seccion?: 'metas') => void;
 }
 
@@ -15,8 +19,9 @@ interface ProgresoDiario {
   skincarePM: boolean;
 }
 
-export const ProgresoView: React.FC<Props> = ({ onNavigate }) => {
+export const ProgresoView: React.FC<Props> = ({ onVolver, onNavigate }) => {
   const { tema } = useTheme();
+  const careerConfig = useCareerModuleConfig();
 
   const [subVista, setSubVista] = useState<'principal' | 'historial'>('principal');
   const [filtroHistorial, setFiltroHistorial] = useState<string>('Todas');
@@ -25,6 +30,21 @@ export const ProgresoView: React.FC<Props> = ({ onNavigate }) => {
     () => db.planificador.where('fechaISO').equals(hoyISO).toArray(),
     [hoyISO],
   ) ?? [];
+  const pendientesAcademicos = useLiveQuery(
+    () => db.pendientesAcademicos.toArray(),
+    [],
+  ) ?? [];
+  const proyectosUniversitarios = useLiveQuery(
+    () => db.proyectosUniversitarios.toArray(),
+    [],
+  ) ?? [];
+  const sesionesEstudio = useLiveQuery(
+    () => db.sesionesEstudio.toArray(),
+    [],
+  ) ?? [];
+  const sesionesEstudioHoy = sesionesEstudio.filter(sesion => sesion.fecha === hoyISO);
+  const minutosEstudioHoy = sesionesEstudioHoy.reduce((total, sesion) => total + sesion.minutos, 0);
+  const pendientesAcademicosAbiertos = pendientesAcademicos.filter(pendiente => !pendiente.completado);
   
   const [progresoDiario, setProgresoDiario] = useState<ProgresoDiario>(() => {
     const fecha = getLocalDateISO();
@@ -87,8 +107,8 @@ export const ProgresoView: React.FC<Props> = ({ onNavigate }) => {
   const totalTareas = actividadesHoy.length + totalVasosAgua + 1; 
   const completadasTareas = completadasCount + vasosAgua + (skincarePM ? 1 : 0);
   
-  const totalActividadesGlobal = totalTareas + entrenamientosHoy.length;
-  const completadasGlobal = completadasTareas + entrenamientosHoy.length;
+  const totalActividadesGlobal = totalTareas + entrenamientosHoy.length + sesionesEstudioHoy.length;
+  const completadasGlobal = completadasTareas + entrenamientosHoy.length + sesionesEstudioHoy.length;
 
   const porcentajeCalculado = totalActividadesGlobal > 0 
     ? Math.min(100, Math.round((completadasGlobal / totalActividadesGlobal) * 100)) 
@@ -99,7 +119,8 @@ export const ProgresoView: React.FC<Props> = ({ onNavigate }) => {
     const d = new Date();
     d.setDate(hoyReal.getDate() - hoyReal.getDay() + i + 1);
     const fechaStr = getLocalDateISO(d);
-    const huboActividad = entrenamientos.some(e => e.fecha === fechaStr);
+    const huboActividad = entrenamientos.some(e => e.fecha === fechaStr)
+      || sesionesEstudio.some(sesion => sesion.fecha === fechaStr);
 
     return {
       letra: ['D', 'L', 'M', 'M', 'J', 'V', 'S'][d.getDay()],
@@ -115,7 +136,8 @@ export const ProgresoView: React.FC<Props> = ({ onNavigate }) => {
   if (subVista === 'historial') {
     return (
       <div className="max-w-md mx-auto space-y-4 font-sans pb-28 animate-fadeIn p-4">
-        <div className="flex items-center gap-3 pt-2">
+        <div className="flex items-center gap-2.5 pt-2">
+          <BackHomeButton onClick={onVolver} />
           <button 
             type="button"
             onClick={() => setSubVista('principal')}
@@ -124,7 +146,7 @@ export const ProgresoView: React.FC<Props> = ({ onNavigate }) => {
             ←
           </button>
           <div>
-            <h1 className="text-xl font-black">Historial de actividad 🌷</h1>
+            <h1 className="text-xl font-black">Historial de actividad <AppIcon icon="🌷" /></h1>
             <p className={`text-xs ${subText}`}>Aquí puedes ver todas tus actividades completadas.</p>
           </div>
         </div>
@@ -178,7 +200,7 @@ export const ProgresoView: React.FC<Props> = ({ onNavigate }) => {
             entrenamientos.map((item) => (
               <div key={item.id} className={`p-3.5 rounded-3xl border flex items-center justify-between shadow-sm ${cardBg}`}>
                 <div className="flex items-center gap-3">
-                  <span className="text-2xl p-2 bg-pink-50 dark:bg-zinc-800 rounded-2xl">🍑</span>
+                  <span className="text-2xl p-2 bg-pink-50 dark:bg-zinc-800 rounded-2xl"><AppIcon icon="🍑" /></span>
                   <div>
                     <span className="text-[10px] font-bold text-pink-500 block">{item.fecha}</span>
                     <h4 className="text-sm font-black">{item.rutinaNombre}</h4>
@@ -198,7 +220,7 @@ export const ProgresoView: React.FC<Props> = ({ onNavigate }) => {
                     className="p-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-500 transition text-xs"
                     title="Eliminar registro"
                   >
-                    🗑️
+                    <AppIcon icon="🗑️" />
                   </button>
                 </div>
               </div>
@@ -217,13 +239,16 @@ export const ProgresoView: React.FC<Props> = ({ onNavigate }) => {
           ? 'bg-gradient-to-br from-pink-50/70 via-rose-50/40 to-white border-pink-200 text-zinc-900'
           : 'bg-gradient-to-br from-purple-950/40 to-pink-950/30 border-pink-500/20 text-white'
       }`}>
-        <div>
-          <h1 className="text-lg font-black flex items-center gap-1.5">
-            <span>Progreso</span> 📊
-          </h1>
-          <p className={`text-xs mt-0.5 ${subText}`}>
-            Tu avance constante y real, paso a paso 💖
-          </p>
+        <div className="flex items-center gap-2.5">
+          <BackHomeButton onClick={onVolver} />
+          <div>
+            <h1 className="text-lg font-black flex items-center gap-1.5">
+              <span>Progreso</span> <AppIcon icon="📊" />
+            </h1>
+            <p className={`text-xs mt-0.5 ${subText}`}>
+              Tu avance constante y real, paso a paso 💖
+            </p>
+          </div>
         </div>
 
         <div className="flex items-center gap-5 pt-1">
@@ -269,13 +294,13 @@ export const ProgresoView: React.FC<Props> = ({ onNavigate }) => {
           <div className={`p-2.5 rounded-2xl shadow-xs ${
             tema === 'light' ? 'bg-white/90 border border-pink-200/60 text-zinc-800' : 'bg-zinc-900/60 text-white border border-zinc-800/80'
           }`}>
-            <span className="text-pink-600 dark:text-pink-400 block text-sm font-black">⏱ {minutosActivosHoy} min</span>
+            <span className="text-pink-600 dark:text-pink-400 block text-sm font-black"><AppIcon icon="⏱" /> {minutosActivosHoy} min</span>
             <span className={`text-[10px] font-semibold ${tema === 'light' ? 'text-zinc-500' : 'text-zinc-400'}`}>Tiempo activo</span>
           </div>
           <div className={`p-2.5 rounded-2xl shadow-xs ${
             tema === 'light' ? 'bg-white/90 border border-pink-200/60 text-zinc-800' : 'bg-zinc-900/60 text-white border border-zinc-800/80'
           }`}>
-            <span className="text-pink-600 dark:text-pink-400 block text-sm font-black">🔥 {caloriasHoy}</span>
+            <span className="text-pink-600 dark:text-pink-400 block text-sm font-black"><AppIcon icon="🔥" /> {caloriasHoy}</span>
             <span className={`text-[10px] font-semibold ${tema === 'light' ? 'text-zinc-500' : 'text-zinc-400'}`}>Calorías</span>
           </div>
         </div>
@@ -325,7 +350,7 @@ export const ProgresoView: React.FC<Props> = ({ onNavigate }) => {
       <div className={`p-4 rounded-3xl border space-y-3 shadow-sm ${cardBg}`}>
         <div className="flex justify-between items-center">
           <h2 className="text-xs font-bold uppercase tracking-wider text-pink-500">
-            🎯 Avance de Mis Metas
+            <AppIcon icon="🎯" /> Avance de Mis Metas
           </h2>
           <button 
             type="button"
@@ -347,7 +372,7 @@ export const ProgresoView: React.FC<Props> = ({ onNavigate }) => {
               return (
                 <div key={meta.id} className="space-y-1">
                   <div className="flex justify-between font-bold">
-                    <span>{meta.icono || '🎯'} {meta.nombre}</span>
+                    <span><AppIcon icon={meta.icono || '🎯'} /> {meta.nombre}</span>
                     <span className="text-pink-500">{meta.progreso || 0}%</span>
                   </div>
                   {meta.area && (
@@ -363,17 +388,42 @@ export const ProgresoView: React.FC<Props> = ({ onNavigate }) => {
         </div>
       </div>
 
+      {/* CARRERA & ESTUDIO */}
+      <div className={`p-4 rounded-3xl border space-y-3 shadow-sm ${cardBg}`}>
+        <div className="flex items-center justify-between">
+          <h2 className="text-xs font-bold uppercase tracking-wider text-blue-500">
+            <AppIcon icon="💼" /> {careerConfig.nombre}
+          </h2>
+          <span className={`text-[10px] ${subText}`}>{proyectosUniversitarios.length} proyectos</span>
+        </div>
+        <div className="grid grid-cols-2 gap-2 text-center">
+          <div className="rounded-2xl bg-blue-500/10 p-3">
+            <strong className="block text-sm text-blue-500">{minutosEstudioHoy} min</strong>
+            <span className={`text-[10px] ${subText}`}>de estudio hoy</span>
+          </div>
+          <div className="rounded-2xl bg-amber-500/10 p-3">
+            <strong className="block text-sm text-amber-500">{pendientesAcademicosAbiertos.length}</strong>
+            <span className={`text-[10px] ${subText}`}>pendientes abiertos</span>
+          </div>
+        </div>
+        {sesionesEstudioHoy.length > 0 && (
+          <p className={`text-[10px] ${subText}`}>
+            Hoy repasaste {sesionesEstudioHoy.map(sesion => sesion.habilidad).filter((habilidad, index, habilidades) => habilidades.indexOf(habilidad) === index).join(', ')}.
+          </p>
+        )}
+      </div>
+
       {/* AUTOCUIDADO DE HOY */}
       <div className={`p-4 rounded-3xl border space-y-3 shadow-sm ${cardBg}`}>
         <h2 className="text-xs font-bold uppercase tracking-wider text-pink-500">
-          🌷 Autocuidado de hoy
+          <AppIcon icon="🌷" /> Autocuidado de hoy
         </h2>
 
         <div className={`p-3 rounded-2xl border flex justify-between items-center text-xs ${
           tema === 'light' ? 'bg-blue-50/70 border-blue-200 text-zinc-800' : 'bg-zinc-950 border-zinc-800 text-white'
         }`}>
           <div className="flex items-center gap-3">
-            <span className={`text-xl p-2 rounded-xl ${tema === 'light' ? 'bg-blue-100 text-blue-700' : 'bg-blue-950/60 text-blue-400'}`}>💧</span>
+            <span className={`text-xl p-2 rounded-xl ${tema === 'light' ? 'bg-blue-100 text-blue-700' : 'bg-blue-950/60 text-blue-400'}`}><AppIcon icon="💧" /></span>
             <div>
               <p className="font-bold">Beber agua</p>
               <p className={`text-[10px] ${subText}`}>{vasosAgua} de {totalVasosAgua} vasos</p>
@@ -402,7 +452,7 @@ export const ProgresoView: React.FC<Props> = ({ onNavigate }) => {
           tema === 'light' ? 'bg-purple-50/70 border-purple-200 text-zinc-800' : 'bg-zinc-950 border-zinc-800 text-white'
         }`}>
           <div className="flex items-center gap-3">
-            <span className={`text-xl p-2 rounded-xl ${tema === 'light' ? 'bg-purple-100 text-purple-700' : 'bg-purple-950/60 text-purple-400'}`}>🌙</span>
+            <span className={`text-xl p-2 rounded-xl ${tema === 'light' ? 'bg-purple-100 text-purple-700' : 'bg-purple-950/60 text-purple-400'}`}><AppIcon icon="🌙" /></span>
             <div>
               <p className="font-bold">Skincare noche</p>
               <p className={`text-[10px] ${subText}`}>10:00 p.m.</p>
@@ -426,7 +476,7 @@ export const ProgresoView: React.FC<Props> = ({ onNavigate }) => {
       <div className={`p-4 rounded-3xl border space-y-3 shadow-sm ${cardBg}`}>
         <div className="flex justify-between items-center">
           <h2 className="text-xs font-bold uppercase tracking-wider text-pink-500">
-            🍑 Actividad Reciente
+            <AppIcon icon="🍑" /> Actividad Reciente
           </h2>
           <button 
             type="button"
@@ -446,7 +496,7 @@ export const ProgresoView: React.FC<Props> = ({ onNavigate }) => {
             entrenamientos.slice(0, 1).map((item) => (
               <div key={item.id} className={`p-3 rounded-2xl border text-xs flex justify-between items-center ${tema === 'light' ? 'bg-pink-50/40 border-pink-200' : 'bg-zinc-950/40 border-zinc-800/80'}`}>
                 <div className="flex items-center gap-3">
-                  <span className="text-xl p-1.5 bg-pink-100 dark:bg-zinc-800 rounded-xl">🍑</span>
+                  <span className="text-xl p-1.5 bg-pink-100 dark:bg-zinc-800 rounded-xl"><AppIcon icon="🍑" /></span>
                   <div>
                     <span className="text-[10px] font-bold text-pink-600 dark:text-pink-400 block">{item.fecha}</span>
                     <span className="font-black text-xs block">{item.rutinaNombre}</span>
@@ -458,7 +508,7 @@ export const ProgresoView: React.FC<Props> = ({ onNavigate }) => {
                   className="p-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-500 transition text-[10px]"
                   title="Eliminar"
                 >
-                  🗑️
+                  <AppIcon icon="🗑️" />
                 </button>
               </div>
             ))
@@ -471,7 +521,7 @@ export const ProgresoView: React.FC<Props> = ({ onNavigate }) => {
         <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
           <div className={`w-full max-w-xs p-5 rounded-3xl border shadow-xl space-y-4 text-center ${cardBg}`}>
             <div className="w-12 h-12 rounded-full bg-rose-500/10 text-rose-500 flex items-center justify-center mx-auto text-xl">
-              🗑️
+              <AppIcon icon="🗑️" />
             </div>
             <div className="space-y-1">
               <h3 className="text-sm font-black">¿Eliminar actividad?</h3>

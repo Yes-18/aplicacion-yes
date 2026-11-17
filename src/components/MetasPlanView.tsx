@@ -5,6 +5,8 @@ import { useTheme } from '../context/useTheme';
 import { sound, solicitarPermisoNotificaciones, emitirNotificacionDispositivo, type TipoSonido } from '../utils/audioAndNotifications';
 import { getCurrentTimestamp, getLocalDateISO } from '../utils/date';
 import { useDeviceType } from '../hooks/useDeviceType';
+import { AppIcon } from './AppIcon';
+import { BackHomeButton } from './BackHomeButton';
 
 interface MetasPlanViewProps {
   onVolver: () => void;
@@ -708,17 +710,8 @@ export const MetasPlanView: React.FC<MetasPlanViewProps> = ({
       }`}>
         <div className="flex justify-between items-center">
           <div className="flex items-center gap-2.5">
-            <button
-              type="button"
-              onClick={onVolver}
-              className="w-9 h-9 rounded-2xl bg-pink-500/20 border border-pink-500/30 flex items-center justify-center text-pink-400 text-lg hover:scale-105 transition"
-            >
-              🎯
-            </button>
+            <BackHomeButton onClick={onVolver} />
             <div>
-              <button type="button" onClick={onVolver} className="text-[11px] text-pink-500 hover:underline font-bold block -mb-0.5">
-                ‹ Inicio
-              </button>
               <h1 className="text-base font-bold tracking-tight">Plan (El Camino)</h1>
             </div>
           </div>
@@ -820,7 +813,7 @@ export const MetasPlanView: React.FC<MetasPlanViewProps> = ({
           }`}>
             <div className="flex items-center gap-3">
               <div className="w-12 h-12 rounded-2xl bg-zinc-950 border border-zinc-800 flex items-center justify-center text-2xl">
-                {metaSeleccionadaDetalle.icono || '🎯'}
+                <AppIcon icon={metaSeleccionadaDetalle.icono || '🎯'} className="text-2xl" />
               </div>
               <div>
                 <h2 className="text-base font-bold text-zinc-100">{metaSeleccionadaDetalle.nombre}</h2>
@@ -988,7 +981,7 @@ export const MetasPlanView: React.FC<MetasPlanViewProps> = ({
                         <div className={`w-11 h-11 rounded-2xl border flex items-center justify-center text-xl ${
                           estaCompletada ? 'bg-emerald-950/30 border-emerald-800/40' : 'bg-zinc-950 border-zinc-800'
                         }`}>
-                          {meta.icono || '🎯'}
+                          <AppIcon icon={meta.icono || '🎯'} className="text-lg" />
                         </div>
                         <div>
                           <div className="flex items-center gap-2">
@@ -1380,7 +1373,7 @@ export const MetasPlanView: React.FC<MetasPlanViewProps> = ({
                   {elementosDelDia.habitosDelDia.map((hab, idx) => (
                     <div key={idx} className="p-2.5 bg-zinc-950/80 rounded-xl border border-zinc-800 flex items-center justify-between text-xs">
                       <div className="flex items-center gap-2">
-                        <span>{hab.icono}</span>
+                        <AppIcon icon={hab.icono} />
                         <div>
                           <span className="font-bold text-zinc-100 block">{hab.nombre}</span>
                           <span className="text-[9px] text-zinc-400">Meta: {hab.metaNombre}</span>
@@ -1870,7 +1863,7 @@ export const MetasPlanView: React.FC<MetasPlanViewProps> = ({
                     onClick={() => { sound.playClick(); setIconoMeta(icon); }}
                     className={`text-lg p-1 rounded-xl transition ${iconoMeta === icon ? 'bg-pink-500/30 border border-pink-400 scale-110' : 'opacity-60'}`}
                   >
-                    {icon}
+                    <AppIcon icon={icon} />
                   </button>
                 ))}
               </div>

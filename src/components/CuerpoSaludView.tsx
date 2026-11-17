@@ -6,6 +6,8 @@ import { useTheme } from '../context/useTheme';
 import { sound } from '../utils/audioAndNotifications';
 import { getLocalDateISO } from '../utils/date';
 import { db } from '../db/database';
+import { AppIcon } from './AppIcon';
+import { BackHomeButton } from './BackHomeButton';
 
 interface CuerpoSaludViewProps {
   onVolver: () => void;
@@ -281,7 +283,7 @@ export const CuerpoSaludView: React.FC<CuerpoSaludViewProps> = ({ onVolver }) =>
                   onClick={() => { sound.playClick(); setLesionSeleccionada(item.key); }}
                   className={`p-3 rounded-2xl border text-center transition flex flex-col items-center justify-center gap-1.5 ${
                     lesionSeleccionada === item.key 
-                      ? 'border-pink-500 bg-pink-500/10 text-pink-500 shadow-sm' 
+                      ? 'border-pink-500 bg-pink-500 text-white shadow-sm' 
                       : tema === 'light' ? 'bg-zinc-50 border-zinc-200 text-zinc-700 hover:border-pink-300' : 'bg-zinc-800/40 border-zinc-800 text-zinc-300'
                   }`}
                 >
@@ -318,7 +320,7 @@ export const CuerpoSaludView: React.FC<CuerpoSaludViewProps> = ({ onVolver }) =>
                   }`}
                 >
                   <div className="flex items-center gap-3">
-                    <span className="text-xl">{rut.icon}</span>
+                    <AppIcon icon={rut.icon} className="text-xl" />
                     <div>
                       <h4 className="text-xs font-black">{rut.nombre}</h4>
                       <span className="text-[10px] text-zinc-400">{rut.duracion}</span>
@@ -716,7 +718,7 @@ export const CuerpoSaludView: React.FC<CuerpoSaludViewProps> = ({ onVolver }) =>
                   className={`p-4 rounded-2xl border flex items-center justify-between cursor-pointer transition hover:border-pink-500 ${tema === 'light' ? 'bg-white border-pink-100 text-zinc-800' : 'bg-zinc-900 border-zinc-800 text-white'}`}
                 >
                   <div className="flex items-center gap-3">
-                    <span className="text-2xl">{r.icono}</span>
+                    <AppIcon icon={r.icono} className="text-2xl" />
                     <div>
                       <span className="text-[10px] font-black uppercase text-pink-500">{d.label}</span>
                       <h4 className="text-xs font-black">{r.nombre}</h4>
@@ -738,7 +740,7 @@ export const CuerpoSaludView: React.FC<CuerpoSaludViewProps> = ({ onVolver }) =>
           </div>
 
           <div className={`p-5 rounded-3xl border space-y-3 ${tema === 'light' ? 'bg-white border-pink-200 text-zinc-900' : 'bg-zinc-900 border-zinc-800 text-white'}`}>
-            <h2 className="text-base font-black">{rutinaActual.icono} {rutinaActual.nombre}</h2>
+            <h2 className="text-base font-black"><AppIcon icon={rutinaActual.icono} /> {rutinaActual.nombre}</h2>
             
             <div className="space-y-1.5 pt-1">
               <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-wide">Elige la versión según tu tiempo:</span>
@@ -813,13 +815,17 @@ export const CuerpoSaludView: React.FC<CuerpoSaludViewProps> = ({ onVolver }) =>
         /* ========================================================= */
         <div className="space-y-4 animate-fadeIn">
           <div className={`p-4 rounded-3xl border shadow-sm flex justify-between items-center ${
-            tema === 'light' ? 'bg-white border-pink-200 text-zinc-800' : 'bg-zinc-900 border-zinc-800 text-white'
+            tema === 'light'
+              ? 'bg-gradient-to-br from-pink-50 via-white to-pink-50 border-pink-200 text-zinc-800'
+              : 'bg-gradient-to-br from-pink-950/70 via-zinc-900 to-pink-950/40 border-pink-900/80 text-white'
           }`}>
-            <div>
-              <div className="flex items-center gap-1.5"><h1 className="text-base font-black">Cuerpo & Salud</h1><span>🌸</span></div>
-              <p className={`text-[11px] ${tema === 'light' ? 'text-zinc-500' : 'text-zinc-400'}`}>Tu espacio para entrenar, cuidar tu movilidad y seguir tus hábitos físicos.</p>
+            <div className="flex items-center gap-2.5">
+              <BackHomeButton onClick={onVolver} color="pink" />
+              <div>
+                <div className="flex items-center gap-1.5"><h1 className="text-base font-black">Cuerpo & Salud</h1><span>🌸</span></div>
+                <p className={`text-[11px] ${tema === 'light' ? 'text-zinc-500' : 'text-zinc-400'}`}>Tu espacio para entrenar, cuidar tu movilidad y seguir tus hábitos físicos.</p>
+              </div>
             </div>
-            <button type="button" onClick={onVolver} className="text-xs text-pink-500 font-bold hover:underline">‹ Inicio</button>
           </div>
 
           {sesionPendiente && (
@@ -846,7 +852,7 @@ export const CuerpoSaludView: React.FC<CuerpoSaludViewProps> = ({ onVolver }) =>
           }`}>
             <div>
               <span className="text-[10px] font-extrabold text-pink-500 uppercase tracking-wider block">Hoy · {rutinaHoy.dia}</span>
-              <h2 className="text-base font-black mt-0.5">{rutinaHoy.icono} {rutinaHoy.nombre}</h2>
+              <h2 className="text-base font-black mt-0.5"><AppIcon icon={rutinaHoy.icono} /> {rutinaHoy.nombre}</h2>
             </div>
 
             <div className="space-y-2 pt-1">

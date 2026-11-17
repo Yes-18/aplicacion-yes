@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 import { useTheme } from '../context/useTheme';
+import { AppIcon } from './AppIcon';
+import { BackHomeButton } from './BackHomeButton';
 
 interface ActividadDia {
   id: string;
@@ -48,16 +50,10 @@ export const MiDiaView: React.FC<MiDiaViewProps> = ({ onVolver }) => {
           ? 'bg-gradient-to-br from-pink-50 via-rose-50 to-white border-pink-200'
           : 'bg-gradient-to-br from-purple-950/40 to-pink-950/30 border-pink-500/20'
       }`}>
-        <div>
-          <button 
-            type="button"
-            onClick={onVolver}
-            className="text-xs text-pink-500 font-bold mb-1 block hover:underline"
-          >
-            ‹ Volver al Inicio
-          </button>
+        <div className="flex items-center gap-2.5">
+          <BackHomeButton onClick={onVolver} />
           <h1 className="text-xl font-bold flex items-center gap-2">
-            <span>Mi Día</span> 📅
+            <span>Mi Día</span> <AppIcon icon="📅" />
           </h1>
         </div>
         <span className="text-xs font-semibold text-zinc-400 bg-zinc-900/10 px-3 py-1.5 rounded-xl border border-pink-200/30">
@@ -71,7 +67,7 @@ export const MiDiaView: React.FC<MiDiaViewProps> = ({ onVolver }) => {
       }`}>
         <div className="flex justify-between items-center">
           <h2 className="text-xs font-bold uppercase tracking-wider text-amber-500 flex items-center gap-1.5">
-            <span>⭐</span> Lo Importante de Hoy (Prioridad)
+            <AppIcon icon="⭐" /> Lo Importante de Hoy (Prioridad)
           </h2>
           <span className="text-[10px] text-amber-600/80 font-medium">Enfócate aquí primero</span>
         </div>
@@ -88,7 +84,7 @@ export const MiDiaView: React.FC<MiDiaViewProps> = ({ onVolver }) => {
               }`}
             >
               <div className="flex items-center gap-3">
-                <span className="text-lg">{item.icono}</span>
+                <AppIcon icon={item.icono} className="text-lg" />
                 <div>
                   <span className="text-xs font-bold block">{item.titulo}</span>
                   <span className="text-[10px] text-zinc-400">{item.hora} hs</span>
@@ -116,7 +112,7 @@ export const MiDiaView: React.FC<MiDiaViewProps> = ({ onVolver }) => {
 
         {/* Mañana */}
         <div className="space-y-2">
-          <span className="text-[11px] font-bold text-zinc-400 uppercase tracking-wider block">🌅 Mañana</span>
+          <span className="text-[11px] font-bold text-zinc-400 uppercase tracking-wider block"><AppIcon icon="🌅" /> Mañana</span>
           {actividades.filter(a => a.bloque === 'manana').map(item => (
             <div
               key={item.id}
@@ -128,7 +124,7 @@ export const MiDiaView: React.FC<MiDiaViewProps> = ({ onVolver }) => {
               }`}
             >
               <div className="flex items-center gap-2.5">
-                <span className="text-base">{item.icono}</span>
+                <AppIcon icon={item.icono} className="text-base" />
                 <span className="text-xs font-medium">{item.hora} — {item.titulo}</span>
               </div>
               <input type="checkbox" checked={item.completado} onChange={() => {}} className="w-4 h-4 accent-pink-500 rounded" />
@@ -138,7 +134,7 @@ export const MiDiaView: React.FC<MiDiaViewProps> = ({ onVolver }) => {
 
         {/* Durante el Día */}
         <div className="space-y-2 pt-2 border-t border-zinc-100 dark:border-zinc-800/60">
-          <span className="text-[11px] font-bold text-zinc-400 uppercase tracking-wider block">☀️ Durante el día</span>
+          <span className="text-[11px] font-bold text-zinc-400 uppercase tracking-wider block"><AppIcon icon="☀️" /> Durante el día</span>
           {actividades.filter(a => a.bloque === 'dia').map(item => (
             <div
               key={item.id}
@@ -150,7 +146,7 @@ export const MiDiaView: React.FC<MiDiaViewProps> = ({ onVolver }) => {
               }`}
             >
               <div className="flex items-center gap-2.5">
-                <span className="text-base">{item.icono}</span>
+                <AppIcon icon={item.icono} className="text-base" />
                 <span className="text-xs font-medium">{item.hora} — {item.titulo}</span>
               </div>
               <input type="checkbox" checked={item.completado} onChange={() => {}} className="w-4 h-4 accent-pink-500 rounded" />
@@ -160,7 +156,7 @@ export const MiDiaView: React.FC<MiDiaViewProps> = ({ onVolver }) => {
 
         {/* Tarde */}
         <div className="space-y-2 pt-2 border-t border-zinc-100 dark:border-zinc-800/60">
-          <span className="text-[11px] font-bold text-zinc-400 uppercase tracking-wider block">🌆 Tarde</span>
+          <span className="text-[11px] font-bold text-zinc-400 uppercase tracking-wider block"><AppIcon icon="🌆" /> Tarde</span>
           {actividades.filter(a => a.bloque === 'tarde').map(item => (
             <div
               key={item.id}
@@ -172,7 +168,7 @@ export const MiDiaView: React.FC<MiDiaViewProps> = ({ onVolver }) => {
               }`}
             >
               <div className="flex items-center gap-2.5">
-                <span className="text-base">{item.icono}</span>
+                <AppIcon icon={item.icono} className="text-base" />
                 <span className="text-xs font-medium">{item.hora} — {item.titulo}</span>
               </div>
               <input type="checkbox" checked={item.completado} onChange={() => {}} className="w-4 h-4 accent-pink-500 rounded" />
@@ -182,7 +178,7 @@ export const MiDiaView: React.FC<MiDiaViewProps> = ({ onVolver }) => {
 
         {/* Noche */}
         <div className="space-y-2 pt-2 border-t border-zinc-100 dark:border-zinc-800/60">
-          <span className="text-[11px] font-bold text-zinc-400 uppercase tracking-wider block">🌙 Noche</span>
+          <span className="text-[11px] font-bold text-zinc-400 uppercase tracking-wider block"><AppIcon icon="🌙" /> Noche</span>
           {actividades.filter(a => a.bloque === 'noche').map(item => (
             <div
               key={item.id}
@@ -194,7 +190,7 @@ export const MiDiaView: React.FC<MiDiaViewProps> = ({ onVolver }) => {
               }`}
             >
               <div className="flex items-center gap-2.5">
-                <span className="text-base">{item.icono}</span>
+                <AppIcon icon={item.icono} className="text-base" />
                 <span className="text-xs font-medium">{item.hora} — {item.titulo}</span>
               </div>
               <input type="checkbox" checked={item.completado} onChange={() => {}} className="w-4 h-4 accent-pink-500 rounded" />
@@ -208,7 +204,7 @@ export const MiDiaView: React.FC<MiDiaViewProps> = ({ onVolver }) => {
         <div className={`p-4 rounded-3xl border space-y-2 ${
           tema === 'light' ? 'bg-pink-50/50 border-pink-100' : 'bg-zinc-900/60 border-zinc-800'
         }`}>
-          <span className="text-xs font-bold text-pink-500 block">🌷 Si tienes energía</span>
+          <span className="text-xs font-bold text-pink-500 block"><AppIcon icon="🌷" /> Si tienes energía</span>
           <p className="text-[10px] text-zinc-400 leading-tight">
             {energiaList.filter(a => a.completado).length} de {energiaList.length} completados
           </p>
@@ -217,7 +213,7 @@ export const MiDiaView: React.FC<MiDiaViewProps> = ({ onVolver }) => {
         <div className={`p-4 rounded-3xl border space-y-2 ${
           tema === 'light' ? 'bg-purple-50/50 border-purple-100' : 'bg-zinc-900/60 border-zinc-800'
         }`}>
-          <span className="text-xs font-bold text-purple-400 block">🌙 Opcional</span>
+          <span className="text-xs font-bold text-purple-400 block"><AppIcon icon="🌙" /> Opcional</span>
           <p className="text-[10px] text-zinc-400 leading-tight">
             {opcionalList.filter(a => a.completado).length} de {opcionalList.length} completados
           </p>

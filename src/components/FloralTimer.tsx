@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { getCurrentTimestamp } from '../utils/date';
+import { AppIcon } from './AppIcon';
 
 interface SavedSession {
   exerciseName: string;
@@ -44,7 +45,7 @@ export const FloralTimer: React.FC = () => {
       {hasInterruptedSession && (
         <div className="mb-6 p-4 bg-pink-500/10 border border-pink-500/30 rounded-2xl flex flex-col gap-3">
           <div className="flex items-center gap-2">
-            <span className="text-xl">🌸</span>
+            <AppIcon icon="🌸" className="text-xl" />
             <div>
               <p className="text-xs font-bold text-pink-400">¿Deseas reanudar tu entrenamiento?</p>
               <p className="text-[11px] text-zinc-400">Tienes un progreso guardado de hoy.</p>

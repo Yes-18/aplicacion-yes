@@ -5,6 +5,8 @@ import { db, type AreaEstilo, type CategoriaRegistroEstilo, type AreaIdeaEstilo,
 import { sound } from '../utils/audioAndNotifications';
 import { getCurrentTimestamp } from '../utils/date';
 import { chooseRandom } from '../utils/random';
+import { AppIcon } from './AppIcon';
+import { BackHomeButton } from './BackHomeButton';
 
 interface EstiloYoViewProps {
   onVolver: () => void;
@@ -313,10 +315,10 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
     setTimeout(() => setToast(null), 2200);
   };
 
-  const cardBg = tema === 'light' ? 'bg-white border-pink-200 text-zinc-900 shadow-sm' : 'bg-zinc-900 border-pink-500/20 text-white';
+  const cardBg = tema === 'light' ? 'bg-white border-violet-200 text-zinc-900 shadow-sm' : 'bg-zinc-900 border-violet-500/20 text-white';
   const subText = tema === 'light' ? 'text-zinc-500' : 'text-zinc-400';
-  const inputBg = tema === 'light' ? 'bg-pink-50/50 border-pink-200 text-zinc-900' : 'bg-zinc-950 border-zinc-800 text-white';
-  const subCardBg = tema === 'light' ? 'bg-pink-50/40 border-pink-100 text-zinc-800' : 'bg-zinc-950/50 border-zinc-800 text-zinc-200';
+  const inputBg = tema === 'light' ? 'bg-violet-50/50 border-violet-200 text-zinc-900' : 'bg-zinc-950 border-zinc-800 text-white';
+  const subCardBg = tema === 'light' ? 'bg-violet-50/40 border-violet-100 text-zinc-800' : 'bg-zinc-950/50 border-zinc-800 text-zinc-200';
 
   const convertirImagenABlob = (file: File): Promise<string> => {
     return new Promise((resolve) => {
@@ -470,7 +472,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
     <div className="max-w-md mx-auto space-y-4 font-sans pb-28 animate-fadeIn p-4 relative">
       
       {toast && (
-        <div className="fixed top-5 left-1/2 -translate-x-1/2 z-[999999] bg-pink-500 text-white px-5 py-3 rounded-2xl shadow-xl text-xs font-black animate-bounce flex items-center gap-2">
+        <div className="fixed top-5 left-1/2 -translate-x-1/2 z-[999999] bg-violet-500 text-white px-5 py-3 rounded-2xl shadow-xl text-xs font-black animate-bounce flex items-center gap-2">
           <span>✨</span>
           <span>{toast}</span>
         </div>
@@ -501,15 +503,13 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
       {seccion === 'hub' && (
         <div className="space-y-4 animate-fadeIn">
           
-          <div className={`p-5 rounded-3xl border shadow-sm flex justify-between items-center ${cardBg}`}>
+          <div className={`p-5 rounded-3xl border shadow-sm flex justify-between items-center ${
+            tema === 'light'
+              ? 'bg-gradient-to-br from-violet-50 via-white to-violet-50 border-violet-200 text-zinc-900'
+              : 'bg-gradient-to-br from-violet-950/70 via-zinc-900 to-violet-950/40 border-violet-900/80 text-white'
+          }`}>
             <div className="flex items-center gap-3">
-              <button
-                type="button"
-                onClick={onVolver}
-                className="w-10 h-10 rounded-2xl bg-pink-500/20 border border-pink-500/30 flex items-center justify-center text-pink-500 text-lg font-bold hover:scale-105 transition shadow-sm"
-              >
-                ‹
-              </button>
+              <BackHomeButton onClick={onVolver} color="violet" />
               <div>
                 <h1 className="text-base font-black tracking-tight">🌷 Estilo & Yo</h1>
                 <p className={`text-[11px] ${subText}`}>Cuida de ti. Exprésate. Siéntete tú.</p>
@@ -518,27 +518,27 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
             <button
               type="button"
               onClick={() => { sound.playClick(); setSeccion('perfil_estilo'); }}
-              className="px-3.5 py-2 rounded-xl bg-pink-500/10 text-pink-500 font-bold text-xs shadow-sm"
+              className="px-3.5 py-2 rounded-xl bg-violet-500/10 text-violet-500 font-bold text-xs shadow-sm"
             >
               ✨ Para ti
             </button>
           </div>
 
           <div className={`p-4 rounded-3xl border space-y-2 ${
-            tema === 'light' ? 'bg-gradient-to-br from-pink-50/80 via-rose-50/40 to-white border-pink-200' : 'bg-gradient-to-br from-purple-950/40 to-pink-950/30 border-pink-500/20'
+            tema === 'light' ? 'bg-gradient-to-br from-violet-50/80 via-rose-50/40 to-white border-violet-200' : 'bg-gradient-to-br from-violet-950/40 to-violet-950/30 border-violet-500/20'
           }`}>
             <div className="flex justify-between items-center">
-              <h2 className="text-xs font-black uppercase tracking-wider text-pink-500">✨ Hoy ({formatearFecha(hoyISO)})</h2>
-              <span className="text-[10px] bg-pink-500/10 text-pink-500 px-2.5 py-1 rounded-full font-bold">En curso</span>
+              <h2 className="text-xs font-black uppercase tracking-wider text-violet-500">✨ Hoy ({formatearFecha(hoyISO)})</h2>
+              <span className="text-[10px] bg-violet-500/10 text-violet-500 px-2.5 py-1 rounded-full font-bold">En curso</span>
             </div>
             <div className="grid grid-cols-2 gap-2 pt-1 text-xs">
-              <div className="p-2.5 rounded-xl bg-white/60 dark:bg-zinc-900/60 border border-pink-100 dark:border-zinc-800 flex items-center justify-between shadow-sm">
+              <div className="p-2.5 rounded-xl bg-white/60 dark:bg-zinc-900/60 border border-violet-100 dark:border-zinc-800 flex items-center justify-between shadow-sm">
                 <span>☀️ Skincare AM</span>
-                <span className="text-pink-500 font-bold">✓</span>
+                <span className="text-violet-500 font-bold">✓</span>
               </div>
-              <div className="p-2.5 rounded-xl bg-white/60 dark:bg-zinc-900/60 border border-pink-100 dark:border-zinc-800 flex items-center justify-between shadow-sm">
+              <div className="p-2.5 rounded-xl bg-white/60 dark:bg-zinc-900/60 border border-violet-100 dark:border-zinc-800 flex items-center justify-between shadow-sm">
                 <span>💇🏻‍♀️ Cabello</span>
-                <span className="text-purple-500 font-bold">○</span>
+                <span className="text-violet-500 font-bold">○</span>
               </div>
             </div>
           </div>
@@ -558,7 +558,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
                 key={item.id}
                 type="button"
                 onClick={() => { sound.playClick(); setSeccion(item.id); }}
-                className={`p-4 rounded-3xl border transition hover:scale-[1.02] hover:border-pink-500 flex flex-col items-center justify-center text-center ${cardBg}`}
+                className={`p-4 rounded-3xl border transition hover:scale-[1.02] hover:border-violet-500 hover:bg-violet-50 dark:hover:bg-violet-950/30 flex flex-col items-center justify-center text-center ${cardBg}`}
               >
                 <span className="text-3xl mb-2">{item.emoji}</span>
                 <div>
@@ -573,7 +573,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
             <button
               type="button"
               onClick={() => { sound.playClick(); setSeccion('que_me_pongo'); }}
-              className={`p-3.5 rounded-2xl border text-left flex items-center gap-3 ${cardBg}`}
+              className={`p-3.5 rounded-2xl border text-left flex items-center gap-3 transition hover:border-violet-500 hover:bg-violet-50 dark:hover:bg-violet-950/30 ${cardBg}`}
             >
               <span className="text-xl">🤖</span>
               <div>
@@ -584,7 +584,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
             <button
               type="button"
               onClick={() => { sound.playClick(); setSeccion('estilo'); }}
-              className={`p-3.5 rounded-2xl border text-left flex items-center gap-3 ${cardBg}`}
+              className={`p-3.5 rounded-2xl border text-left flex items-center gap-3 transition hover:border-violet-500 hover:bg-violet-50 dark:hover:bg-violet-950/30 ${cardBg}`}
             >
               <span className="text-xl">📸</span>
               <div>
@@ -594,7 +594,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
             </button>
           </div>
 
-          <p className="text-center text-xs text-pink-500 font-bold italic pt-2">
+          <p className="text-center text-xs text-violet-500 font-bold italic pt-2">
             “Cuidarme, expresarme y sentirme bien conmigo misma ✨🌷”
           </p>
         </div>
@@ -606,13 +606,13 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
       {seccion === 'biblioteca_global' && (
         <div className="space-y-4 animate-fadeIn">
           <div className={`p-4 rounded-3xl border shadow-sm flex items-center justify-between ${cardBg}`}>
-            <button onClick={() => setSeccion('hub')} className="px-3.5 py-2 rounded-xl bg-pink-500/10 text-xs font-black text-pink-500 shadow-sm">‹ Volver</button>
-            <span className="text-xs font-black uppercase tracking-wider text-pink-500">💡 Biblioteca & TikTok</span>
+            <button onClick={() => setSeccion('hub')} className="px-3.5 py-2 rounded-xl bg-violet-500/10 text-xs font-black text-violet-500 shadow-sm">‹ Volver</button>
+            <span className="text-xs font-black uppercase tracking-wider text-violet-500">💡 Biblioteca & TikTok</span>
             <span className="w-6" />
           </div>
 
           <div className={`p-4 rounded-3xl border space-y-3 ${cardBg}`}>
-            <h3 className="text-xs font-black uppercase text-pink-500">📌 Guardar inspiración de TikTok / IG / YouTube</h3>
+            <h3 className="text-xs font-black uppercase text-violet-500">📌 Guardar inspiración de TikTok / IG / YouTube</h3>
             <p className={`text-[11px] ${subText}`}>Guarda cualquier rutina, outfit, peinado o tip para probarlo cuando quieras.</p>
 
             <div className="space-y-2.5 pt-1 text-xs">
@@ -638,7 +638,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
               <input type="text" placeholder="Objetivo o Tag (Ej. Peinado, Frizz, Universidad)..." value={libObjetivo} onChange={e => setLibObjetivo(e.target.value)} className={`w-full p-3 rounded-xl border outline-none ${inputBg}`} />
               <textarea placeholder="Notas, pasos o detalles..." value={libNotas} onChange={e => setLibNotas(e.target.value)} className={`w-full p-3 rounded-xl border outline-none resize-none h-20 ${inputBg}`} />
               
-              <label className="w-full h-20 rounded-2xl border-2 border-dashed border-pink-300 flex items-center justify-center cursor-pointer overflow-hidden text-xs text-pink-500 font-bold bg-pink-50/20 shadow-sm">
+              <label className="w-full h-20 rounded-2xl border-2 border-dashed border-violet-300 flex items-center justify-center cursor-pointer overflow-hidden text-xs text-violet-500 font-bold bg-violet-50/20 shadow-sm">
                 {libImg ? <img src={libImg} alt="" className="w-full h-full object-cover" /> : '📷 Agregar imagen o captura de recomendación (Opcional)'}
                 <input type="file" accept="image/*" onChange={async e => { const f = e.target.files?.[0]; if (f) { const b64 = await convertirImagenABlob(f); setLibImg(b64); } }} className="hidden" />
               </label>
@@ -660,7 +660,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
                   sound.playPorNombre('chime_floral');
                   mostrarToast('💡 Idea guardada en biblioteca');
                 }}
-                className="w-full py-3.5 bg-pink-500 text-white rounded-2xl font-black shadow-md text-xs"
+                className="w-full py-3.5 bg-violet-500 text-white rounded-2xl font-black shadow-md text-xs"
               >
                 + Guardar en mi biblioteca 📌
               </button>
@@ -669,8 +669,8 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
 
           <div className={`p-4 rounded-3xl border space-y-3 ${cardBg}`}>
             <div className="flex justify-between items-center">
-              <h3 className="text-xs font-black uppercase text-pink-500">📚 Mis Descubrimientos</h3>
-              <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-pink-500/10 text-pink-500">{bibliotecaGlobal.length} guardados</span>
+              <h3 className="text-xs font-black uppercase text-violet-500">📚 Mis Descubrimientos</h3>
+              <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-violet-500/10 text-violet-500">{bibliotecaGlobal.length} guardados</span>
             </div>
 
             <input
@@ -695,7 +695,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
                   key={filtro.id}
                   type="button"
                   onClick={() => setLibFiltroArea(filtro.id)}
-                  className={`px-3.5 py-1.5 rounded-xl whitespace-nowrap transition shadow-sm ${libFiltroArea === filtro.id ? 'bg-pink-500 text-white font-black' : subCardBg}`}
+                  className={`px-3.5 py-1.5 rounded-xl whitespace-nowrap transition shadow-sm ${libFiltroArea === filtro.id ? 'bg-violet-500 text-white font-black' : subCardBg}`}
                 >
                   {filtro.label}
                 </button>
@@ -739,8 +739,8 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
                     <div>
                       <span className="font-black text-sm">{item.titulo}</span>
                       <div className="flex flex-wrap gap-1.5 pt-1 text-[10px]">
-                        <span className="px-2 py-0.5 rounded-full bg-pink-500/10 text-pink-600 dark:text-pink-300 font-bold uppercase">{item.area}</span>
-                        <span className="px-2 py-0.5 rounded-full bg-purple-500/10 text-purple-600 dark:text-purple-300 font-bold">{item.fuente}</span>
+                        <span className="px-2 py-0.5 rounded-full bg-violet-500/10 text-violet-500 dark:text-violet-300 font-bold uppercase">{item.area}</span>
+                        <span className="px-2 py-0.5 rounded-full bg-violet-500/10 text-violet-500 dark:text-violet-300 font-bold">{item.fuente}</span>
                         <span className="px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-600 font-bold">📌 {item.objetivoOTag}</span>
                       </div>
                     </div>
@@ -759,14 +759,14 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
                         ★
                       </button>
                       
-                      <button type="button" onClick={() => setLibEditando({ id: item.id!, titulo: item.titulo, fuente: item.fuente, objetivoOTag: item.objetivoOTag, notas: item.notas, imagen: item.imagen, enlaceUrl: item.enlaceUrl, estado: item.estado })} className="px-2.5 py-1 bg-pink-500/20 text-pink-600 dark:text-pink-300 rounded-xl text-[10px] font-bold">Editar ✏️</button>
+                      <button type="button" onClick={() => setLibEditando({ id: item.id!, titulo: item.titulo, fuente: item.fuente, objetivoOTag: item.objetivoOTag, notas: item.notas, imagen: item.imagen, enlaceUrl: item.enlaceUrl, estado: item.estado })} className="px-2.5 py-1 bg-violet-500/20 text-violet-500 dark:text-violet-300 rounded-xl text-[10px] font-bold">Editar ✏️</button>
                       <button type="button" onClick={() => db.bibliotecaEstilo.delete(item.id!)} className={`w-8 h-8 rounded-xl flex items-center justify-center text-xs font-bold shadow-sm ${tema === 'light' ? 'bg-zinc-100 text-zinc-600 hover:bg-rose-100 hover:text-rose-600' : 'bg-zinc-800 text-zinc-300 hover:bg-rose-950 hover:text-rose-300'}`}>✕</button>
                     </div>
                   </div>
 
                   {item.notas && <p className={`text-xs whitespace-pre-line leading-relaxed ${subText}`}>{item.notas}</p>}
 
-                  <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-pink-100 dark:border-zinc-800 text-xs">
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-violet-100 dark:border-zinc-800 text-xs">
                     <button
                       type="button"
                       onClick={async () => {
@@ -788,7 +788,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
                         href={item.enlaceUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="px-3 py-1.5 rounded-xl bg-pink-500 text-white font-bold text-[10px] shadow-sm hover:opacity-90 flex items-center gap-1"
+                        className="px-3 py-1.5 rounded-xl bg-violet-500 text-white font-bold text-[10px] shadow-sm hover:opacity-90 flex items-center gap-1"
                       >
                         Ver enlace ↗️
                       </a>
@@ -803,7 +803,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
             <div className="fixed inset-0 z-[99999] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 animate-fadeIn">
               <div className={`max-w-sm w-full p-6 rounded-3xl border shadow-2xl space-y-4 ${cardBg} max-h-[90vh] overflow-y-auto`}>
                 <div className="flex justify-between items-center">
-                  <h3 className="text-sm font-black text-pink-500">✏️ Editar Idea</h3>
+                  <h3 className="text-sm font-black text-violet-500">✏️ Editar Idea</h3>
                   <button type="button" onClick={() => setLibEditando(null)} className="text-zinc-400 hover:text-rose-500 font-bold">✕</button>
                 </div>
                 <div className="space-y-3 text-xs">
@@ -824,7 +824,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
                     <textarea value={libEditando.notas || ''} onChange={e => setLibEditando({ ...libEditando, notas: e.target.value })} className={`w-full p-3 rounded-xl border outline-none resize-none h-20 ${inputBg}`} />
                   </div>
                   
-                  <label className="w-full h-20 rounded-2xl border-2 border-dashed border-pink-300 flex items-center justify-center cursor-pointer overflow-hidden text-xs text-pink-500 font-bold bg-pink-50/20">
+                  <label className="w-full h-20 rounded-2xl border-2 border-dashed border-violet-300 flex items-center justify-center cursor-pointer overflow-hidden text-xs text-violet-500 font-bold bg-violet-50/20">
                     {libEditando.imagen ? <img src={libEditando.imagen} alt="" className="w-full h-full object-cover" /> : '📷 Cambiar imagen'}
                     <input type="file" accept="image/*" onChange={async e => { const f = e.target.files?.[0]; if (f) { const b64 = await convertirImagenABlob(f); setLibEditando({ ...libEditando, imagen: b64 }); } }} className="hidden" />
                   </label>
@@ -843,7 +843,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
                     setLibEditando(null);
                     mostrarToast('✨ Idea actualizada');
                   }}
-                  className="w-full py-3.5 bg-pink-500 text-white rounded-2xl text-xs font-black shadow-md"
+                  className="w-full py-3.5 bg-violet-500 text-white rounded-2xl text-xs font-black shadow-md"
                 >
                   Guardar cambios 💖
                 </button>
@@ -859,13 +859,13 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
       {seccion === 'piel' && (
         <div className="space-y-4 animate-fadeIn">
           <div className={`p-4 rounded-3xl border shadow-sm flex items-center justify-between ${cardBg}`}>
-            <button onClick={() => setSeccion('hub')} className="px-3.5 py-2 rounded-xl bg-pink-500/10 text-xs font-black text-pink-500 shadow-sm">‹ Volver</button>
-            <span className="text-xs font-black uppercase tracking-wider text-pink-500">🧴 Piel & Skincare</span>
+            <button onClick={() => setSeccion('hub')} className="px-3.5 py-2 rounded-xl bg-violet-500/10 text-xs font-black text-violet-500 shadow-sm">‹ Volver</button>
+            <span className="text-xs font-black uppercase tracking-wider text-violet-500">🧴 Piel & Skincare</span>
             <span className="w-6" />
           </div>
 
           {/* BARRA DE PESTAÑAS PIEL & SKINCARE */}
-          <div className="flex overflow-x-auto gap-2 bg-pink-500/10 p-2 rounded-2xl text-xs font-bold scrollbar-none">
+          <div className="flex overflow-x-auto gap-2 bg-violet-500/10 p-2 rounded-2xl text-xs font-bold scrollbar-none">
             {[
               { id: 'facial' as SubPielTab, label: '👩🏻‍⚕️ Facial (Dermatológico)' },
               { id: 'corporal' as SubPielTab, label: '🤍 Corporal' },
@@ -880,7 +880,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
                 key={tab.id}
                 type="button"
                 onClick={() => { sound.playClick(); setSubPiel(tab.id); }}
-                className={`px-4 py-2.5 rounded-xl whitespace-nowrap transition-all shadow-sm ${subPiel === tab.id ? 'bg-pink-500 text-white font-black shadow-md' : 'text-pink-600 dark:text-pink-300 hover:bg-pink-500/20'}`}
+                className={`px-4 py-2.5 rounded-xl whitespace-nowrap transition-all shadow-sm ${subPiel === tab.id ? 'bg-violet-500 text-white font-black shadow-md' : 'text-violet-500 dark:text-violet-300 hover:bg-violet-500/20'}`}
               >
                 {tab.label}
               </button>
@@ -891,12 +891,12 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
           {subPiel === 'facial' && (
             <div className="space-y-4">
               <div className={`p-4 rounded-3xl border space-y-3 ${
-                tema === 'light' ? 'bg-pink-50/70 border-pink-200 text-zinc-900' : 'bg-pink-950/30 border-pink-500/30 text-white'
+                tema === 'light' ? 'bg-violet-50/70 border-violet-200 text-zinc-900' : 'bg-violet-950/30 border-violet-500/30 text-white'
               }`}>
                 <div className="flex items-center gap-2">
                   <span className="text-xl">👩🏻‍⚕️</span>
                   <div>
-                    <h3 className="text-xs font-black uppercase text-pink-600 dark:text-pink-300">Mi Skincare Facial (Tratamiento Dermatóloga)</h3>
+                    <h3 className="text-xs font-black uppercase text-violet-500 dark:text-violet-300">Mi Skincare Facial (Tratamiento Dermatóloga)</h3>
                     <p className={`text-[10px] ${subText}`}>Constancia clínica separada de experimentos externos.</p>
                   </div>
                 </div>
@@ -906,14 +906,14 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
               <div className={`p-4 rounded-3xl border space-y-3 ${cardBg}`}>
                 <div className="flex justify-between items-center">
                   <div>
-                    <h3 className="text-xs font-black uppercase tracking-wider text-pink-500">📅 Calendario de Activos Clínicos</h3>
+                    <h3 className="text-xs font-black uppercase tracking-wider text-violet-500">📅 Calendario de Activos Clínicos</h3>
                     <p className={`text-[10px] capitalize ${subText}`}>{tituloPeriodoCal}</p>
                   </div>
                   <div className="flex items-center gap-1.5">
                     <button
                       type="button"
                       onClick={() => setVistaCal(vistaCal === '2semanas' ? 'mes' : '2semanas')}
-                      className="px-2.5 py-1.5 bg-pink-500/10 text-pink-500 rounded-xl text-[10px] font-bold shadow-sm"
+                      className="px-2.5 py-1.5 bg-violet-500/10 text-violet-500 rounded-xl text-[10px] font-bold shadow-sm"
                     >
                       {vistaCal === '2semanas' ? 'Ver Mes' : 'Ver 2 Sem.'}
                     </button>
@@ -924,7 +924,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
                         nueva.setDate(nueva.getDate() - (vistaCal === '2semanas' ? 14 : 30));
                         setFechaCalBase(nueva);
                       }}
-                      className={`w-8 h-8 rounded-xl flex items-center justify-center font-bold text-xs shadow-sm ${tema === 'light' ? 'bg-pink-100 text-pink-600' : 'bg-zinc-800 text-pink-400'}`}
+                      className={`w-8 h-8 rounded-xl flex items-center justify-center font-bold text-xs shadow-sm ${tema === 'light' ? 'bg-violet-100 text-violet-500' : 'bg-zinc-800 text-violet-400'}`}
                     >
                       ‹
                     </button>
@@ -935,7 +935,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
                         nueva.setDate(nueva.getDate() + (vistaCal === '2semanas' ? 14 : 30));
                         setFechaCalBase(nueva);
                       }}
-                      className={`w-8 h-8 rounded-xl flex items-center justify-center font-bold text-xs shadow-sm ${tema === 'light' ? 'bg-pink-100 text-pink-600' : 'bg-zinc-800 text-pink-400'}`}
+                      className={`w-8 h-8 rounded-xl flex items-center justify-center font-bold text-xs shadow-sm ${tema === 'light' ? 'bg-violet-100 text-violet-500' : 'bg-zinc-800 text-violet-400'}`}
                     >
                       ›
                     </button>
@@ -946,7 +946,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
                   {activosSkincare.map((act) => (
                     <div
                       key={act.id}
-                      className={`px-3 py-1.5 rounded-xl text-[10px] font-bold text-white flex items-center gap-1.5 transition shadow-sm ${activoSelId === act.id ? 'ring-2 ring-pink-500 scale-105' : 'opacity-75'}`}
+                      className={`px-3 py-1.5 rounded-xl text-[10px] font-bold text-white flex items-center gap-1.5 transition shadow-sm ${activoSelId === act.id ? 'ring-2 ring-violet-500 scale-105' : 'opacity-75'}`}
                       style={{ backgroundColor: act.color }}
                     >
                       <span onClick={() => setActivoSelId(act.id)} className="cursor-pointer">{act.nombre}</span>
@@ -967,7 +967,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
                   ))}
                 </div>
 
-                <div className="flex gap-2 pt-2 border-t border-pink-100 dark:border-zinc-800">
+                <div className="flex gap-2 pt-2 border-t border-violet-100 dark:border-zinc-800">
                   <input
                     type="text"
                     placeholder="Nuevo activo (Ej. Ác. Azelaico)..."
@@ -990,7 +990,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
                       setNuevoActivoNom('');
                       mostrarToast('✨ Activo añadido');
                     }}
-                    className="px-4 py-2 bg-pink-500 text-white rounded-xl text-xs font-bold shadow-sm"
+                    className="px-4 py-2 bg-violet-500 text-white rounded-xl text-xs font-bold shadow-sm"
                   >
                     +
                   </button>
@@ -1017,8 +1017,8 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
                         }}
                         className={`py-2.5 rounded-xl font-bold text-xs flex flex-col items-center justify-center transition relative shadow-sm ${
                           esHoy
-                            ? 'border-2 border-pink-500 bg-pink-100/60 dark:bg-pink-950/40'
-                            : tema === 'light' ? 'bg-pink-50/60 text-zinc-800' : 'bg-zinc-800/40 text-zinc-300'
+                            ? 'border-2 border-violet-500 bg-violet-100/60 dark:bg-violet-950/40'
+                            : tema === 'light' ? 'bg-violet-50/60 text-zinc-800' : 'bg-zinc-800/40 text-zinc-300'
                         }`}
                       >
                         <span className="text-[9px] uppercase opacity-70">{d.nombreDia}</span>
@@ -1073,7 +1073,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
 
               {/* Rutina Facial AM */}
               <div className={`p-4 rounded-3xl border space-y-3 ${cardBg}`}>
-                <h3 className="text-xs font-black uppercase tracking-wider text-pink-500">☀️ Rutina Facial de Mañana (AM)</h3>
+                <h3 className="text-xs font-black uppercase tracking-wider text-violet-500">☀️ Rutina Facial de Mañana (AM)</h3>
                 <div className="space-y-2 text-xs">
                   {pasosAM.map((paso, idx) => {
                     const tituloReg = `☀️ AM · ${paso}`;
@@ -1081,7 +1081,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
                     const hecho = !!regHoy;
 
                     return (
-                      <div key={idx} className={`p-3 rounded-2xl border flex justify-between items-center transition shadow-sm ${hecho ? 'bg-pink-500/10 border-pink-300 text-pink-900 dark:text-pink-200' : subCardBg}`}>
+                      <div key={idx} className={`p-3 rounded-2xl border flex justify-between items-center transition shadow-sm ${hecho ? 'bg-violet-500/10 border-violet-300 text-violet-900 dark:text-violet-200' : subCardBg}`}>
                         <span className={`font-semibold ${hecho ? 'line-through opacity-80' : ''}`}>{paso}</span>
                         <div className="flex items-center gap-2">
                           <button
@@ -1095,7 +1095,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
                               }
                             }}
                             className={`px-3 py-1.5 rounded-xl text-[10px] font-bold transition shadow-sm ${
-                              hecho ? 'bg-pink-500 text-white hover:bg-pink-600' : 'bg-pink-500/10 text-pink-600 dark:text-pink-400 hover:bg-pink-500/20'
+                              hecho ? 'bg-violet-500 text-white hover:bg-violet-500' : 'bg-violet-500/10 text-violet-500 dark:text-violet-400 hover:bg-violet-500/20'
                             }`}
                           >
                             {hecho ? 'Hecho ✓ (Desmarcar)' : 'Registrar ✓'}
@@ -1108,13 +1108,13 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
                 </div>
                 <div className="flex gap-2 pt-1">
                   <input value={tipoPasoSkin === 'am' ? nuevoPasoSkin : ''} onChange={e => { setTipoPasoSkin('am'); setNuevoPasoSkin(e.target.value); }} placeholder="Nuevo paso facial AM..." className={`flex-1 p-3 rounded-xl border text-xs outline-none ${inputBg}`} />
-                  <button type="button" onClick={() => { if (!nuevoPasoSkin.trim() || tipoPasoSkin !== 'am') return; setPasosAM([...pasosAM, nuevoPasoSkin.trim()]); setNuevoPasoSkin(''); mostrarToast('✨ Paso AM añadido'); }} className="px-4 py-2.5 bg-pink-500 text-white font-black text-xs rounded-xl shadow-sm">+</button>
+                  <button type="button" onClick={() => { if (!nuevoPasoSkin.trim() || tipoPasoSkin !== 'am') return; setPasosAM([...pasosAM, nuevoPasoSkin.trim()]); setNuevoPasoSkin(''); mostrarToast('✨ Paso AM añadido'); }} className="px-4 py-2.5 bg-violet-500 text-white font-black text-xs rounded-xl shadow-sm">+</button>
                 </div>
               </div>
 
               {/* Rutina Facial PM */}
               <div className={`p-4 rounded-3xl border space-y-3 ${cardBg}`}>
-                <h3 className="text-xs font-black uppercase tracking-wider text-purple-500 dark:text-purple-400">🌙 Rutina Facial de Noche (PM)</h3>
+                <h3 className="text-xs font-black uppercase tracking-wider text-violet-500 dark:text-violet-400">🌙 Rutina Facial de Noche (PM)</h3>
                 <div className="space-y-2 text-xs">
                   {pasosPM.map((paso, idx) => {
                     const tituloReg = `🌙 PM · ${paso}`;
@@ -1122,7 +1122,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
                     const hecho = !!regHoy;
 
                     return (
-                      <div key={idx} className={`p-3 rounded-2xl border flex justify-between items-center transition shadow-sm ${hecho ? 'bg-purple-500/10 border-purple-300 text-purple-900 dark:text-purple-200' : subCardBg}`}>
+                      <div key={idx} className={`p-3 rounded-2xl border flex justify-between items-center transition shadow-sm ${hecho ? 'bg-violet-500/10 border-violet-300 text-violet-900 dark:text-violet-200' : subCardBg}`}>
                         <span className={`font-semibold ${hecho ? 'line-through opacity-80' : ''}`}>{paso}</span>
                         <div className="flex items-center gap-2">
                           <button
@@ -1136,7 +1136,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
                               }
                             }}
                             className={`px-3 py-1.5 rounded-xl text-[10px] font-bold transition shadow-sm ${
-                              hecho ? 'bg-purple-600 text-white hover:bg-purple-700' : 'bg-purple-500/10 text-purple-600 dark:text-purple-400 hover:bg-purple-500/20'
+                              hecho ? 'bg-violet-500 text-white hover:bg-violet-600' : 'bg-violet-500/10 text-violet-500 dark:text-violet-400 hover:bg-violet-500/20'
                             }`}
                           >
                             {hecho ? 'Hecho ✓ (Desmarcar)' : 'Registrar ✓'}
@@ -1149,7 +1149,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
                 </div>
                 <div className="flex gap-2 pt-1">
                   <input value={tipoPasoSkin === 'pm' ? nuevoPasoSkin : ''} onChange={e => { setTipoPasoSkin('pm'); setNuevoPasoSkin(e.target.value); }} placeholder="Nuevo paso facial PM..." className={`flex-1 p-3 rounded-xl border text-xs outline-none ${inputBg}`} />
-                  <button type="button" onClick={() => { if (!nuevoPasoSkin.trim() || tipoPasoSkin !== 'pm') return; setPasosPM([...pasosPM, nuevoPasoSkin.trim()]); setNuevoPasoSkin(''); mostrarToast('✨ Paso PM añadido'); }} className="px-4 py-2.5 bg-purple-600 text-white font-black text-xs rounded-xl shadow-sm">+</button>
+                  <button type="button" onClick={() => { if (!nuevoPasoSkin.trim() || tipoPasoSkin !== 'pm') return; setPasosPM([...pasosPM, nuevoPasoSkin.trim()]); setNuevoPasoSkin(''); mostrarToast('✨ Paso PM añadido'); }} className="px-4 py-2.5 bg-violet-500 text-white font-black text-xs rounded-xl shadow-sm">+</button>
                 </div>
               </div>
             </div>
@@ -1161,14 +1161,14 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
               <div className="flex items-center gap-2">
                 <span className="text-xl">🤍</span>
                 <div>
-                  <h3 className="text-xs font-black uppercase text-pink-500">Cuidado Corporal Independiente</h3>
+                  <h3 className="text-xs font-black uppercase text-violet-500">Cuidado Corporal Independiente</h3>
                   <p className={`text-[10px] ${subText}`}>Hidratación, exfoliación y protección de todo tu cuerpo.</p>
                 </div>
               </div>
 
               {/* Post-Baño */}
               <div className="space-y-2 pt-2">
-                <h4 className="text-xs font-bold text-pink-600 dark:text-pink-400 uppercase">🚿 Rutina Post-Baño</h4>
+                <h4 className="text-xs font-bold text-violet-500 dark:text-violet-400 uppercase">🚿 Rutina Post-Baño</h4>
                 <div className="space-y-2 text-xs">
                   {pasosCorporalPostBano.map((paso, idx) => {
                     const tituloReg = `🚿 Corporal · ${paso}`;
@@ -1176,7 +1176,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
                     const hecho = !!regHoy;
 
                     return (
-                      <div key={idx} className={`p-3 rounded-2xl border flex justify-between items-center transition shadow-sm ${hecho ? 'bg-pink-500/10 border-pink-300 text-pink-900 dark:text-pink-200' : subCardBg}`}>
+                      <div key={idx} className={`p-3 rounded-2xl border flex justify-between items-center transition shadow-sm ${hecho ? 'bg-violet-500/10 border-violet-300 text-violet-900 dark:text-violet-200' : subCardBg}`}>
                         <span className={`font-semibold ${hecho ? 'line-through opacity-80' : ''}`}>{paso}</span>
                         <div className="flex items-center gap-2">
                           <button
@@ -1190,7 +1190,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
                               }
                             }}
                             className={`px-3 py-1.5 rounded-xl text-[10px] font-bold transition shadow-sm ${
-                              hecho ? 'bg-pink-500 text-white' : 'bg-pink-500/10 text-pink-600 dark:text-pink-400'
+                              hecho ? 'bg-violet-500 text-white' : 'bg-violet-500/10 text-violet-500 dark:text-violet-400'
                             }`}
                           >
                             {hecho ? 'Hecho ✓ (Desmarcar)' : 'Registrar ✓'}
@@ -1204,8 +1204,8 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
               </div>
 
               {/* Exfoliación */}
-              <div className="space-y-2 pt-2 border-t border-pink-100 dark:border-zinc-800">
-                <h4 className="text-xs font-bold text-purple-600 dark:text-purple-400 uppercase">✨ Rutina de Exfoliación Corporal</h4>
+              <div className="space-y-2 pt-2 border-t border-violet-100 dark:border-zinc-800">
+                <h4 className="text-xs font-bold text-violet-500 dark:text-violet-400 uppercase">✨ Rutina de Exfoliación Corporal</h4>
                 <div className="space-y-2 text-xs">
                   {pasosCorporalExfoliacion.map((paso, idx) => {
                     const tituloReg = `✨ Exfoliación · ${paso}`;
@@ -1213,7 +1213,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
                     const hecho = !!regHoy;
 
                     return (
-                      <div key={idx} className={`p-3 rounded-2xl border flex justify-between items-center transition shadow-sm ${hecho ? 'bg-purple-500/10 border-purple-300 text-purple-900 dark:text-purple-200' : subCardBg}`}>
+                      <div key={idx} className={`p-3 rounded-2xl border flex justify-between items-center transition shadow-sm ${hecho ? 'bg-violet-500/10 border-violet-300 text-violet-900 dark:text-violet-200' : subCardBg}`}>
                         <span className={`font-semibold ${hecho ? 'line-through opacity-80' : ''}`}>{paso}</span>
                         <div className="flex items-center gap-2">
                           <button
@@ -1227,7 +1227,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
                               }
                             }}
                             className={`px-3 py-1.5 rounded-xl text-[10px] font-bold transition shadow-sm ${
-                              hecho ? 'bg-purple-600 text-white' : 'bg-purple-500/10 text-purple-600 dark:text-purple-400'
+                              hecho ? 'bg-violet-500 text-white' : 'bg-violet-500/10 text-violet-500 dark:text-violet-400'
                             }`}
                           >
                             {hecho ? 'Hecho ✓ (Desmarcar)' : 'Registrar ✓'}
@@ -1241,8 +1241,8 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
               </div>
 
               {/* Formulario para agregar pasos corporales */}
-              <div className="space-y-2 pt-3 border-t border-pink-100 dark:border-zinc-800 text-xs">
-                <label className="font-bold block text-pink-500">Añadir nuevo paso corporal:</label>
+              <div className="space-y-2 pt-3 border-t border-violet-100 dark:border-zinc-800 text-xs">
+                <label className="font-bold block text-violet-500">Añadir nuevo paso corporal:</label>
                 <div className="flex gap-2">
                   <select value={tipoPasoCorp} onChange={e => setTipoPasoCorp(e.target.value as 'bano' | 'exfoliacion')} className={`p-2.5 rounded-xl border outline-none ${inputBg}`}>
                     <option value="bano">Post-Baño</option>
@@ -1267,7 +1267,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
                       setNuevoPasoCorp('');
                       mostrarToast('✨ Paso corporal añadido');
                     }}
-                    className="px-4 py-2.5 bg-pink-500 text-white font-black rounded-xl shadow-sm"
+                    className="px-4 py-2.5 bg-violet-500 text-white font-black rounded-xl shadow-sm"
                   >
                     +
                   </button>
@@ -1279,7 +1279,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
           {/* 2.3 ✨ TONO & TEXTURA (OBJETIVOS) */}
           {subPiel === 'objetivos' && (
             <div className={`p-4 rounded-3xl border space-y-4 ${cardBg}`}>
-              <h3 className="text-xs font-black uppercase text-pink-500">✨ Objetivos de Piel Saludable</h3>
+              <h3 className="text-xs font-black uppercase text-violet-500">✨ Objetivos de Piel Saludable</h3>
               <p className={`text-[11px] ${subText}`}>Enfocado en salud, textura y uniformidad natural de tu tono:</p>
 
               <div className="flex flex-wrap gap-2 pt-1 text-xs">
@@ -1300,7 +1300,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
                         if (activo) setObjetivosPiel(objetivosPiel.filter(x => x !== obj));
                         else setObjetivosPiel([...objetivosPiel, obj]);
                       }}
-                      className={`px-3.5 py-2.5 rounded-xl border font-bold transition shadow-sm ${activo ? 'bg-pink-500 text-white border-pink-500' : subCardBg}`}
+                      className={`px-3.5 py-2.5 rounded-xl border font-bold transition shadow-sm ${activo ? 'bg-violet-500 text-white border-violet-500' : subCardBg}`}
                     >
                       {activo ? '☑ ' : '☐ '} {obj}
                     </button>
@@ -1308,7 +1308,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
                 })}
               </div>
 
-              <div className="flex gap-2 pt-3 border-t border-pink-100 dark:border-zinc-800 text-xs">
+              <div className="flex gap-2 pt-3 border-t border-violet-100 dark:border-zinc-800 text-xs">
                 <input
                   type="text"
                   placeholder="Agregar objetivo personalizado..."
@@ -1324,7 +1324,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
                     setNuevoObjPiel('');
                     mostrarToast('✨ Objetivo añadido');
                   }}
-                  className="px-4 py-2.5 bg-pink-500 text-white font-black rounded-xl shadow-sm"
+                  className="px-4 py-2.5 bg-violet-500 text-white font-black rounded-xl shadow-sm"
                 >
                   +
                 </button>
@@ -1335,7 +1335,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
           {/* 2.4 🧴 MIS PRODUCTOS DE PIEL */}
           {subPiel === 'productos' && (
             <div className={`p-4 rounded-3xl border space-y-4 ${cardBg}`}>
-              <h3 className="text-xs font-black uppercase text-pink-500">🧴 Inventario de Productos de Piel ({productosSkincare.length})</h3>
+              <h3 className="text-xs font-black uppercase text-violet-500">🧴 Inventario de Productos de Piel ({productosSkincare.length})</h3>
               
               <div className="space-y-2.5 text-xs">
                 {productosSkincare.length === 0 ? (
@@ -1358,7 +1358,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
                         </div>
                       </div>
                       <div className="flex items-center gap-1.5">
-                        <button type="button" onClick={() => setProdSkinEditando({ id: prod.id!, categoria: prod.categoria, nombre: prod.nombre, imagen: prod.imagen })} className="px-2 py-1 bg-pink-500/20 text-pink-600 dark:text-pink-300 rounded-lg text-[10px] font-bold">Editar ✏️</button>
+                        <button type="button" onClick={() => setProdSkinEditando({ id: prod.id!, categoria: prod.categoria, nombre: prod.nombre, imagen: prod.imagen })} className="px-2 py-1 bg-violet-500/20 text-violet-500 dark:text-violet-300 rounded-lg text-[10px] font-bold">Editar ✏️</button>
                         <button type="button" onClick={() => eliminarProducto(prod.id)} className="px-2.5 py-1 text-zinc-400 hover:text-rose-500 font-bold">✕</button>
                       </div>
                     </div>
@@ -1370,7 +1370,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
                 <div className="fixed inset-0 z-[99999] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 animate-fadeIn">
                   <div className={`max-w-sm w-full p-6 rounded-3xl border shadow-2xl space-y-4 ${cardBg}`}>
                     <div className="flex justify-between items-center">
-                      <h3 className="text-sm font-black text-pink-500">✏️ Editar Producto de Piel</h3>
+                      <h3 className="text-sm font-black text-violet-500">✏️ Editar Producto de Piel</h3>
                       <button type="button" onClick={() => setProdSkinEditando(null)} className="text-zinc-400 hover:text-rose-500 font-bold">✕</button>
                     </div>
                     <div className="space-y-3 text-xs">
@@ -1392,7 +1392,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
                         </select>
                       </div>
                       
-                      <label className="w-full h-20 rounded-2xl border-2 border-dashed border-pink-300 flex items-center justify-center cursor-pointer overflow-hidden text-xs text-pink-500 font-bold bg-pink-50/20">
+                      <label className="w-full h-20 rounded-2xl border-2 border-dashed border-violet-300 flex items-center justify-center cursor-pointer overflow-hidden text-xs text-violet-500 font-bold bg-violet-50/20">
                         {prodSkinEditando.imagen ? <img src={prodSkinEditando.imagen} alt="" className="w-full h-full object-cover" /> : '📷 Cambiar foto'}
                         <input type="file" accept="image/*" onChange={async e => { const f = e.target.files?.[0]; if (f) { const b64 = await convertirImagenABlob(f); setProdSkinEditando({ ...prodSkinEditando, imagen: b64 }); } }} className="hidden" />
                       </label>
@@ -1404,7 +1404,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
                         setProdSkinEditando(null);
                         mostrarToast('✨ Producto de piel actualizado');
                       }}
-                      className="w-full py-3.5 bg-pink-500 text-white rounded-2xl text-xs font-black shadow-md"
+                      className="w-full py-3.5 bg-violet-500 text-white rounded-2xl text-xs font-black shadow-md"
                     >
                       Guardar cambios 💖
                     </button>
@@ -1412,7 +1412,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
                 </div>
               )}
 
-              <div className="space-y-2.5 pt-3 border-t border-pink-100 dark:border-zinc-800 text-xs">
+              <div className="space-y-2.5 pt-3 border-t border-violet-100 dark:border-zinc-800 text-xs">
                 <select value={nuevaCatProd} onChange={e => setNuevaCatProd(e.target.value)} className={`w-full p-3 rounded-xl border outline-none ${inputBg}`}>
                   <option value="Facial">🩷 Facial</option>
                   <option value="Corporal">🤍 Corporal</option>
@@ -1425,7 +1425,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
                 </select>
                 <input type="text" placeholder="Nombre del producto..." value={nuevoNombreProd} onChange={e => setNuevoNombreProd(e.target.value)} className={`w-full p-3 rounded-xl border outline-none ${inputBg}`} />
                 
-                <label className="w-full h-20 rounded-2xl border-2 border-dashed border-pink-300 flex items-center justify-center cursor-pointer overflow-hidden text-xs text-pink-500 font-bold bg-pink-50/20 shadow-sm">
+                <label className="w-full h-20 rounded-2xl border-2 border-dashed border-violet-300 flex items-center justify-center cursor-pointer overflow-hidden text-xs text-violet-500 font-bold bg-violet-50/20 shadow-sm">
                   {prodSkincareImg ? <img src={prodSkincareImg} alt="" className="w-full h-full object-cover" /> : '📷 Foto del producto (Opcional)'}
                   <input type="file" accept="image/*" onChange={async e => { const f = e.target.files?.[0]; if (f) { const b64 = await convertirImagenABlob(f); setProdSkincareImg(b64); } }} className="hidden" />
                 </label>
@@ -1445,7 +1445,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
                     sound.playPorNombre('chime_floral');
                     mostrarToast('✨ Producto de piel guardado');
                   }}
-                  className="w-full py-3.5 bg-pink-500 text-white rounded-2xl text-xs font-black shadow-md"
+                  className="w-full py-3.5 bg-violet-500 text-white rounded-2xl text-xs font-black shadow-md"
                 >
                   + Agregar producto de piel
                 </button>
@@ -1456,7 +1456,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
           {/* 2.5 🧪 EXPERIMENTOS TIKTOK */}
           {subPiel === 'experimentos' && (
             <div className={`p-4 rounded-3xl border space-y-4 ${cardBg}`}>
-              <h3 className="text-xs font-black uppercase text-pink-500">🧪 Experimentos de Piel (TikTok / IG)</h3>
+              <h3 className="text-xs font-black uppercase text-violet-500">🧪 Experimentos de Piel (TikTok / IG)</h3>
               <p className={`text-[11px] ${subText}`}>Prueba rutinas corporales o tips controlando su duración y resultado:</p>
 
               <div className="space-y-3 text-xs pt-1">
@@ -1481,13 +1481,13 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
                     setExpTitulo(''); setExpProductos('');
                     mostrarToast('🧪 Experimento guardado');
                   }}
-                  className="w-full py-3 bg-pink-500 text-white rounded-xl font-black shadow-md"
+                  className="w-full py-3 bg-violet-500 text-white rounded-xl font-black shadow-md"
                 >
                   + Guardar experimento
                 </button>
               </div>
 
-              <div className="space-y-2.5 pt-3 border-t border-pink-100 dark:border-zinc-800 text-xs">
+              <div className="space-y-2.5 pt-3 border-t border-violet-100 dark:border-zinc-800 text-xs">
                 {experimentosPiel.length === 0 ? (
                   <p className={`text-[11px] italic ${subText}`}>No hay experimentos registrados aún.</p>
                 ) : (
@@ -1498,7 +1498,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
                         <button type="button" onClick={() => setExperimentosPiel(experimentosPiel.filter(x => x.id !== exp.id))} className="text-zinc-400 hover:text-rose-500">✕</button>
                       </div>
                       <p className={subText}>🧴 Productos: {exp.productos || 'N/A'} · ⏳ {exp.semanas}</p>
-                      <span className="inline-block px-2.5 py-0.5 rounded-full bg-pink-500/10 text-pink-600 dark:text-pink-300 font-bold text-[10px]">
+                      <span className="inline-block px-2.5 py-0.5 rounded-full bg-violet-500/10 text-violet-500 dark:text-violet-300 font-bold text-[10px]">
                         {exp.estado}
                       </span>
                     </div>
@@ -1511,7 +1511,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
           {/* 2.6 📸 EVOLUCIÓN PIEL */}
           {subPiel === 'evolucion' && (
             <div className={`p-4 rounded-3xl border space-y-4 ${cardBg}`}>
-              <h3 className="text-xs font-black uppercase text-pink-500">📸 Mi Evolución de Piel por Zonas</h3>
+              <h3 className="text-xs font-black uppercase text-violet-500">📸 Mi Evolución de Piel por Zonas</h3>
               <p className={`text-[11px] ${subText}`}>Compara tus avances fotográficos en rostro o cuerpo durante los 8 meses.</p>
 
               <div className="space-y-3 text-xs">
@@ -1537,7 +1537,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
 
                 <input type="text" placeholder="Nota o reflexión de la foto..." value={evoluPielNota} onChange={e => setEvoluPielNota(e.target.value)} className={`w-full p-3 rounded-xl border outline-none ${inputBg}`} />
 
-                <label className="w-full h-24 rounded-2xl border-2 border-dashed border-pink-300 flex items-center justify-center cursor-pointer overflow-hidden text-xs text-pink-500 font-bold bg-pink-50/20 shadow-sm">
+                <label className="w-full h-24 rounded-2xl border-2 border-dashed border-violet-300 flex items-center justify-center cursor-pointer overflow-hidden text-xs text-violet-500 font-bold bg-violet-50/20 shadow-sm">
                   {evoluPielFoto ? <img src={evoluPielFoto} alt="" className="w-full h-full object-cover" /> : '📷 Subir fotografía de evolución de piel'}
                   <input type="file" accept="image/*" onChange={async e => { const f = e.target.files?.[0]; if (f) { const b64 = await convertirImagenABlob(f); setEvoluPielFoto(b64); } }} className="hidden" />
                 </label>
@@ -1556,17 +1556,17 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
                     sound.playPorNombre('chime_floral');
                     mostrarToast('📸 Evolución de piel guardada');
                   }}
-                  className="w-full py-3.5 bg-pink-500 text-white rounded-2xl font-black shadow-md"
+                  className="w-full py-3.5 bg-violet-500 text-white rounded-2xl font-black shadow-md"
                 >
                   Guardar registro de hoy ✨
                 </button>
               </div>
 
-              <div className="space-y-3 pt-3 border-t border-pink-100 dark:border-zinc-800">
-                <h4 className="text-xs font-black uppercase text-pink-500">⏳ Historial de Evolución de Piel ({registrosEvolucionPiel.length})</h4>
+              <div className="space-y-3 pt-3 border-t border-violet-100 dark:border-zinc-800">
+                <h4 className="text-xs font-black uppercase text-violet-500">⏳ Historial de Evolución de Piel ({registrosEvolucionPiel.length})</h4>
                 {registrosEvolucionPiel.map(ev => (
                   <div key={ev.id} className={`p-3.5 rounded-2xl border space-y-2 shadow-sm ${subCardBg}`}>
-                    <div className="flex justify-between items-center text-[10px] font-bold text-pink-500">
+                    <div className="flex justify-between items-center text-[10px] font-bold text-violet-500">
                       <span>📅 {formatearFecha(ev.fecha)}</span>
                       <button type="button" onClick={() => db.evolucionRegistros.delete(ev.id!)} className="px-2 py-1 text-zinc-400 hover:text-rose-500">✕</button>
                     </div>
@@ -1590,7 +1590,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
           {subPiel === 'notas' && (
             <div className={`p-4 rounded-3xl border space-y-4 ${cardBg}`}>
               <div className="space-y-2">
-                <h3 className="text-xs font-black uppercase text-pink-500">👩🏻‍⚕️ Notas y Preguntas para mi Dermatóloga</h3>
+                <h3 className="text-xs font-black uppercase text-violet-500">👩🏻‍⚕️ Notas y Preguntas para mi Dermatóloga</h3>
                 <p className={`text-[11px] ${subText}`}>Apunta aquí cualquier reacción o duda para tu próxima cita médica:</p>
                 <textarea
                   value={notaDermo}
@@ -1600,8 +1600,8 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
                 />
               </div>
 
-              <div className="space-y-2 pt-3 border-t border-pink-100 dark:border-zinc-800">
-                <h3 className="text-xs font-black uppercase text-purple-500">📝 Diario de Observación de Piel</h3>
+              <div className="space-y-2 pt-3 border-t border-violet-100 dark:border-zinc-800">
+                <h3 className="text-xs font-black uppercase text-violet-500">📝 Diario de Observación de Piel</h3>
                 <div className="grid grid-cols-2 gap-2 text-xs">
                   <div>
                     <label className="font-bold block mb-1">Sensibilidad hoy:</label>
@@ -1627,7 +1627,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
                     setDiarioPielNota('');
                     mostrarToast('✨ Nota guardada en tu bitácora');
                   }}
-                  className="w-full py-3 bg-pink-500 text-white rounded-xl text-xs font-black shadow-md"
+                  className="w-full py-3 bg-violet-500 text-white rounded-xl text-xs font-black shadow-md"
                 >
                   Guardar nota en bitácora 💖
                 </button>
@@ -1638,7 +1638,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
           {/* 2.8 📊 PROGRESO Y CONSTANCIA */}
           {subPiel === 'progreso' && (
             <div className={`p-4 rounded-3xl border space-y-4 ${cardBg}`}>
-              <h3 className="text-xs font-black uppercase text-pink-500">📊 Resumen de Constancia (Piel)</h3>
+              <h3 className="text-xs font-black uppercase text-violet-500">📊 Resumen de Constancia (Piel)</h3>
               <p className={`text-[11px] ${subText}`}>Tus estadísticas y hábitos de cuidado clínico y corporal:</p>
 
               <div className="grid grid-cols-2 gap-3 text-xs">
@@ -1648,11 +1648,11 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
                 </div>
                 <div className={`p-3.5 rounded-2xl border space-y-1 shadow-sm ${subCardBg}`}>
                   <span className={`text-[10px] uppercase font-bold ${subText}`}>🧴 Productos de Piel</span>
-                  <p className="text-base font-black text-pink-500">{productosSkincare.length} registrados</p>
+                  <p className="text-base font-black text-violet-500">{productosSkincare.length} registrados</p>
                 </div>
                 <div className={`p-3.5 rounded-2xl border space-y-1 shadow-sm ${subCardBg}`}>
                   <span className={`text-[10px] uppercase font-bold ${subText}`}>✨ Objetivos Activos</span>
-                  <p className="text-base font-black text-purple-500">{objetivosPiel.length} metas</p>
+                  <p className="text-base font-black text-violet-500">{objetivosPiel.length} metas</p>
                 </div>
                 <div className={`p-3.5 rounded-2xl border space-y-1 shadow-sm ${subCardBg}`}>
                   <span className={`text-[10px] uppercase font-bold ${subText}`}>📸 Fotos de Evolución</span>
@@ -1670,12 +1670,12 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
       {seccion === 'cabello' && (
         <div className="space-y-4 animate-fadeIn">
           <div className={`p-4 rounded-3xl border shadow-sm flex items-center justify-between ${cardBg}`}>
-            <button onClick={() => setSeccion('hub')} className="px-3.5 py-2 rounded-xl bg-purple-500/10 text-xs font-black text-purple-600 dark:text-purple-300 shadow-sm">‹ Volver</button>
-            <span className="text-xs font-black uppercase tracking-wider text-purple-500">💇🏻‍♀️ Cabello Pro</span>
+            <button onClick={() => setSeccion('hub')} className="px-3.5 py-2 rounded-xl bg-violet-500/10 text-xs font-black text-violet-500 dark:text-violet-300 shadow-sm">‹ Volver</button>
+            <span className="text-xs font-black uppercase tracking-wider text-violet-500">💇🏻‍♀️ Cabello Pro</span>
             <span className="w-6" />
           </div>
 
-          <div className="flex overflow-x-auto gap-2 bg-purple-500/10 p-2 rounded-2xl text-xs font-bold scrollbar-none">
+          <div className="flex overflow-x-auto gap-2 bg-violet-500/10 p-2 rounded-2xl text-xs font-bold scrollbar-none">
             {[
               { id: 'ficha' as SubCabelloTab, label: '🌷 Ficha & Metas' },
               { id: 'semana' as SubCabelloTab, label: '📅 Plan 7 Días' },
@@ -1689,7 +1689,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
                 key={tab.id}
                 type="button"
                 onClick={() => { sound.playClick(); setSubCabello(tab.id); }}
-                className={`px-4 py-2.5 rounded-xl whitespace-nowrap transition-all shadow-sm ${subCabello === tab.id ? 'bg-purple-600 text-white font-black shadow-md' : 'text-purple-600 dark:text-purple-300 hover:bg-purple-500/20'}`}
+                className={`px-4 py-2.5 rounded-xl whitespace-nowrap transition-all shadow-sm ${subCabello === tab.id ? 'bg-violet-500 text-white font-black shadow-md' : 'text-violet-500 dark:text-violet-300 hover:bg-violet-500/20'}`}
               >
                 {tab.label}
               </button>
@@ -1698,7 +1698,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
 
           {subCabello === 'ficha' && (
             <div className={`p-4 rounded-3xl border space-y-4 ${cardBg}`}>
-              <h3 className="text-xs font-black uppercase text-purple-600 dark:text-purple-400">🌷 Diagnóstico & Objetivos de Cabello</h3>
+              <h3 className="text-xs font-black uppercase text-violet-500 dark:text-violet-400">🌷 Diagnóstico & Objetivos de Cabello</h3>
               <p className={`text-[11px] ${subText}`}>Tus características clave y metas personales para estos 8 meses.</p>
 
               <div className="space-y-3 text-xs">
@@ -1710,7 +1710,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
                         key={t}
                         type="button"
                         onClick={() => setTexturaCabello(t)}
-                        className={`py-2.5 rounded-xl border font-bold transition shadow-sm ${texturaCabello === t ? 'bg-purple-600 text-white border-purple-600' : subCardBg}`}
+                        className={`py-2.5 rounded-xl border font-bold transition shadow-sm ${texturaCabello === t ? 'bg-violet-500 text-white border-violet-600' : subCardBg}`}
                       >
                         {t}
                       </button>
@@ -1726,7 +1726,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
                         key={l}
                         type="button"
                         onClick={() => setLargoCabello(l)}
-                        className={`py-2.5 rounded-xl border font-bold transition shadow-sm ${largoCabello === l ? 'bg-purple-600 text-white border-purple-600' : subCardBg}`}
+                        className={`py-2.5 rounded-xl border font-bold transition shadow-sm ${largoCabello === l ? 'bg-violet-500 text-white border-violet-600' : subCardBg}`}
                       >
                         {l}
                       </button>
@@ -1781,7 +1781,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
                             if (activo) setObjetivosCabello(objetivosCabello.filter(x => x !== obj));
                             else setObjetivosCabello([...objetivosCabello, obj]);
                           }}
-                          className={`px-3.5 py-2 rounded-xl border text-xs font-bold transition shadow-sm ${activo ? 'bg-purple-500 text-white border-purple-500' : subCardBg}`}
+                          className={`px-3.5 py-2 rounded-xl border text-xs font-bold transition shadow-sm ${activo ? 'bg-violet-500 text-white border-violet-500' : subCardBg}`}
                         >
                           {activo ? '☑' : '☐'} {obj}
                         </button>
@@ -1796,8 +1796,8 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
           {subCabello === 'semana' && (
             <div className="space-y-4">
               {pendientesFlexiblesCabello.length > 0 && (
-                <div className={`p-4 rounded-3xl border space-y-2 shadow-sm ${tema === 'light' ? 'bg-purple-50 border-purple-200 text-zinc-900' : 'bg-purple-950/40 border-purple-500/30 text-white'}`}>
-                  <h4 className="text-xs font-black uppercase text-purple-600 dark:text-purple-400">✨ Pendientes flexibles para hoy</h4>
+                <div className={`p-4 rounded-3xl border space-y-2 shadow-sm ${tema === 'light' ? 'bg-violet-50 border-violet-200 text-zinc-900' : 'bg-violet-950/40 border-violet-500/30 text-white'}`}>
+                  <h4 className="text-xs font-black uppercase text-violet-500 dark:text-violet-400">✨ Pendientes flexibles para hoy</h4>
                   <p className={`text-[10px] ${subText}`}>Actividades programadas que aún no marcas como hechas:</p>
                   <div className="space-y-1.5 pt-1">
                     {pendientesFlexiblesCabello.map(item => (
@@ -1806,7 +1806,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
                         <button
                           type="button"
                           onClick={() => setPlanItemEval({ id: item.id!, titulo: item.tituloActividad })}
-                          className="px-3.5 py-1.5 bg-purple-600 text-white rounded-xl text-[10px] font-bold shadow-sm"
+                          className="px-3.5 py-1.5 bg-violet-500 text-white rounded-xl text-[10px] font-bold shadow-sm"
                         >
                           Completar ✓
                         </button>
@@ -1819,7 +1819,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
               <div className={`p-4 rounded-3xl border space-y-3 ${cardBg}`}>
                 <div className="flex justify-between items-center">
                   <div>
-                    <h3 className="text-xs font-black uppercase text-purple-600 dark:text-purple-400">📅 Planificador Semanal (Lunes a Domingo)</h3>
+                    <h3 className="text-xs font-black uppercase text-violet-500 dark:text-violet-400">📅 Planificador Semanal (Lunes a Domingo)</h3>
                     <p className={`text-[10px] ${subText}`}>Elige qué rutina, receta o idea de TikTok usar cada día.</p>
                   </div>
                 </div>
@@ -1831,9 +1831,9 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
                     const esHoy = dia.fechaIso === hoyISO;
 
                     return (
-                      <div key={dia.fechaIso} className={`p-3.5 rounded-2xl border space-y-2.5 ${esHoy ? 'border-2 border-purple-500 bg-purple-50/70 dark:bg-purple-950/30' : subCardBg}`}>
-                        <div className="flex justify-between items-center font-bold text-purple-700 dark:text-purple-300">
-                          <span>🗓️ {dia.nombreDia} ({dia.etiqueta}) {esHoy && <span className="text-[9px] bg-purple-600 text-white px-2.5 py-0.5 rounded-full ml-1">Hoy</span>}</span>
+                      <div key={dia.fechaIso} className={`p-3.5 rounded-2xl border space-y-2.5 ${esHoy ? 'border-2 border-violet-500 bg-violet-50/70 dark:bg-violet-950/30' : subCardBg}`}>
+                        <div className="flex justify-between items-center font-bold text-violet-700 dark:text-violet-300">
+                          <span>🗓️ {dia.nombreDia} ({dia.etiqueta}) {esHoy && <span className="text-[9px] bg-violet-500 text-white px-2.5 py-0.5 rounded-full ml-1">Hoy</span>}</span>
                           <select
                             onChange={async (e) => {
                               const val = e.target.value;
@@ -1847,7 +1847,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
                               });
                               mostrarToast(`✨ Asignado a ${dia.nombreDia}`);
                             }}
-                            className={`p-2 rounded-xl border text-xs outline-none max-w-[150px] truncate font-semibold shadow-sm ${tema === 'light' ? 'bg-white border-purple-200 text-zinc-900' : 'bg-zinc-900 border-zinc-700 text-white'}`}
+                            className={`p-2 rounded-xl border text-xs outline-none max-w-[150px] truncate font-semibold shadow-sm ${tema === 'light' ? 'bg-white border-violet-200 text-zinc-900' : 'bg-zinc-900 border-zinc-700 text-white'}`}
                             defaultValue=""
                           >
                             <option value="" disabled>+ Planificar...</option>
@@ -1870,7 +1870,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
                             {planDia.map(p => {
                               const rutinaMatch = rutinasCabelloDb.find(r => r.nombre === p.tituloActividad);
                               return (
-                                <div key={p.id} className={`p-3 rounded-2xl border space-y-2 shadow-sm ${tema === 'light' ? 'bg-white border-purple-100 text-zinc-900' : 'bg-zinc-900 border-zinc-800 text-white'}`}>
+                                <div key={p.id} className={`p-3 rounded-2xl border space-y-2 shadow-sm ${tema === 'light' ? 'bg-white border-violet-100 text-zinc-900' : 'bg-zinc-900 border-zinc-800 text-white'}`}>
                                   <div className="flex justify-between items-center">
                                     <span className={p.completado ? 'line-through opacity-70 font-semibold text-xs' : 'font-bold text-xs'}>
                                       💇🏻‍♀️ {p.tituloActividad}
@@ -1884,8 +1884,8 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
                                   </div>
 
                                   {rutinaMatch && rutinaMatch.pasos && rutinaMatch.pasos.length > 0 && (
-                                    <div className="text-[11px] pl-2 border-l-2 border-purple-400/40 space-y-0.5 opacity-80">
-                                      <p className="font-semibold text-purple-600 dark:text-purple-400">Pasos:</p>
+                                    <div className="text-[11px] pl-2 border-l-2 border-violet-400/40 space-y-0.5 opacity-80">
+                                      <p className="font-semibold text-violet-500 dark:text-violet-400">Pasos:</p>
                                       <ul className="list-disc pl-4 space-y-0.5">
                                         {rutinaMatch.pasos.map((paso: string, idx: number) => (
                                           <li key={idx}>{paso}</li>
@@ -1905,7 +1905,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
                                           setPlanItemEval({ id: p.id!, titulo: p.tituloActividad });
                                         }
                                       }}
-                                      className="w-full py-2 bg-purple-600 text-white rounded-xl text-[11px] font-black shadow-sm"
+                                      className="w-full py-2 bg-violet-500 text-white rounded-xl text-[11px] font-black shadow-sm"
                                     >
                                       ▶ Comenzar / Registrar detalles
                                     </button>
@@ -1927,7 +1927,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
             <div className="fixed inset-0 z-[99999] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 animate-fadeIn">
               <div className={`max-w-sm w-full p-6 rounded-3xl border shadow-2xl space-y-4 ${cardBg}`}>
                 <div className="flex justify-between items-center">
-                  <h3 className="text-sm font-black text-purple-600 dark:text-purple-400">✨ Detalles de: {planItemEval.titulo}</h3>
+                  <h3 className="text-sm font-black text-violet-500 dark:text-violet-400">✨ Detalles de: {planItemEval.titulo}</h3>
                   <button type="button" onClick={() => setPlanItemEval(null)} className="text-zinc-400 hover:text-rose-500 font-bold">✕</button>
                 </div>
                 <p className={`text-[11px] ${subText}`}>¿Cómo te fue con esta rutina o tratamiento? Agrega notas o detalles:</p>
@@ -1946,7 +1946,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
                     setPlanNotaEval('');
                     mostrarToast('🎉 ¡Registrado con éxito!');
                   }}
-                  className="w-full py-3.5 bg-purple-600 text-white rounded-2xl text-xs font-black shadow-md"
+                  className="w-full py-3.5 bg-violet-500 text-white rounded-2xl text-xs font-black shadow-md"
                 >
                   Guardar y completar 💖
                 </button>
@@ -1958,7 +1958,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
             <div className="fixed inset-0 z-[99999] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 animate-fadeIn">
               <div className={`max-w-sm w-full p-6 rounded-3xl border shadow-2xl space-y-4 ${cardBg}`}>
                 <div className="flex justify-between items-center">
-                  <h3 className="text-sm font-black text-purple-600 dark:text-purple-400">▶ Ejecutando: {rutinaActivaEjecucion.nombre}</h3>
+                  <h3 className="text-sm font-black text-violet-500 dark:text-violet-400">▶ Ejecutando: {rutinaActivaEjecucion.nombre}</h3>
                   <button type="button" onClick={() => setRutinaActivaEjecucion(null)} className="px-2 py-1 text-zinc-400 hover:text-rose-500 font-bold">✕</button>
                 </div>
                 <p className={`text-[11px] ${subText}`}>Marca cada paso conforme lo vayas realizando:</p>
@@ -1971,7 +1971,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
                         key={idx}
                         type="button"
                         onClick={() => setPasosEjecutadosMap({ ...pasosEjecutadosMap, [paso]: !hecho })}
-                        className={`w-full p-3.5 rounded-2xl border text-left flex justify-between items-center transition shadow-sm ${hecho ? 'bg-purple-500/10 border-purple-300 line-through opacity-80' : subCardBg}`}
+                        className={`w-full p-3.5 rounded-2xl border text-left flex justify-between items-center transition shadow-sm ${hecho ? 'bg-violet-500/10 border-violet-300 line-through opacity-80' : subCardBg}`}
                       >
                         <span className="font-semibold">{idx + 1}. {paso}</span>
                         <span className="font-bold">{hecho ? '✓ Hecho' : '○ Pendiente'}</span>
@@ -1983,7 +1983,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
                 <button
                   type="button"
                   onClick={() => setMostrarModalEval(true)}
-                  className="w-full py-3.5 bg-purple-600 text-white rounded-2xl text-xs font-black shadow-md"
+                  className="w-full py-3.5 bg-violet-500 text-white rounded-2xl text-xs font-black shadow-md"
                 >
                   ✅ Rutina Completada
                 </button>
@@ -1994,7 +1994,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
           {mostrarModalEval && (
             <div className="fixed inset-0 z-[99999] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 animate-fadeIn">
               <div className={`max-w-sm w-full p-6 rounded-3xl border shadow-2xl space-y-4 ${cardBg}`}>
-                <h3 className="text-sm font-black text-purple-600 dark:text-purple-400">✨ ¿Cómo funcionó tu rutina?</h3>
+                <h3 className="text-sm font-black text-violet-500 dark:text-violet-400">✨ ¿Cómo funcionó tu rutina?</h3>
                 <div className="flex justify-center gap-2 text-2xl py-2">
                   {[1, 2, 3, 4, 5].map(star => (
                     <button key={star} type="button" onClick={() => setEstrellasEval(star)} className={star <= estrellasEval ? 'text-amber-400 scale-110' : 'text-zinc-300'}>★</button>
@@ -2017,7 +2017,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
                     setComentarioEval('');
                     mostrarToast('🎉 ¡Evaluación guardada con fecha de hoy!');
                   }}
-                  className="w-full py-3.5 bg-purple-600 text-white rounded-2xl text-xs font-black shadow-md"
+                  className="w-full py-3.5 bg-violet-500 text-white rounded-2xl text-xs font-black shadow-md"
                 >
                   Guardar y finalizar 💖
                 </button>
@@ -2028,20 +2028,20 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
           {subCabello === 'rutinas' && (
             <div className="space-y-4">
               <div className={`p-4 rounded-3xl border space-y-3 ${cardBg}`}>
-                <h3 className="text-xs font-black uppercase text-purple-600 dark:text-purple-400">🚿 Mis Rutinas Base</h3>
+                <h3 className="text-xs font-black uppercase text-violet-500 dark:text-violet-400">🚿 Mis Rutinas Base</h3>
                 <div className="space-y-2.5 text-xs">
                   {rutinasCabelloDb.map(rut => (
                     <div key={rut.id} className={`p-4 rounded-2xl border space-y-2 shadow-sm ${subCardBg}`}>
                       <div className="flex justify-between items-center">
                         <div>
                           <span className="font-bold text-sm">{rut.nombre}</span>
-                          <span className="block text-[10px] text-purple-600 dark:text-purple-400 font-semibold">{rut.tipo} · 🎯 {rut.objetivo}</span>
+                          <span className="block text-[10px] text-violet-500 dark:text-violet-400 font-semibold">{rut.tipo} · 🎯 {rut.objetivo}</span>
                         </div>
                         <div className="flex items-center gap-1.5">
                           <button
                             type="button"
                             onClick={() => setRutinaEditando({ id: rut.id!, nombre: rut.nombre, tipo: rut.tipo, objetivo: rut.objetivo, pasos: [...rut.pasos] })}
-                            className="px-2.5 py-1 bg-purple-500/20 text-purple-700 dark:text-purple-300 rounded-lg text-[10px] font-bold"
+                            className="px-2.5 py-1 bg-violet-500/20 text-violet-700 dark:text-violet-300 rounded-lg text-[10px] font-bold"
                           >
                             Editar ✏️
                           </button>
@@ -2055,7 +2055,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
                   ))}
                 </div>
 
-                <div className="space-y-2.5 pt-2 border-t border-purple-100 dark:border-zinc-800 text-xs">
+                <div className="space-y-2.5 pt-2 border-t border-violet-100 dark:border-zinc-800 text-xs">
                   <input type="text" placeholder="Nombre de rutina..." value={rutinaNombre} onChange={e => setRutinaNombre(e.target.value)} className={`w-full p-3 rounded-xl border outline-none ${inputBg}`} />
                   <div className="grid grid-cols-2 gap-2">
                     <select value={rutinaTipo} onChange={e => setRutinaTipo(e.target.value as RutinaCabelloItem['tipo'])} className={`p-3 rounded-xl border outline-none ${inputBg}`}>
@@ -2078,7 +2078,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
                     ))}
                     <div className="flex gap-2 pt-1">
                       <input type="text" placeholder="Añadir paso..." value={nuevoPasoCabello} onChange={e => setNuevoPasoCabello(e.target.value)} className={`flex-1 p-3 rounded-xl border outline-none ${inputBg}`} />
-                      <button type="button" onClick={() => { if (!nuevoPasoCabello.trim()) return; setPasosRutinaCabello([...pasosRutinaCabello, nuevoPasoCabello.trim()]); setNuevoPasoCabello(''); }} className="px-4 py-2.5 bg-purple-600 text-white font-bold rounded-xl">+</button>
+                      <button type="button" onClick={() => { if (!nuevoPasoCabello.trim()) return; setPasosRutinaCabello([...pasosRutinaCabello, nuevoPasoCabello.trim()]); setNuevoPasoCabello(''); }} className="px-4 py-2.5 bg-violet-500 text-white font-bold rounded-xl">+</button>
                     </div>
                   </div>
                   <button
@@ -2090,7 +2090,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
                       sound.playPorNombre('chime_floral');
                       mostrarToast('🚿 Rutina guardada');
                     }}
-                    className="w-full py-3.5 bg-purple-600 text-white rounded-2xl text-xs font-black shadow-md"
+                    className="w-full py-3.5 bg-violet-500 text-white rounded-2xl text-xs font-black shadow-md"
                   >
                     + Guardar rutina base
                   </button>
@@ -2101,7 +2101,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
                 <div className="fixed inset-0 z-[99999] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 animate-fadeIn">
                   <div className={`max-w-sm w-full p-6 rounded-3xl border shadow-2xl space-y-4 ${cardBg} max-h-[90vh] overflow-y-auto`}>
                     <div className="flex justify-between items-center">
-                      <h3 className="text-sm font-black text-purple-600 dark:text-purple-400">✏️ Editar Rutina: {rutinaEditando.nombre}</h3>
+                      <h3 className="text-sm font-black text-violet-500 dark:text-violet-400">✏️ Editar Rutina: {rutinaEditando.nombre}</h3>
                       <button type="button" onClick={() => setRutinaEditando(null)} className="text-zinc-400 hover:text-rose-500 font-bold">✕</button>
                     </div>
 
@@ -2138,7 +2138,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
                         ))}
                         <div className="flex gap-2 pt-1">
                           <input type="text" placeholder="Nuevo paso..." value={nuevoPasoEdit} onChange={e => setNuevoPasoEdit(e.target.value)} className={`flex-1 p-3 rounded-xl border outline-none ${inputBg}`} />
-                          <button type="button" onClick={() => { if (!nuevoPasoEdit.trim()) return; setRutinaEditando({ ...rutinaEditando, pasos: [...rutinaEditando.pasos, nuevoPasoEdit.trim()] }); setNuevoPasoEdit(''); }} className="px-4 py-2 bg-purple-600 text-white font-bold rounded-xl">+</button>
+                          <button type="button" onClick={() => { if (!nuevoPasoEdit.trim()) return; setRutinaEditando({ ...rutinaEditando, pasos: [...rutinaEditando.pasos, nuevoPasoEdit.trim()] }); setNuevoPasoEdit(''); }} className="px-4 py-2 bg-violet-500 text-white font-bold rounded-xl">+</button>
                         </div>
                       </div>
                     </div>
@@ -2157,7 +2157,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
                         sound.playPorNombre('chime_floral');
                         mostrarToast('✨ Rutina actualizada con éxito');
                       }}
-                      className="w-full py-3.5 bg-purple-600 text-white rounded-2xl text-xs font-black shadow-md"
+                      className="w-full py-3.5 bg-violet-500 text-white rounded-2xl text-xs font-black shadow-md"
                     >
                       Guardar cambios 💖
                     </button>
@@ -2166,7 +2166,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
               )}
 
               <div className={`p-4 rounded-3xl border space-y-2.5 ${cardBg}`}>
-                <h3 className="text-xs font-black uppercase text-purple-600 dark:text-purple-400">💡 Ideas de TikTok por incorporar</h3>
+                <h3 className="text-xs font-black uppercase text-violet-500 dark:text-violet-400">💡 Ideas de TikTok por incorporar</h3>
                 <div className="space-y-2 text-xs">
                   {bibliotecaGlobal.filter(b => b.area === 'cabello' || b.area === 'general').length === 0 ? (
                     <p className={`text-[11px] italic ${subText}`}>No hay ideas de cabello guardadas en la Biblioteca Global.</p>
@@ -2186,7 +2186,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
                             });
                             mostrarToast('✨ ¡Idea incorporada a tus rutinas!');
                           }}
-                          className="px-3.5 py-1.5 bg-purple-600 text-white rounded-xl text-[10px] font-bold shadow-sm"
+                          className="px-3.5 py-1.5 bg-violet-500 text-white rounded-xl text-[10px] font-bold shadow-sm"
                         >
                           + Incorporar
                         </button>
@@ -2200,7 +2200,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
 
           {subCabello === 'productos' && (
             <div className={`p-4 rounded-3xl border space-y-3 ${cardBg}`}>
-              <h3 className="text-xs font-black uppercase text-purple-600 dark:text-purple-400">🧴 Inventario de Productos ({productosCabello.length})</h3>
+              <h3 className="text-xs font-black uppercase text-violet-500 dark:text-violet-400">🧴 Inventario de Productos ({productosCabello.length})</h3>
               <div className="space-y-2.5 text-xs">
                 {productosCabello.map(prod => (
                   <div key={prod.id} className={`flex justify-between items-center p-3.5 rounded-2xl border shadow-sm ${subCardBg}`}>
@@ -2220,7 +2220,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
                       </div>
                     </div>
                     <div className="flex items-center gap-1.5">
-                      <button type="button" onClick={() => setProdEditando({ id: prod.id!, categoria: prod.categoria, nombre: prod.nombre, notas: prod.notas, imagen: prod.imagen })} className="px-2 py-1 bg-purple-500/20 text-purple-600 dark:text-purple-300 rounded-lg text-[10px] font-bold">Editar ✏️</button>
+                      <button type="button" onClick={() => setProdEditando({ id: prod.id!, categoria: prod.categoria, nombre: prod.nombre, notas: prod.notas, imagen: prod.imagen })} className="px-2 py-1 bg-violet-500/20 text-violet-500 dark:text-violet-300 rounded-lg text-[10px] font-bold">Editar ✏️</button>
                       <button type="button" onClick={() => eliminarProducto(prod.id)} className="px-2.5 py-1 text-zinc-400 hover:text-rose-500 font-bold">✕</button>
                     </div>
                   </div>
@@ -2231,7 +2231,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
                 <div className="fixed inset-0 z-[99999] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 animate-fadeIn">
                   <div className={`max-w-sm w-full p-6 rounded-3xl border shadow-2xl space-y-4 ${cardBg}`}>
                     <div className="flex justify-between items-center">
-                      <h3 className="text-sm font-black text-purple-600">✏️ Editar Producto</h3>
+                      <h3 className="text-sm font-black text-violet-500">✏️ Editar Producto</h3>
                       <button type="button" onClick={() => setProdEditando(null)} className="text-zinc-400 hover:text-rose-500 font-bold">✕</button>
                     </div>
                     <div className="space-y-3 text-xs">
@@ -2246,7 +2246,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
                         setProdEditando(null);
                         mostrarToast('✨ Producto actualizado');
                       }}
-                      className="w-full py-3 bg-purple-600 text-white rounded-xl text-xs font-black shadow-md"
+                      className="w-full py-3 bg-violet-500 text-white rounded-xl text-xs font-black shadow-md"
                     >
                       Guardar cambios 💖
                     </button>
@@ -2254,7 +2254,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
                 </div>
               )}
 
-              <div className="space-y-2.5 pt-2 border-t border-purple-100 dark:border-zinc-800 text-xs">
+              <div className="space-y-2.5 pt-2 border-t border-violet-100 dark:border-zinc-800 text-xs">
                 <input type="text" placeholder="Categoría (Shampoo, Acondicionador)..." value={prodCabelloCat} onChange={e => setProdCabelloCat(e.target.value)} className={`w-full p-3 rounded-xl border outline-none ${inputBg}`} />
                 <input type="text" placeholder="Nombre del producto..." value={prodCabelloNombre} onChange={e => setProdCabelloNombre(e.target.value)} className={`w-full p-3 rounded-xl border outline-none ${inputBg}`} />
                 <input type="text" placeholder="Nota o definición (Ej. Control frizz)..." value={prodCabelloNota} onChange={e => setProdCabelloNota(e.target.value)} className={`w-full p-3 rounded-xl border outline-none ${inputBg}`} />
@@ -2268,7 +2268,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
                   </select>
                 </div>
 
-                <label className="w-full h-20 rounded-2xl border-2 border-dashed border-purple-300 flex items-center justify-center cursor-pointer overflow-hidden text-xs text-purple-600 font-bold bg-purple-50/20 shadow-sm">
+                <label className="w-full h-20 rounded-2xl border-2 border-dashed border-violet-300 flex items-center justify-center cursor-pointer overflow-hidden text-xs text-violet-500 font-bold bg-violet-50/20 shadow-sm">
                   {prodCabelloImg ? <img src={prodCabelloImg} alt="" className="w-full h-full object-cover" /> : '📷 Foto del producto (Opcional)'}
                   <input type="file" accept="image/*" onChange={async e => { const f = e.target.files?.[0]; if (f) { const b64 = await convertirImagenABlob(f); setProdCabelloImg(b64); } }} className="hidden" />
                 </label>
@@ -2289,7 +2289,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
                     sound.playPorNombre('chime_floral');
                     mostrarToast('🧴 Producto guardado con foto');
                   }}
-                  className="w-full py-3.5 bg-purple-600 text-white rounded-2xl text-xs font-black shadow-md"
+                  className="w-full py-3.5 bg-violet-500 text-white rounded-2xl text-xs font-black shadow-md"
                 >
                   + Guardar producto capilar
                 </button>
@@ -2299,7 +2299,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
 
           {subCabello === 'extras' && (
             <div className={`p-4 rounded-3xl border space-y-4 ${cardBg}`}>
-              <h3 className="text-xs font-black uppercase text-purple-600 dark:text-purple-400">✨ Recetas Caseras ({recetasCabelloDb.length})</h3>
+              <h3 className="text-xs font-black uppercase text-violet-500 dark:text-violet-400">✨ Recetas Caseras ({recetasCabelloDb.length})</h3>
               
               <div className="space-y-3 text-xs">
                 {recetasCabelloDb.map(rc => (
@@ -2307,7 +2307,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
                     <div className="flex justify-between items-center">
                       <span className="font-bold text-sm">🍃 {rc.nombre}</span>
                       <div className="flex items-center gap-1.5">
-                        <button type="button" onClick={() => setRecetaEditando({ id: rc.id!, nombre: rc.nombre, objetivo: rc.objetivo, ingredientes: [...rc.ingredientes], preparacion: rc.preparacion, imagen: rc.imagen })} className="px-2.5 py-1 bg-purple-500/20 text-purple-600 dark:text-purple-300 rounded-lg text-[10px] font-bold">Editar ✏️</button>
+                        <button type="button" onClick={() => setRecetaEditando({ id: rc.id!, nombre: rc.nombre, objetivo: rc.objetivo, ingredientes: [...rc.ingredientes], preparacion: rc.preparacion, imagen: rc.imagen })} className="px-2.5 py-1 bg-violet-500/20 text-violet-500 dark:text-violet-300 rounded-lg text-[10px] font-bold">Editar ✏️</button>
                         <button type="button" onClick={() => db.recetasCabello.delete(rc.id!)} className="px-2 py-1 text-zinc-400 hover:text-rose-500 font-bold">✕</button>
                       </div>
                     </div>
@@ -2320,7 +2320,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
                         title="Ver imagen completa"
                       />
                     )}
-                    <p className="text-[10px] text-purple-600 dark:text-purple-400 font-bold">🎯 Objetivo: {rc.objetivo}</p>
+                    <p className="text-[10px] text-violet-500 dark:text-violet-400 font-bold">🎯 Objetivo: {rc.objetivo}</p>
                     
                     <div className="space-y-1 pt-1">
                       <p className="font-bold text-[11px]">Ingredientes:</p>
@@ -2341,7 +2341,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
                 <div className="fixed inset-0 z-[99999] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 animate-fadeIn">
                   <div className={`max-w-sm w-full p-6 rounded-3xl border shadow-2xl space-y-4 ${cardBg} max-h-[90vh] overflow-y-auto`}>
                     <div className="flex justify-between items-center">
-                      <h3 className="text-sm font-black text-purple-600">✏️ Editar Receta</h3>
+                      <h3 className="text-sm font-black text-violet-500">✏️ Editar Receta</h3>
                       <button type="button" onClick={() => setRecetaEditando(null)} className="text-zinc-400 hover:text-rose-500 font-bold">✕</button>
                     </div>
                     <div className="space-y-3 text-xs">
@@ -2356,7 +2356,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
                         setRecetaEditando(null);
                         mostrarToast('✨ Receta actualizada');
                       }}
-                      className="w-full py-3 bg-purple-600 text-white rounded-xl text-xs font-black shadow-md"
+                      className="w-full py-3 bg-violet-500 text-white rounded-xl text-xs font-black shadow-md"
                     >
                       Guardar cambios 💖
                     </button>
@@ -2364,13 +2364,13 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
                 </div>
               )}
 
-              <div className="space-y-2.5 pt-2 border-t border-purple-100 dark:border-zinc-800 text-xs">
+              <div className="space-y-2.5 pt-2 border-t border-violet-100 dark:border-zinc-800 text-xs">
                 <input type="text" placeholder="Nombre de mascarilla..." value={recetaNombre} onChange={e => setRecetaNombre(e.target.value)} className={`w-full p-3 rounded-xl border outline-none ${inputBg}`} />
                 <input type="text" placeholder="Objetivo..." value={recetaObjetivo} onChange={e => setRecetaObjetivo(e.target.value)} className={`w-full p-3 rounded-xl border outline-none ${inputBg}`} />
                 <textarea placeholder="Ingredientes (separados por coma)..." value={recetaIngredientes} onChange={e => setRecetaIngredientes(e.target.value)} className={`w-full p-3 rounded-xl border outline-none resize-none h-20 ${inputBg}`} />
                 <textarea placeholder="Preparación detallada..." value={recetaPrep} onChange={e => setRecetaPrep(e.target.value)} className={`w-full p-3 rounded-xl border outline-none resize-none h-24 ${inputBg}`} />
                 
-                <label className="w-full h-20 rounded-2xl border-2 border-dashed border-purple-300 flex items-center justify-center cursor-pointer overflow-hidden text-xs text-purple-600 font-bold bg-purple-50/20 shadow-sm">
+                <label className="w-full h-20 rounded-2xl border-2 border-dashed border-violet-300 flex items-center justify-center cursor-pointer overflow-hidden text-xs text-violet-500 font-bold bg-violet-50/20 shadow-sm">
                   {recetaImg ? <img src={recetaImg} alt="" className="w-full h-full object-cover" /> : '📷 Foto de la receta (Opcional)'}
                   <input type="file" accept="image/*" onChange={async e => { const f = e.target.files?.[0]; if (f) { const b64 = await convertirImagenABlob(f); setRecetaImg(b64); } }} className="hidden" />
                 </label>
@@ -2391,7 +2391,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
                     sound.playPorNombre('chime_floral');
                     mostrarToast('🍃 Receta guardada');
                   }}
-                  className="w-full py-3.5 bg-purple-600 text-white rounded-2xl text-xs font-black shadow-md"
+                  className="w-full py-3.5 bg-violet-500 text-white rounded-2xl text-xs font-black shadow-md"
                 >
                   + Guardar receta casera
                 </button>
@@ -2401,16 +2401,16 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
 
           {subCabello === 'evolucion' && (
             <div className={`p-4 rounded-3xl border space-y-4 ${cardBg}`}>
-              <h3 className="text-xs font-black uppercase text-purple-600 dark:text-purple-400">📸 Mi Evolución Capilar (8 Meses)</h3>
+              <h3 className="text-xs font-black uppercase text-violet-500 dark:text-violet-400">📸 Mi Evolución Capilar (8 Meses)</h3>
               <p className={`text-[11px] ${subText}`}>Registra tus avances mensuales con fotos y calificaciones de 1 a 5 estrellas.</p>
 
-              <div className={`p-4 rounded-2xl border shadow-sm space-y-2 ${tema === 'light' ? 'bg-purple-50/80 border-purple-200 text-purple-950' : 'bg-purple-950/30 border-purple-500/30 text-purple-200'}`}>
+              <div className={`p-4 rounded-2xl border shadow-sm space-y-2 ${tema === 'light' ? 'bg-violet-50/80 border-violet-200 text-violet-950' : 'bg-violet-950/30 border-violet-500/30 text-violet-200'}`}>
                 <h4 className="text-xs font-black uppercase tracking-wider">📊 Lo que mejor funciona (Insights)</h4>
                 <div className="grid grid-cols-2 gap-2 text-[11px] pt-1">
-                  <div className="p-2 rounded-xl bg-white/60 dark:bg-zinc-900/60 border border-purple-200 dark:border-zinc-800">
+                  <div className="p-2 rounded-xl bg-white/60 dark:bg-zinc-900/60 border border-violet-200 dark:border-zinc-800">
                     <span>✨ Registros totales: <b>{registrosEvolucionCabello.length}</b></span>
                   </div>
-                  <div className="p-2 rounded-xl bg-white/60 dark:bg-zinc-900/60 border border-purple-200 dark:border-zinc-800">
+                  <div className="p-2 rounded-xl bg-white/60 dark:bg-zinc-900/60 border border-violet-200 dark:border-zinc-800">
                     <span>⭐ Productos con ⭐: <b>{productosCabello.filter(p => p.categoria.includes('⭐')).length}</b></span>
                   </div>
                 </div>
@@ -2418,28 +2418,28 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
 
               <div className="space-y-3 text-xs">
                 <div className="grid grid-cols-2 gap-3">
-                  <div className="p-3 rounded-xl border bg-purple-500/5 space-y-1 shadow-sm">
+                  <div className="p-3 rounded-xl border bg-violet-500/5 space-y-1 shadow-sm">
                     <label className="font-bold block">Frizz: {evoluFrizz}★</label>
-                    <input type="range" min="1" max="5" value={evoluFrizz} onChange={e => setEvoluFrizz(Number(e.target.value))} className="w-full accent-purple-600" />
+                    <input type="range" min="1" max="5" value={evoluFrizz} onChange={e => setEvoluFrizz(Number(e.target.value))} className="w-full accent-violet-600" />
                   </div>
-                  <div className="p-3 rounded-xl border bg-purple-500/5 space-y-1 shadow-sm">
+                  <div className="p-3 rounded-xl border bg-violet-500/5 space-y-1 shadow-sm">
                     <label className="font-bold block">Definición: {evoluDefinicion}★</label>
-                    <input type="range" min="1" max="5" value={evoluDefinicion} onChange={e => setEvoluDefinicion(Number(e.target.value))} className="w-full accent-purple-600" />
+                    <input type="range" min="1" max="5" value={evoluDefinicion} onChange={e => setEvoluDefinicion(Number(e.target.value))} className="w-full accent-violet-600" />
                   </div>
-                  <div className="p-3 rounded-xl border bg-purple-500/5 space-y-1 shadow-sm">
+                  <div className="p-3 rounded-xl border bg-violet-500/5 space-y-1 shadow-sm">
                     <label className="font-bold block">Suavidad: {evoluSuavidad}★</label>
-                    <input type="range" min="1" max="5" value={evoluSuavidad} onChange={e => setEvoluSuavidad(Number(e.target.value))} className="w-full accent-purple-600" />
+                    <input type="range" min="1" max="5" value={evoluSuavidad} onChange={e => setEvoluSuavidad(Number(e.target.value))} className="w-full accent-violet-600" />
                   </div>
-                  <div className="p-3 rounded-xl border bg-purple-500/5 space-y-1 shadow-sm">
+                  <div className="p-3 rounded-xl border bg-violet-500/5 space-y-1 shadow-sm">
                     <label className="font-bold block">Volumen: {evoluVolumen}★</label>
-                    <input type="range" min="1" max="5" value={evoluVolumen} onChange={e => setEvoluVolumen(Number(e.target.value))} className="w-full accent-purple-600" />
+                    <input type="range" min="1" max="5" value={evoluVolumen} onChange={e => setEvoluVolumen(Number(e.target.value))} className="w-full accent-violet-600" />
                   </div>
                 </div>
 
                 <input type="text" placeholder="¿Qué hice hoy? (ej. Usé crema + gel)" value={evoluQueHice} onChange={e => setEvoluQueHice(e.target.value)} className={`w-full p-3 rounded-xl border outline-none ${inputBg}`} />
                 <input type="text" placeholder="¿Cómo me sentí? (ej. Me encantó el resultado)" value={evoluSentimiento} onChange={e => setEvoluSentimiento(e.target.value)} className={`w-full p-3 rounded-xl border outline-none ${inputBg}`} />
 
-                <label className="w-full h-24 rounded-2xl border-2 border-dashed border-purple-300 flex items-center justify-center cursor-pointer overflow-hidden text-xs text-purple-600 font-bold bg-purple-50/20 shadow-sm">
+                <label className="w-full h-24 rounded-2xl border-2 border-dashed border-violet-300 flex items-center justify-center cursor-pointer overflow-hidden text-xs text-violet-500 font-bold bg-violet-50/20 shadow-sm">
                   {evoluFoto ? <img src={evoluFoto} alt="" className="w-full h-full object-cover" /> : '📷 Foto de evolución capilar'}
                   <input type="file" accept="image/*" onChange={async e => { const f = e.target.files?.[0]; if (f) { const b64 = await convertirImagenABlob(f); setEvoluFoto(b64); } }} className="hidden" />
                 </label>
@@ -2458,17 +2458,17 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
                     sound.playPorNombre('chime_floral');
                     mostrarToast('📸 Evolución capilar guardada');
                   }}
-                  className="w-full py-3.5 bg-purple-600 text-white rounded-2xl text-xs font-black shadow-md"
+                  className="w-full py-3.5 bg-violet-500 text-white rounded-2xl text-xs font-black shadow-md"
                 >
                   Guardar registro de hoy ✨
                 </button>
               </div>
 
-              <div className="space-y-3 pt-3 border-t border-purple-100 dark:border-zinc-800">
-                <h4 className="text-xs font-black uppercase text-purple-600 dark:text-purple-400">⏳ Historial de Evolución ({registrosEvolucionCabello.length})</h4>
+              <div className="space-y-3 pt-3 border-t border-violet-100 dark:border-zinc-800">
+                <h4 className="text-xs font-black uppercase text-violet-500 dark:text-violet-400">⏳ Historial de Evolución ({registrosEvolucionCabello.length})</h4>
                 {registrosEvolucionCabello.map(ev => (
                   <div key={ev.id} className={`p-3.5 rounded-2xl border space-y-2 shadow-sm ${subCardBg}`}>
-                    <div className="flex justify-between items-center text-[10px] font-bold text-purple-600">
+                    <div className="flex justify-between items-center text-[10px] font-bold text-violet-500">
                       <span>📅 {formatearFecha(ev.fecha)}</span>
                       <button type="button" onClick={() => db.evolucionRegistros.delete(ev.id!)} className="px-2 py-1 text-zinc-400 hover:text-rose-500">✕</button>
                     </div>
@@ -2493,7 +2493,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
               <div className="flex items-center gap-2.5">
                 <span className="text-2xl">🤖</span>
                 <div>
-                  <h3 className="text-xs font-black uppercase text-purple-600 dark:text-purple-400">Asistente Inteligente de Cabello</h3>
+                  <h3 className="text-xs font-black uppercase text-violet-500 dark:text-violet-400">Asistente Inteligente de Cabello</h3>
                   <p className={`text-[10px] ${subText}`}>Tus consultas rápidas basadas en tus datos y rutinas.</p>
                 </div>
               </div>
@@ -2511,7 +2511,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
                       key={idx}
                       type="button"
                       onClick={() => ejecutarConsultaIA(pregunta)}
-                      className={`px-3.5 py-2 rounded-xl text-[11px] font-bold border transition shadow-sm ${subCardBg} hover:border-purple-500`}
+                      className={`px-3.5 py-2 rounded-xl text-[11px] font-bold border transition shadow-sm ${subCardBg} hover:border-violet-500`}
                     >
                       💬 {pregunta}
                     </button>
@@ -2519,7 +2519,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
                 </div>
               </div>
 
-              <div className="space-y-2.5 pt-2 border-t border-purple-100 dark:border-zinc-800">
+              <div className="space-y-2.5 pt-2 border-t border-violet-100 dark:border-zinc-800">
                 <input
                   type="text"
                   placeholder="Escribe tu duda sobre tu cabello hoy..."
@@ -2534,15 +2534,15 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
                     ejecutarConsultaIA(promptIA.trim());
                     setPromptIA('');
                   }}
-                  className="w-full py-3.5 bg-purple-600 text-white rounded-2xl text-xs font-black shadow-md"
+                  className="w-full py-3.5 bg-violet-500 text-white rounded-2xl text-xs font-black shadow-md"
                 >
                   Consultar con mi Asistente ✨
                 </button>
               </div>
 
               {respuestaIA && (
-                <div className={`p-4 rounded-2xl border space-y-2 animate-fadeIn shadow-sm ${tema === 'light' ? 'bg-purple-50/80 border-purple-200 text-purple-950' : 'bg-purple-950/40 border-purple-500/40 text-purple-200'}`}>
-                  <span className="text-xs font-black uppercase block text-purple-600 dark:text-purple-400">✨ Respuesta de tu Asistente:</span>
+                <div className={`p-4 rounded-2xl border space-y-2 animate-fadeIn shadow-sm ${tema === 'light' ? 'bg-violet-50/80 border-violet-200 text-violet-950' : 'bg-violet-950/40 border-violet-500/40 text-violet-200'}`}>
+                  <span className="text-xs font-black uppercase block text-violet-500 dark:text-violet-400">✨ Respuesta de tu Asistente:</span>
                   <p className="text-xs whitespace-pre-line leading-relaxed">{respuestaIA}</p>
                 </div>
               )}
@@ -2668,7 +2668,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
             <div className="space-y-2 text-xs">
               {accionesAutocuidado.map(acc => (
                 <div key={acc.id} className="flex justify-between items-center p-3 rounded-xl border border-rose-100 dark:border-zinc-800 shadow-sm">
-                  <span>{acc.icono || '✨'} <b>{acc.nombre}</b> <span className="text-[10px] opacity-70">({acc.categoria})</span></span>
+                  <span><AppIcon icon={acc.icono || '✨'} /> <b>{acc.nombre}</b> <span className="text-[10px] opacity-70">({acc.categoria})</span></span>
                   <button type="button" onClick={() => { setAccionesAutocuidado(accionesAutocuidado.filter(a => a.id !== acc.id)); mostrarToast('Acción eliminada'); }} className="px-2 py-1 text-zinc-400 hover:text-rose-500 font-bold">✕</button>
                 </div>
               ))}
@@ -2848,7 +2848,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
           </div>
 
           <div className={`p-4 rounded-3xl border space-y-3 ${cardBg}`}>
-            <h3 className="text-xs font-black uppercase tracking-wider text-pink-500">✨ Mis Outfits ({outfits.length})</h3>
+            <h3 className="text-xs font-black uppercase tracking-wider text-violet-500">✨ Mis Outfits ({outfits.length})</h3>
             <div className="space-y-3 text-xs">
               {outfits.map(o => (
                 <div key={o.id} className={`p-3.5 rounded-2xl border space-y-2 shadow-sm ${subCardBg}`}>
@@ -2862,7 +2862,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
                     />
                   )}
                   <div className="flex justify-between items-center font-black">
-                    <span>{o.icono || '✨'} {o.nombre}</span>
+                    <span><AppIcon icon={o.icono || '✨'} /> {o.nombre}</span>
                     <button type="button" onClick={async () => { await db.outfitsEstilo.delete(o.id!); mostrarToast('Outfit eliminado'); }} className="px-2 py-1 text-zinc-400 hover:text-rose-500 font-bold text-xs">Eliminar</button>
                   </div>
                   <p className={subText}>{o.descripcion}</p>
@@ -2870,10 +2870,10 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
               ))}
             </div>
 
-            <div className="space-y-2.5 pt-2 border-t border-pink-100 dark:border-zinc-800 text-xs">
+            <div className="space-y-2.5 pt-2 border-t border-violet-100 dark:border-zinc-800 text-xs">
               <input type="text" placeholder="Nombre del look..." value={nombreOutfit} onChange={e => setNombreOutfit(e.target.value)} className={`w-full p-3 rounded-xl border outline-none ${inputBg}`} />
               <input type="text" placeholder="Descripción de prendas..." value={descOutfit} onChange={e => setDescOutfit(e.target.value)} className={`w-full p-3 rounded-xl border outline-none ${inputBg}`} />
-              <label className="w-full h-20 rounded-2xl border-2 border-dashed border-pink-300 flex items-center justify-center cursor-pointer overflow-hidden text-xs text-pink-500 font-bold bg-pink-50/20 shadow-sm">
+              <label className="w-full h-20 rounded-2xl border-2 border-dashed border-violet-300 flex items-center justify-center cursor-pointer overflow-hidden text-xs text-violet-500 font-bold bg-violet-50/20 shadow-sm">
                 {imgOutfit ? <img src={imgOutfit} alt="" className="w-full h-full object-cover" /> : '📷 Foto del outfit'}
                 <input type="file" accept="image/*" onChange={async e => { const f = e.target.files?.[0]; if (f) { const b64 = await convertirImagenABlob(f); setImgOutfit(b64); } }} className="hidden" />
               </label>
@@ -2886,7 +2886,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
                   sound.playPorNombre('chime_floral');
                   mostrarToast('👗 Look guardado');
                 }}
-                className="w-full py-3.5 bg-pink-500 text-white rounded-2xl font-black text-xs shadow-md"
+                className="w-full py-3.5 bg-violet-500 text-white rounded-2xl font-black text-xs shadow-md"
               >
                 + Guardar outfit
               </button>
@@ -2901,13 +2901,13 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
       {seccion === 'maquillaje' && (
         <div className="space-y-4 animate-fadeIn">
           <div className={`p-4 rounded-3xl border shadow-sm flex items-center justify-between ${cardBg}`}>
-            <button onClick={() => setSeccion('hub')} className="px-3.5 py-1.5 rounded-xl bg-pink-500/10 text-xs font-black text-pink-500 shadow-sm">‹ Volver</button>
-            <span className="text-xs font-black uppercase tracking-wider text-pink-600">💄 Maquillaje & Cosas por Probar</span>
+            <button onClick={() => setSeccion('hub')} className="px-3.5 py-1.5 rounded-xl bg-violet-500/10 text-xs font-black text-violet-500 shadow-sm">‹ Volver</button>
+            <span className="text-xs font-black uppercase tracking-wider text-violet-500">💄 Maquillaje & Cosas por Probar</span>
             <span className="w-6" />
           </div>
 
           <div className={`p-4 rounded-3xl border space-y-2 ${cardBg}`}>
-            <h3 className="text-xs font-black uppercase text-pink-600">💡 Mis Ideas de Maquillaje (TikTok / IG)</h3>
+            <h3 className="text-xs font-black uppercase text-violet-500">💡 Mis Ideas de Maquillaje (TikTok / IG)</h3>
             <div className="space-y-2 text-xs">
               {bibliotecaGlobal.filter(b => b.area === 'maquillaje' || b.area === 'general').length === 0 ? (
                 <p className={`text-[11px] italic ${subText}`}>No hay ideas de maquillaje guardadas aún.</p>
@@ -2923,7 +2923,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
           </div>
 
           <div className={`p-4 rounded-3xl border space-y-3 ${cardBg}`}>
-            <h3 className="text-xs font-black uppercase tracking-wider text-pink-500">✨ Biblioteca & Inspiración ({maquis.length})</h3>
+            <h3 className="text-xs font-black uppercase tracking-wider text-violet-500">✨ Biblioteca & Inspiración ({maquis.length})</h3>
             <div className="space-y-3 text-xs">
               {maquis.map(m => (
                 <div key={m.id} className={`p-3.5 rounded-2xl border space-y-2 shadow-sm ${subCardBg}`}>
@@ -2945,10 +2945,10 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
               ))}
             </div>
 
-            <div className="space-y-2.5 pt-2 border-t border-pink-100 dark:border-zinc-800 text-xs">
+            <div className="space-y-2.5 pt-2 border-t border-violet-100 dark:border-zinc-800 text-xs">
               <input type="text" placeholder="Nombre (ej. Labial nude / Delineado)..." value={maquiNombre} onChange={e => setMaquiNombre(e.target.value)} className={`w-full p-3 rounded-xl border outline-none ${inputBg}`} />
               <textarea placeholder="Instrucciones o notas..." value={maquiInstrucciones} onChange={e => setMaquiInstrucciones(e.target.value)} className={`w-full p-3 rounded-xl border outline-none resize-none ${inputBg}`} />
-              <label className="w-full h-20 rounded-2xl border-2 border-dashed border-pink-300 flex items-center justify-center cursor-pointer overflow-hidden text-xs text-pink-500 font-bold bg-pink-50/20 shadow-sm">
+              <label className="w-full h-20 rounded-2xl border-2 border-dashed border-violet-300 flex items-center justify-center cursor-pointer overflow-hidden text-xs text-violet-500 font-bold bg-violet-50/20 shadow-sm">
                 {maquiImg ? <img src={maquiImg} alt="" className="w-full h-full object-cover" /> : '📷 Foto de referencia / estilo'}
                 <input type="file" accept="image/*" onChange={async e => { const f = e.target.files?.[0]; if (f) { const b64 = await convertirImagenABlob(f); setMaquiImg(b64); } }} className="hidden" />
               </label>
@@ -2961,7 +2961,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
                   sound.playPorNombre('chime_floral');
                   mostrarToast('💄 Guardado en maquillaje');
                 }}
-                className="w-full py-3.5 bg-pink-500 text-white rounded-2xl font-black text-xs shadow-md"
+                className="w-full py-3.5 bg-violet-500 text-white rounded-2xl font-black text-xs shadow-md"
               >
                 + Guardar maquillaje / look
               </button>
@@ -2976,13 +2976,13 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
       {seccion === 'imagen' && (
         <div className="space-y-4 animate-fadeIn">
           <div className={`p-4 rounded-3xl border shadow-sm flex items-center justify-between ${cardBg}`}>
-            <button onClick={() => setSeccion('hub')} className="px-3.5 py-1.5 rounded-xl bg-purple-500/10 text-xs font-black text-purple-600 dark:text-purple-300 shadow-sm">‹ Volver</button>
-            <span className="text-xs font-black uppercase tracking-wider text-purple-400">🪞 Mi Imagen & Visión</span>
+            <button onClick={() => setSeccion('hub')} className="px-3.5 py-1.5 rounded-xl bg-violet-500/10 text-xs font-black text-violet-500 dark:text-violet-300 shadow-sm">‹ Volver</button>
+            <span className="text-xs font-black uppercase tracking-wider text-violet-400">🪞 Mi Imagen & Visión</span>
             <span className="w-6" />
           </div>
 
           <div className={`p-4 rounded-3xl border space-y-3 ${cardBg}`}>
-            <h3 className="text-xs font-black uppercase tracking-wider text-purple-500">🌷 ¿Cómo quiero verme y sentirme?</h3>
+            <h3 className="text-xs font-black uppercase tracking-wider text-violet-500">🌷 ¿Cómo quiero verme y sentirme?</h3>
             <textarea
               value={textoVision}
               onChange={e => setTextoVisionEditado(e.target.value)}
@@ -3073,13 +3073,13 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
       {seccion === 'capitulo' && (
         <div className="space-y-4 animate-fadeIn">
           <div className={`p-4 rounded-3xl border shadow-sm flex items-center justify-between ${cardBg}`}>
-            <button onClick={() => setSeccion('hub')} className="px-3.5 py-1.5 rounded-xl bg-pink-500/10 text-xs font-black text-pink-500 shadow-sm">‹ Volver</button>
-            <span className="text-xs font-black uppercase tracking-wider text-pink-500">🎓 Mi Capítulo: YES — 8 MESES</span>
+            <button onClick={() => setSeccion('hub')} className="px-3.5 py-1.5 rounded-xl bg-violet-500/10 text-xs font-black text-violet-500 shadow-sm">‹ Volver</button>
+            <span className="text-xs font-black uppercase tracking-wider text-violet-500">🎓 Mi Capítulo: YES — 8 MESES</span>
             <span className="w-6" />
           </div>
 
           <div className={`p-5 rounded-3xl border space-y-4 ${
-            tema === 'light' ? 'bg-gradient-to-br from-pink-100 via-rose-50 to-white border-pink-300' : 'bg-gradient-to-br from-purple-950/60 to-pink-950/40 border-pink-500/30'
+            tema === 'light' ? 'bg-gradient-to-br from-violet-100 via-rose-50 to-white border-violet-300' : 'bg-gradient-to-br from-violet-950/60 to-violet-950/40 border-violet-500/30'
           }`}>
             <div className="flex items-center gap-2">
               <span className="text-xl">🎓</span>
@@ -3093,7 +3093,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
               Este es tu archivo central y primer capítulo oficial. Todo lo que construyas, cuides, registres en tu evolución, recetas y estilo durante estos 8 meses quedará guardado para siempre aquí como el inicio de tu gran transformación. 🌷
             </p>
 
-            <div className="pt-2 border-t border-pink-200 dark:border-zinc-800 text-xs space-y-1 font-semibold text-pink-600 dark:text-pink-400">
+            <div className="pt-2 border-t border-violet-200 dark:border-zinc-800 text-xs space-y-1 font-semibold text-violet-500 dark:text-violet-400">
               <p>📌 Estado: Capítulo Activo 🌟</p>
               <p>📌 Meta principal: Ingeniería en Sistemas & Residencia / Graduación</p>
               <p>📌 Registros de evolución acumulados: {evolucion.length}</p>
@@ -3109,23 +3109,23 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
       {seccion === 'que_me_pongo' && (
         <div className="space-y-4 animate-fadeIn">
           <div className={`p-4 rounded-3xl border shadow-sm flex items-center justify-between ${cardBg}`}>
-            <button onClick={() => setSeccion('hub')} className="px-3.5 py-1.5 rounded-xl bg-pink-500/10 text-xs font-black text-pink-500 shadow-sm">‹ Volver</button>
-            <span className="text-xs font-black uppercase tracking-wider text-pink-500">¿Qué me pongo hoy?</span>
+            <button onClick={() => setSeccion('hub')} className="px-3.5 py-1.5 rounded-xl bg-violet-500/10 text-xs font-black text-violet-500 shadow-sm">‹ Volver</button>
+            <span className="text-xs font-black uppercase tracking-wider text-violet-500">¿Qué me pongo hoy?</span>
             <span className="w-6" />
           </div>
 
           <div className={`p-4 rounded-3xl border space-y-3 ${cardBg}`}>
-            <h3 className="text-xs font-black text-pink-500">🤖 Recomendador inteligente</h3>
+            <h3 className="text-xs font-black text-violet-500">🤖 Recomendador inteligente</h3>
             <button
               type="button"
               onClick={generarRecomendacionQMP}
-              className="w-full py-3.5 bg-pink-500 text-white rounded-2xl text-xs font-black shadow-md"
+              className="w-full py-3.5 bg-violet-500 text-white rounded-2xl text-xs font-black shadow-md"
             >
               Generar sugerencia ✨
             </button>
             {resultadoQMP && (
-              <div className={`p-3.5 rounded-2xl border space-y-1.5 text-xs ${tema === 'light' ? 'bg-pink-50/90 border-pink-200 text-zinc-900' : 'bg-zinc-950 border-zinc-800 text-white'}`}>
-                <p className="font-bold text-pink-500">{resultadoQMP.titulo}</p>
+              <div className={`p-3.5 rounded-2xl border space-y-1.5 text-xs ${tema === 'light' ? 'bg-violet-50/90 border-violet-200 text-zinc-900' : 'bg-zinc-950 border-zinc-800 text-white'}`}>
+                <p className="font-bold text-violet-500">{resultadoQMP.titulo}</p>
                 <ul className="list-disc pl-4 space-y-1">
                   {resultadoQMP.prendas.map((p: string, i: number) => <li key={i}>{p}</li>)}
                 </ul>
@@ -3141,13 +3141,13 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
       {seccion === 'perfil_estilo' && (
         <div className="space-y-4 animate-fadeIn">
           <div className={`p-4 rounded-3xl border shadow-sm flex items-center justify-between ${cardBg}`}>
-            <button onClick={() => setSeccion('hub')} className="px-3.5 py-1.5 rounded-xl bg-pink-500/10 text-xs font-black text-pink-500 shadow-sm">‹ Volver</button>
-            <span className="text-xs font-black uppercase tracking-wider text-pink-500">✨ Para ti</span>
+            <button onClick={() => setSeccion('hub')} className="px-3.5 py-1.5 rounded-xl bg-violet-500/10 text-xs font-black text-violet-500 shadow-sm">‹ Volver</button>
+            <span className="text-xs font-black uppercase tracking-wider text-violet-500">✨ Para ti</span>
             <span className="w-6" />
           </div>
 
           <div className={`p-4 rounded-3xl border space-y-3 ${cardBg}`}>
-            <h3 className="text-xs font-black text-pink-500">Preferencias de estilo</h3>
+            <h3 className="text-xs font-black text-violet-500">Preferencias de estilo</h3>
             <input value={perfilEstilo.estatura} onChange={e => setPerfilEstilo({ ...perfilEstilo, estatura: e.target.value })} placeholder="Estatura (ej. 1.60 m)" className={`w-full p-3 rounded-xl border text-xs outline-none ${inputBg}`} />
             <input value={perfilEstilo.silueta} onChange={e => setPerfilEstilo({ ...perfilEstilo, silueta: e.target.value })} placeholder="Silueta o proporciones (opcional)" className={`w-full p-3 rounded-xl border text-xs outline-none ${inputBg}`} />
             <button
@@ -3160,7 +3160,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
                 sound.playPorNombre('chime_floral');
                 mostrarToast('✨ Perfil guardado');
               }}
-              className="w-full py-3.5 bg-pink-500 text-white rounded-2xl text-xs font-black shadow-md"
+              className="w-full py-3.5 bg-violet-500 text-white rounded-2xl text-xs font-black shadow-md"
             >
               Guardar mi estilo 🌷
             </button>

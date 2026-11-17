@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db/database';
 import { useTheme } from '../context/useTheme';
+import { AppIcon } from './AppIcon';
+import { BackHomeButton } from './BackHomeButton';
 
 export const DisponibilidadView: React.FC<{ onVolver: () => void }> = ({ onVolver }) => {
   const { tema } = useTheme();
@@ -43,12 +45,14 @@ export const DisponibilidadView: React.FC<{ onVolver: () => void }> = ({ onVolve
       <div className={`p-5 rounded-3xl border shadow-sm ${
         tema === 'light' ? 'bg-white border-pink-100' : 'bg-zinc-900 border-zinc-800'
       }`}>
-        <button type="button" onClick={onVolver} className="text-xs text-pink-500 font-bold mb-1 block hover:underline">
-          ‹ Volver al Inicio
-        </button>
-        <h1 className="text-lg font-bold">Configuración de Disponibilidad ⏰</h1>
+        <div className="flex items-center gap-2.5">
+          <BackHomeButton onClick={onVolver} />
+          <div>
+            <h1 className="text-lg font-bold">Configuración de Disponibilidad <AppIcon icon="⏰" /></h1>
+          </div>
+        </div>
         <p className="text-xs text-zinc-400 mt-1 leading-relaxed">
-          Define tus horarios ocupados (🔴 Actividades Fijas) para que la app organice tus tareas sin empalmarse.
+          Define tus horarios ocupados (<AppIcon icon="🔴" /> Actividades Fijas) para que la app organice tus tareas sin empalmarse.
         </p>
       </div>
 
@@ -93,7 +97,7 @@ export const DisponibilidadView: React.FC<{ onVolver: () => void }> = ({ onVolve
                 </div>
 
                 <button type="button" onClick={() => b.id && eliminarBloque(b.id)} className="text-zinc-500 hover:text-red-400 p-1">
-                  🗑️
+                  <AppIcon icon="🗑️" />
                 </button>
               </div>
             ))}

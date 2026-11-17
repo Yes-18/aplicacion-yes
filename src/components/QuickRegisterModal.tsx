@@ -1,4 +1,5 @@
 import React from 'react';
+import { AppIcon } from './AppIcon';
 
 interface QuickRegisterModalProps {
   isOpen: boolean;
@@ -10,16 +11,16 @@ export const QuickRegisterModal: React.FC<QuickRegisterModalProps> = ({ isOpen, 
   if (!isOpen) return null;
 
   const opciones = [
-    { id: 'gasto', etiqueta: '💰 Gasto', area: 'finanzas' },
-    { id: 'emocional', etiqueta: '😊 Estado Emocional', area: 'espacio' },
-    { id: 'agua', etiqueta: '💧 Agua', area: 'progreso' },
-    { id: 'mi_dia', etiqueta: '📅 Mi Día', area: 'mi_dia' },
-    { id: 'ingles', etiqueta: '🇬🇧 Inglés', area: 'carrera' },
-    { id: 'estudio', etiqueta: '💻 Estudio', area: 'carrera' },
-    { id: 'ejercicio', etiqueta: '🏋️ Ejercicio', area: 'salud' },
-    { id: 'skincare', etiqueta: '🧴 Skincare', area: 'estilo' },
-    { id: 'comida', etiqueta: '🍎 Comida', area: 'cuerpo_salud' },
-    { id: 'nota', etiqueta: '📝 Nota', area: 'espacio' },
+    { id: 'gasto', icono: '💰', etiqueta: 'Gasto', area: 'finanzas' },
+    { id: 'emocional', icono: '😊', etiqueta: 'Estado Emocional', area: 'espacio' },
+    { id: 'agua', icono: '💧', etiqueta: 'Agua', area: 'progreso' },
+    { id: 'mi_dia', icono: '📅', etiqueta: 'Mi Día', area: 'mi_dia' },
+    { id: 'ingles', icono: '🇬🇧', etiqueta: 'Inglés', area: 'carrera' },
+    { id: 'estudio', icono: '💻', etiqueta: 'Estudio', area: 'carrera' },
+    { id: 'ejercicio', icono: '🏋️', etiqueta: 'Ejercicio', area: 'salud' },
+    { id: 'skincare', icono: '🧴', etiqueta: 'Skincare', area: 'estilo' },
+    { id: 'comida', icono: '🍎', etiqueta: 'Comida', area: 'cuerpo_salud' },
+    { id: 'nota', icono: '📝', etiqueta: 'Nota', area: 'espacio' },
   ];
 
   const handleSeleccionar = (area: string) => {
@@ -43,7 +44,7 @@ export const QuickRegisterModal: React.FC<QuickRegisterModalProps> = ({ isOpen, 
               onClick={() => handleSeleccionar(opt.area)}
               className="p-3 bg-zinc-950 border border-zinc-800 hover:border-pink-500/50 rounded-2xl text-left font-semibold text-zinc-200 transition hover:scale-105"
             >
-              {opt.etiqueta}
+              <AppIcon icon={opt.icono} className="mr-1" /> {opt.etiqueta}
             </button>
           ))}
         </div>
