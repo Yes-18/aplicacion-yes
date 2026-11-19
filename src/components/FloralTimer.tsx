@@ -41,7 +41,7 @@ export const FloralTimer: React.FC = () => {
   };
 
   return (
-    <div className="bg-zinc-900 border border-zinc-800 rounded-3xl p-6 text-white max-w-md mx-auto shadow-2xl">
+    <div className="bg-zinc-900 border border-zinc-800 rounded-3xl p-4 sm:p-6 text-white w-full max-w-lg mx-auto shadow-2xl">
       {hasInterruptedSession && (
         <div className="mb-6 p-4 bg-pink-500/10 border border-pink-500/30 rounded-2xl flex flex-col gap-3">
           <div className="flex items-center gap-2">

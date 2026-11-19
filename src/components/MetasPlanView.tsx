@@ -647,8 +647,8 @@ export const MetasPlanView: React.FC<MetasPlanViewProps> = ({
   const elementosDelDia = obtenerElementosDelDiaCalendario(fechaSeleccionada);
 
   return (
-    <div className={`mx-auto space-y-5 font-sans pb-28 animate-fadeIn relative ${
-      isDesktop ? 'max-w-xl' : 'max-w-md'
+    <div className={`mx-auto space-y-5 font-sans pb-28 animate-fadeIn relative w-full ${
+      isDesktop ? 'max-w-4xl' : 'max-w-xl'
     } ${tema === 'light' ? 'text-zinc-800' : 'text-zinc-100'}`}>
       
       {/* 🔔 BANNER FLOTANTE DE NOTIFICACIÓN INTERACTIVO */}

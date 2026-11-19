@@ -173,7 +173,7 @@ export const CuerpoSaludView: React.FC<CuerpoSaludViewProps> = ({ onVolver }) =>
   const sesionActiva = sesionMovimientoActiva;
 
   return (
-    <div className="max-w-md mx-auto space-y-4 font-sans pb-28 animate-fadeIn px-3 sm:px-0 relative">
+    <div className="w-full max-w-4xl mx-auto space-y-4 font-sans pb-28 animate-fadeIn px-2 sm:px-4 relative">
       
       {toastMensaje && (
         <div className="fixed top-5 left-1/2 -translate-x-1/2 z-[999999] bg-pink-500 text-white px-5 py-3 rounded-2xl shadow-xl text-xs font-black animate-bounce flex items-center gap-2">

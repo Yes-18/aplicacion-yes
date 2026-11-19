@@ -120,6 +120,11 @@ const iconMap: Record<string, { name: string; color: string }> = {
   '✓': { name: 'fa-check', color: '#668a25' },
   '✕': { name: 'fa-xmark', color: '#d94668' },
   '🔴': { name: 'fa-circle', color: '#d94668' },
+  '⚙': { name: 'fa-gear', color: '#94a3b8' },
+  '⚙️': { name: 'fa-gear', color: '#94a3b8' },
+  '🧩': { name: 'fa-puzzle-piece', color: '#38bdf8' },
+  '📔': { name: 'fa-book-bookmark', color: '#a78bfa' },
+  '🙏': { name: 'fa-hands-praying', color: '#f59e0b' },
 };
 
 function normalizeEmoji(icon: string): string {
@@ -132,5 +137,11 @@ export function AppIcon({ icon, className = '', color }: AppIconProps) {
   const mapped = iconMap[normalizeEmoji(icon)] ?? { name: 'fa-star', color: '#c084fc' };
   const style: CSSProperties = { color: color ?? mapped.color };
 
-  return <i className={`fa-solid ${mapped.name} ${className}`} style={style} aria-hidden="true" />;
+  return (
+    <i
+      className={`fa-solid ${mapped.name} inline-flex items-center justify-center shrink-0 transition-transform duration-200 ${className}`}
+      style={style}
+      aria-hidden="true"
+    />
+  );
 }

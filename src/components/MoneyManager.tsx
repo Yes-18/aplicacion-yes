@@ -923,7 +923,7 @@ export const MoneyManager: React.FC<{ onVolver: () => void }> = ({ onVolver }) =
                 </button>
               </div>
 
-              <div className="grid grid-cols-3 gap-2">
+              <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-2">
                 {listaCategoriasActual.map((cat) => (
                   <div key={cat.id} className="relative group">
                     <button
@@ -938,7 +938,7 @@ export const MoneyManager: React.FC<{ onVolver: () => void }> = ({ onVolver }) =
                       }`}
                     >
                       <AppIcon icon={cat.icono} className="text-xl" />
-                      <span className="text-[10px] font-bold truncate max-w-[80px]">{cat.nombre}</span>
+                      <span className="text-[10px] font-bold truncate max-w-full">{cat.nombre}</span>
                     </button>
 
                     <button

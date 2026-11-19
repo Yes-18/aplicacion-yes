@@ -135,7 +135,7 @@ export const ProgresoView: React.FC<Props> = ({ onVolver, onNavigate }) => {
 
   if (subVista === 'historial') {
     return (
-      <div className="max-w-md mx-auto space-y-4 font-sans pb-28 animate-fadeIn p-4">
+      <div className="w-full max-w-4xl mx-auto space-y-4 font-sans pb-28 animate-fadeIn p-3 sm:p-5">
         <div className="flex items-center gap-2.5 pt-2">
           <BackHomeButton onClick={onVolver} />
           <button 
@@ -232,7 +232,7 @@ export const ProgresoView: React.FC<Props> = ({ onVolver, onNavigate }) => {
   }
 
   return (
-    <div className="max-w-md mx-auto space-y-4 font-sans pb-28 animate-fadeIn p-4">
+    <div className="w-full max-w-4xl mx-auto space-y-4 font-sans pb-28 animate-fadeIn p-3 sm:p-5">
       {/* 1. PROGRESO GENERAL UNIFICADO */}
       <div className={`p-5 rounded-3xl border shadow-sm space-y-4 ${
         tema === 'light'

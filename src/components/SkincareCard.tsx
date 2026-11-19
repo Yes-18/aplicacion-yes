@@ -135,7 +135,7 @@ export const SkincareCard: React.FC = () => {
   const completedPM = stepsPM.filter(s => s.done).length;
 
   return (
-    <div className="bg-zinc-900/90 border border-zinc-800 rounded-3xl p-6 text-white max-w-md mx-auto shadow-2xl space-y-6">
+    <div className="bg-zinc-900/90 border border-zinc-800 rounded-3xl p-4 sm:p-6 text-white w-full max-w-lg mx-auto shadow-2xl space-y-5 sm:space-y-6">
       
       <div className="flex justify-between items-center">
         <div>

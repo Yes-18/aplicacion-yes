@@ -641,9 +641,9 @@ export const EntrenamientoPlayerModal: React.FC<Props> = ({
              )}
            </div>
 
-           {/* VIDEO TAMAÑO ANTERIOR (h-36 sm:h-44) */}
-           <div className="px-4 shrink-0">
-             <div className="relative w-full h-36 sm:h-44 rounded-2xl overflow-hidden bg-zinc-900 shadow-md">
+           {/* VIDEO TAMAÑO RESPONSIVO (h-36 sm:h-52 md:h-64 max-w-2xl mx-auto) */}
+           <div className="px-4 shrink-0 w-full max-w-2xl mx-auto">
+             <div className="relative w-full h-36 sm:h-52 md:h-64 rounded-2xl overflow-hidden bg-zinc-900 shadow-md">
                <iframe 
                  key={ejercicio.id} 
                  className="w-full h-full border-0" 
