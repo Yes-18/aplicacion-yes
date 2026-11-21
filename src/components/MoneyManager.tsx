@@ -5,6 +5,7 @@ import { getLocalDateISO } from '../utils/date';
 import { AppIcon } from './AppIcon';
 import { useTheme } from '../context/useTheme';
 import { BackHomeButton } from './BackHomeButton';
+import DateTimePicker from './DateTimePicker';
 
 interface CategoriaItem {
   id: string;
@@ -68,6 +69,9 @@ export const MoneyManager: React.FC<{ onVolver: () => void }> = ({ onVolver }) =
   const [iconoCuentaNueva, setIconoCuentaNueva] = useState<string>('💳');
   const [saldoInicialCuenta, setSaldoInicialCuenta] = useState('0');
   const [errorCuenta, setErrorCuenta] = useState('');
+  const [cuentaParaEliminar, setCuentaParaEliminar] = useState<CuentaFinanciera | null>(null);
+  const [cuentaDestinoMovimientos, setCuentaDestinoMovimientos] = useState<number | null>(null);
+  const [errorEliminarCuenta, setErrorEliminarCuenta] = useState('');
   
   // Estado para el Límite de Presupuesto Mensual editable
   const [presupuestoMensual, setPresupuestoMensual] = useState<number>(() => {
@@ -168,7 +172,7 @@ export const MoneyManager: React.FC<{ onVolver: () => void }> = ({ onVolver }) =
 
   // Guardar movimiento directo de Ahorro 💎
   const guardarAhorroDirecto = async () => {
-    const montoNum = parseFloat(montoAhorroInput);
+    const montoNum = Number(montoAhorroInput);
     if (isNaN(montoNum) || montoNum <= 0 || cuentaSeleccionadaIdActiva === null) return;
 
     const hoyISO = getLocalDateISO();
@@ -219,6 +223,54 @@ export const MoneyManager: React.FC<{ onVolver: () => void }> = ({ onVolver }) =
     } catch (causa) {
       console.error('No se pudo crear la cuenta financiera.', causa);
       setErrorCuenta('No se pudo crear la cuenta. Inténtalo de nuevo.');
+    }
+  };
+
+  const solicitarEliminarCuenta = (cuenta: CuentaFinanciera) => {
+    setCuentaParaEliminar(cuenta);
+    setCuentaDestinoMovimientos(cuentas.find(otra => otra.id !== cuenta.id)?.id ?? null);
+    setErrorEliminarCuenta('');
+  };
+
+  const confirmarEliminarCuenta = async (conservarMovimientos: boolean) => {
+    const cuentaId = cuentaParaEliminar?.id;
+    const destinoId = cuentaDestinoMovimientos;
+    if (cuentaId === undefined) {
+      setErrorEliminarCuenta('No se pudo identificar la cuenta que quieres eliminar.');
+      return;
+    }
+
+    if (conservarMovimientos && (destinoId === null || destinoId === cuentaId)) {
+      setErrorEliminarCuenta('Selecciona otra cuenta para conservar los movimientos.');
+      return;
+    }
+
+    try {
+      await db.transaction('rw', db.cuentasFinanzas, db.finanzas, async () => {
+        const cuentaOrigen = await db.cuentasFinanzas.get(cuentaId);
+        if (!cuentaOrigen) throw new Error('La cuenta ya no existe.');
+        const movimientosCuenta = db.finanzas.where('cuentaId').equals(cuentaId);
+        if (conservarMovimientos) {
+          if (destinoId === null) throw new Error('Falta seleccionar la cuenta de destino.');
+          const cuentaDestino = await db.cuentasFinanzas.get(destinoId);
+          if (!cuentaDestino) throw new Error('La cuenta de destino ya no existe.');
+          await movimientosCuenta.modify({ cuentaId: destinoId });
+          await db.cuentasFinanzas.update(destinoId, {
+            saldoInicial: cuentaDestino.saldoInicial + cuentaOrigen.saldoInicial,
+          });
+        } else {
+          await movimientosCuenta.delete();
+        }
+        await db.cuentasFinanzas.delete(cuentaId);
+      });
+
+      if (cuentaSeleccionadaId === cuentaId) setCuentaSeleccionadaId(null);
+      setCuentaParaEliminar(null);
+      setCuentaDestinoMovimientos(null);
+      setErrorEliminarCuenta('');
+    } catch (causa) {
+      console.error('No se pudo eliminar la cuenta financiera.', causa);
+      setErrorEliminarCuenta('No se pudo eliminar la cuenta. Inténtalo de nuevo.');
     }
   };
 
@@ -386,6 +438,9 @@ export const MoneyManager: React.FC<{ onVolver: () => void }> = ({ onVolver }) =
 
   const totalGastosMesVisual = gastosMesSeleccionado.reduce((a, b) => a + b.monto, 0);
   const porcentajePresupuesto = Math.min(Math.round((totalGastosMesVisual / presupuestoMensual) * 100), 100);
+  const movimientosCuentaParaEliminar = cuentaParaEliminar
+    ? transacciones.filter(transaccion => transaccion.cuentaId === cuentaParaEliminar.id).length
+    : 0;
   const categoriasGastoAnalisis = [
     ...categoriasGasto,
     ...Array.from(new Set(gastosMesSeleccionado.map(t => t.categoria)))
@@ -411,7 +466,7 @@ export const MoneyManager: React.FC<{ onVolver: () => void }> = ({ onVolver }) =
       }`}>
         <div className="flex items-center gap-3">
         <BackHomeButton onClick={onVolver} color="orange" />
-        <span className={`p-3 rounded-2xl border text-2xl ${tema === 'light' ? 'bg-white border-orange-100' : 'bg-zinc-900 border-zinc-700'}`}>
+        <span className="text-2xl">
             <AppIcon icon="💵" />
           </span>
           <div>
@@ -431,7 +486,7 @@ export const MoneyManager: React.FC<{ onVolver: () => void }> = ({ onVolver }) =
               title="Ocultar/Mostrar saldo"
               aria-label={ocultarSaldos ? 'Mostrar saldos' : 'Ocultar saldos'}
             >
-              <AppIcon icon={ocultarSaldos ? '🙈' : '👁️'} />
+              <AppIcon icon={ocultarSaldos ? '🔒' : '🔓'} color={tema === 'light' ? '#c2410c' : '#fdba74'} />
             </button>
           </div>
           <span className={`text-lg font-extrabold ${balance >= 0 ? 'text-emerald-700 dark:text-emerald-300' : 'text-red-700 dark:text-red-300'}`}>
@@ -445,7 +500,12 @@ export const MoneyManager: React.FC<{ onVolver: () => void }> = ({ onVolver }) =
       }`}>
         <div className="flex items-center justify-between gap-2">
           <div>
-            <h2 className="text-sm font-bold">Mis cuentas</h2>
+            <h2 className="flex items-center gap-2 text-sm font-bold">
+              <span className={`flex h-7 w-7 items-center justify-center rounded-lg ${tema === 'light' ? 'bg-orange-100' : 'bg-orange-950/60'}`}>
+                <AppIcon icon="💳" color={tema === 'light' ? '#c2410c' : '#fdba74'} />
+              </span>
+              Mis cuentas
+            </h2>
             <p className="text-[10px] text-zinc-500 dark:text-zinc-400">Separa efectivo, tarjeta y otras cuentas.</p>
           </div>
           <button
@@ -499,34 +559,139 @@ export const MoneyManager: React.FC<{ onVolver: () => void }> = ({ onVolver }) =
           </form>
         )}
         {cuentas.length === 0 ? (
-          <p className="text-xs text-zinc-500 dark:text-zinc-400">Cargando tus cuentas…</p>
+          <p className="text-xs text-zinc-500 dark:text-zinc-400">No hay cuentas todavía. Usa «+ Nueva cuenta» para agregar una.</p>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
             {cuentas.map(cuenta => (
-              <button
-                type="button"
+              <div
                 key={cuenta.id}
-                onClick={() => setCuentaSeleccionadaId(cuenta.id ?? null)}
-                aria-pressed={cuenta.id === cuentaSeleccionadaIdActiva}
-                className={`min-w-0 rounded-2xl border p-3 text-left transition ${
+                className={`flex min-w-0 items-center gap-2 rounded-2xl border p-3 transition ${
                   cuenta.id === cuentaSeleccionadaIdActiva
                     ? 'border-orange-500 bg-orange-500 text-white dark:border-orange-500 dark:bg-orange-500 dark:text-white'
                     : 'border-zinc-200 bg-zinc-50 text-zinc-700 hover:border-orange-200 dark:border-zinc-800 dark:bg-zinc-950/60 dark:text-zinc-300 dark:hover:border-orange-900'
                 }`}
               >
-                <span className="flex items-center justify-between gap-2">
-                  <span className="flex min-w-0 items-center gap-2">
-                    <AppIcon icon={cuenta.icono} className="text-lg" />
-                    <span className="truncate text-xs font-bold">{cuenta.nombre}</span>
+                <button
+                  type="button"
+                  onClick={() => setCuentaSeleccionadaId(cuenta.id ?? null)}
+                  aria-pressed={cuenta.id === cuentaSeleccionadaIdActiva}
+                  className="min-w-0 flex-1 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-300 rounded-lg"
+                >
+                  <span className="flex items-center justify-between gap-2">
+                    <span className="flex min-w-0 items-center gap-2">
+                      <AppIcon icon={cuenta.icono} className="text-lg" />
+                      <span className="truncate text-xs font-bold">{cuenta.nombre}</span>
+                    </span>
+                    {cuenta.esPrincipal && <span className="shrink-0 text-[9px] text-zinc-500 dark:text-zinc-400">Principal</span>}
                   </span>
-                  {cuenta.esPrincipal && <span className="shrink-0 text-[9px] text-zinc-500 dark:text-zinc-400">Principal</span>}
-                </span>
-                <span className="mt-2 block text-sm font-black">{formatMonto(calcularSaldoCuenta(cuenta))}</span>
-              </button>
+                  <span className="mt-2 block text-sm font-black">{formatMonto(calcularSaldoCuenta(cuenta))}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => solicitarEliminarCuenta(cuenta)}
+                  aria-label={`Eliminar cuenta ${cuenta.nombre}`}
+                  title="Eliminar cuenta"
+                  className={`shrink-0 rounded-xl p-2 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400 ${
+                    cuenta.id === cuentaSeleccionadaIdActiva
+                      ? 'text-white/90 hover:bg-white/15'
+                      : 'text-rose-600 hover:bg-rose-100 dark:text-rose-300 dark:hover:bg-rose-950/60'
+                  }`}
+                >
+                  <AppIcon icon="🗑️" color={cuenta.id === cuentaSeleccionadaIdActiva ? '#ffffff' : undefined} />
+                </button>
+              </div>
             ))}
           </div>
         )}
       </section>
+
+      {cuentaParaEliminar && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="eliminar-cuenta-titulo"
+            className={`w-full max-w-sm space-y-4 rounded-3xl border p-5 shadow-2xl ${
+              tema === 'light' ? 'border-rose-200 bg-white text-zinc-900' : 'border-rose-900/70 bg-zinc-900 text-zinc-100'
+            }`}
+          >
+            <div className="flex items-center gap-3">
+              <span className={`flex h-10 w-10 items-center justify-center rounded-xl ${tema === 'light' ? 'bg-rose-100' : 'bg-rose-950/70'}`}>
+                <AppIcon icon="🗑️" color={tema === 'light' ? '#be123c' : '#fda4af'} />
+              </span>
+              <h3 id="eliminar-cuenta-titulo" className="text-sm font-bold">Eliminar cuenta</h3>
+            </div>
+
+            {movimientosCuentaParaEliminar > 0 ? (
+              <>
+                <p className="text-xs leading-relaxed text-zinc-600 dark:text-zinc-300">
+                  <span className="font-bold">{cuentaParaEliminar.nombre}</span> tiene {movimientosCuentaParaEliminar} {movimientosCuentaParaEliminar === 1 ? 'movimiento' : 'movimientos'}.
+                  ¿Necesitas conservar esos registros?
+                </p>
+                {cuentas.some(cuenta => cuenta.id !== cuentaParaEliminar.id) && (
+                  <>
+                    <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
+                      Puedes trasladar también el saldo inicial de {formatMonto(cuentaParaEliminar.saldoInicial)} a otra cuenta.
+                    </p>
+                    <label className="block space-y-1 text-[11px] font-medium text-zinc-600 dark:text-zinc-300">
+                      Mover los movimientos a:
+                      <select
+                        aria-label="Cuenta de destino para los movimientos"
+                        value={cuentaDestinoMovimientos ?? ''}
+                        onChange={event => setCuentaDestinoMovimientos(event.target.value ? Number(event.target.value) : null)}
+                        className="w-full rounded-xl border border-zinc-200 bg-white px-3 py-2 text-xs text-zinc-900 outline-none focus:border-orange-400 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100"
+                      >
+                        {cuentas.filter(cuenta => cuenta.id !== cuentaParaEliminar.id).map(cuenta => (
+                          <option key={cuenta.id} value={cuenta.id}>{cuenta.nombre}</option>
+                        ))}
+                      </select>
+                    </label>
+                  </>
+                )}
+                {!cuentas.some(cuenta => cuenta.id !== cuentaParaEliminar.id) && (
+                  <p className="text-[11px] text-rose-600 dark:text-rose-300">
+                    No hay otra cuenta para guardar los movimientos; si continúas, se eliminarán junto con el saldo inicial de {formatMonto(cuentaParaEliminar.saldoInicial)}.
+                  </p>
+                )}
+              </>
+            ) : (
+              <p className="text-xs text-zinc-600 dark:text-zinc-300">
+                ¿Seguro que quieres eliminar la cuenta <span className="font-bold">{cuentaParaEliminar.nombre}</span>? También se quitará su saldo inicial de {formatMonto(cuentaParaEliminar.saldoInicial)}.
+              </p>
+            )}
+
+            {errorEliminarCuenta && <p role="alert" className="text-xs text-rose-600 dark:text-rose-300">{errorEliminarCuenta}</p>}
+
+            <div className="flex flex-col gap-2">
+              {movimientosCuentaParaEliminar > 0 && cuentas.some(cuenta => cuenta.id !== cuentaParaEliminar.id) && (
+                <button
+                  type="button"
+                  onClick={() => void confirmarEliminarCuenta(true)}
+                  className="rounded-xl bg-orange-500 px-3 py-2.5 text-xs font-bold text-white transition hover:bg-orange-600"
+                >
+                  Conservar registros y eliminar cuenta
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => void confirmarEliminarCuenta(false)}
+                className="rounded-xl bg-rose-600 px-3 py-2.5 text-xs font-bold text-white transition hover:bg-rose-700"
+              >
+                {movimientosCuentaParaEliminar > 0 ? 'Eliminar cuenta y movimientos' : 'Sí, eliminar cuenta'}
+              </button>
+              <button
+                type="button"
+                onClick={() => { setCuentaParaEliminar(null); setErrorEliminarCuenta(''); }}
+                className={`rounded-xl px-3 py-2.5 text-xs font-bold transition ${
+                  tema === 'light' ? 'bg-zinc-100 text-zinc-700 hover:bg-zinc-200' : 'bg-zinc-800 text-zinc-200 hover:bg-zinc-700'
+                }`}
+              >
+                Cancelar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Navegación Interna de Pestañas */}
       <div className={`flex bg-zinc-900/90 p-1.5 rounded-2xl border border-zinc-800 text-xs text-center font-semibold ${
@@ -534,21 +699,30 @@ export const MoneyManager: React.FC<{ onVolver: () => void }> = ({ onVolver }) =
       }`}>
         <button
           onClick={() => setVista('diario')}
-          className={`flex-1 py-2 rounded-xl transition ${vista === 'diario' ? 'bg-orange-500 text-white border border-orange-500 shadow-sm' : 'text-zinc-500 dark:text-zinc-400'}`}
+          className={`flex-1 py-2 rounded-xl transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-400 ${vista === 'diario' ? 'bg-orange-500 text-white border border-orange-500 shadow-sm' : 'text-zinc-600 hover:bg-orange-50 dark:text-zinc-400 dark:hover:bg-zinc-800'}`}
         >
-          📖 Registro
+          <span className="inline-flex items-center justify-center gap-1.5">
+            <AppIcon icon="📖" color={vista === 'diario' ? '#ffffff' : tema === 'light' ? '#c2410c' : '#fdba74'} />
+            Registro
+          </span>
         </button>
         <button
           onClick={() => setVista('calendario')}
-          className={`flex-1 py-2 rounded-xl transition ${vista === 'calendario' ? 'bg-orange-500 text-white border border-orange-500 shadow-sm' : 'text-zinc-500 dark:text-zinc-400'}`}
+          className={`flex-1 py-2 rounded-xl transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-400 ${vista === 'calendario' ? 'bg-orange-500 text-white border border-orange-500 shadow-sm' : 'text-zinc-600 hover:bg-orange-50 dark:text-zinc-400 dark:hover:bg-zinc-800'}`}
         >
-          📅 Calendario
+          <span className="inline-flex items-center justify-center gap-1.5">
+            <AppIcon icon="📅" color={vista === 'calendario' ? '#ffffff' : tema === 'light' ? '#2563eb' : '#60a5fa'} />
+            Calendario
+          </span>
         </button>
         <button
           onClick={() => setVista('analisis')}
-          className={`flex-1 py-2 rounded-xl transition ${vista === 'analisis' ? 'bg-orange-500 text-white border border-orange-500 shadow-sm' : 'text-zinc-500 dark:text-zinc-400'}`}
+          className={`flex-1 py-2 rounded-xl transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-400 ${vista === 'analisis' ? 'bg-orange-500 text-white border border-orange-500 shadow-sm' : 'text-zinc-600 hover:bg-orange-50 dark:text-zinc-400 dark:hover:bg-zinc-800'}`}
         >
-          📊 Análisis
+          <span className="inline-flex items-center justify-center gap-1.5">
+            <AppIcon icon="📊" color={vista === 'analisis' ? '#ffffff' : tema === 'light' ? '#047857' : '#34d399'} />
+            Análisis
+          </span>
         </button>
         <button
           onClick={() => setVista('nuevo')}
@@ -587,7 +761,12 @@ export const MoneyManager: React.FC<{ onVolver: () => void }> = ({ onVolver }) =
             tema === 'light' ? 'bg-white border-zinc-200' : 'bg-zinc-900/70 border-zinc-800'
           }`}>
             <div className="flex items-center justify-between gap-2">
-              <h3 className="text-xs font-bold text-zinc-600 dark:text-zinc-300 uppercase tracking-wider">Movimientos Recientes</h3>
+              <h3 className="flex items-center gap-2 text-xs font-bold text-zinc-600 dark:text-zinc-300 uppercase tracking-wider">
+                <span className={`flex h-7 w-7 items-center justify-center rounded-lg ${tema === 'light' ? 'bg-blue-100' : 'bg-blue-950/60'}`}>
+                  <AppIcon icon="📋" color={tema === 'light' ? '#2563eb' : '#60a5fa'} />
+                </span>
+                Movimientos Recientes
+              </h3>
               <span className="text-[10px] text-zinc-500 dark:text-zinc-400">{cuentaSeleccionada?.nombre ?? 'Selecciona una cuenta'}</span>
             </div>
             
@@ -620,19 +799,21 @@ export const MoneyManager: React.FC<{ onVolver: () => void }> = ({ onVolver }) =
                         
                         <button 
                           onClick={() => iniciarEdicion(t)} 
-                          className="text-zinc-400 hover:text-amber-300 p-1 transition"
+                          className="rounded-lg p-1.5 text-amber-700 transition hover:bg-amber-100 dark:text-amber-300 dark:hover:bg-amber-950/50"
                           title="Editar movimiento"
+                          aria-label={`Editar movimiento ${t.concepto}`}
                         >
-                          ✏️
+                          <AppIcon icon="✏" color={tema === 'light' ? '#b45309' : '#fbbf24'} />
                         </button>
 
                         {t.id && (
                           <button 
                             onClick={() => setIdParaBorrar(t.id!)} 
-                            className="text-zinc-500 hover:text-red-400 p-1 transition" 
+                            className="rounded-lg p-1.5 text-rose-700 transition hover:bg-rose-100 dark:text-rose-300 dark:hover:bg-rose-950/50"
                             title="Eliminar movimiento"
+                            aria-label={`Eliminar movimiento ${t.concepto}`}
                           >
-                            🗑️
+                            <AppIcon icon="🗑️" color={tema === 'light' ? '#be123c' : '#fb7185'} />
                           </button>
                         )}
                       </div>
@@ -678,8 +859,8 @@ export const MoneyManager: React.FC<{ onVolver: () => void }> = ({ onVolver }) =
             <div>
               <label className="text-[11px] text-zinc-400 block mb-1">Monto ($ MXN)</label>
               <input
-                type="number"
-                step="0.01"
+                type="text"
+                inputMode="decimal"
                 value={montoAhorroInput}
                 onChange={(e) => setMontoAhorroInput(e.target.value)}
                 placeholder="0.00"
@@ -769,10 +950,10 @@ export const MoneyManager: React.FC<{ onVolver: () => void }> = ({ onVolver }) =
 
               <div>
                 <label className="text-[11px] text-zinc-400 block mb-1">Fecha</label>
-                <input
+                <DateTimePicker
                   type="date"
                   value={editandoTransaccion.fecha}
-                  onChange={(e) => setEditandoTransaccion({ ...editandoTransaccion, fecha: e.target.value })}
+                  onChange={(fecha) => setEditandoTransaccion({ ...editandoTransaccion, fecha })}
                   className="w-full bg-zinc-950 border border-zinc-800 rounded-xl p-2.5 text-xs text-zinc-100 focus:outline-none focus:border-orange-500"
                 />
               </div>
@@ -804,9 +985,10 @@ export const MoneyManager: React.FC<{ onVolver: () => void }> = ({ onVolver }) =
           <div className={`flex justify-between items-center p-2.5 rounded-2xl border ${tema === 'light' ? 'bg-zinc-50 border-zinc-200' : 'bg-zinc-950 border-zinc-800'}`}>
             <button
               onClick={() => setOffsetMes(offsetMes - 1)}
-              className={`p-1.5 px-3 rounded-xl font-bold text-xs ${tema === 'light' ? 'bg-white hover:bg-orange-50 text-orange-700' : 'bg-zinc-900 hover:bg-zinc-800 text-orange-300'}`}
+              aria-label="Mes anterior"
+              className={`inline-flex items-center gap-2 p-1.5 px-3 rounded-xl font-bold text-xs transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-400 ${tema === 'light' ? 'bg-white hover:bg-orange-50 text-orange-700' : 'bg-zinc-900 hover:bg-zinc-800 text-orange-300'}`}
             >
-              ◀ Mes anterior
+              <AppIcon icon="⬅" color={tema === 'light' ? '#c2410c' : '#fdba74'} />
             </button>
             
             <span className="text-xs font-bold text-orange-700 dark:text-orange-300 capitalize">
@@ -815,9 +997,10 @@ export const MoneyManager: React.FC<{ onVolver: () => void }> = ({ onVolver }) =
 
             <button
               onClick={() => setOffsetMes(offsetMes + 1)}
-              className={`p-1.5 px-3 rounded-xl font-bold text-xs ${tema === 'light' ? 'bg-white hover:bg-orange-50 text-orange-700' : 'bg-zinc-900 hover:bg-zinc-800 text-orange-300'}`}
+              aria-label="Mes siguiente"
+              className={`inline-flex items-center gap-2 p-1.5 px-3 rounded-xl font-bold text-xs transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-400 ${tema === 'light' ? 'bg-white hover:bg-orange-50 text-orange-700' : 'bg-zinc-900 hover:bg-zinc-800 text-orange-300'}`}
             >
-              Siguiente ▶
+              <AppIcon icon="➡" color={tema === 'light' ? '#c2410c' : '#fdba74'} />
             </button>
           </div>
 
@@ -858,32 +1041,36 @@ export const MoneyManager: React.FC<{ onVolver: () => void }> = ({ onVolver }) =
       {/* VISTA 3: NUEVO MOVIMIENTO */}
       {vista === 'nuevo' && (
         <div className={`backdrop-blur-md p-5 rounded-3xl border space-y-4 shadow-xl animate-fadeIn ${
-          tema === 'light' ? 'bg-white border-zinc-200' : 'bg-zinc-900/90 border-zinc-800'
+          tema === 'light' ? 'bg-white border-orange-200' : 'bg-orange-950/40 border-orange-900/70'
         }`}>
           <div className="grid grid-cols-2 gap-2 text-xs">
             <button
               type="button"
               onClick={() => cambiarTipo('gasto')}
-              className={`py-2 rounded-xl font-bold border ${tipo === 'gasto' ? 'bg-red-100 border-red-300 text-red-800 dark:bg-red-950/50 dark:border-red-800 dark:text-red-200' : 'bg-zinc-50 border-zinc-200 text-zinc-500 dark:bg-zinc-950 dark:border-zinc-800'}`}
+              className={`py-2 rounded-xl font-bold border transition ${tipo === 'gasto' ? 'bg-orange-100 border-orange-300 text-orange-900 dark:bg-orange-900/70 dark:border-orange-700 dark:text-orange-100' : 'bg-zinc-50 border-zinc-200 text-zinc-500 dark:bg-orange-950/40 dark:border-orange-900/70 dark:text-orange-100/70'}`}
             >
-              <span className="text-red-700 dark:text-red-300">−</span> Gasto
+              <span className="text-orange-700 dark:text-orange-300">−</span> Gasto
             </button>
             <button
               type="button"
               onClick={() => cambiarTipo('ingreso')}
-              className={`py-2 rounded-xl font-bold border ${tipo === 'ingreso' ? 'bg-emerald-100 border-emerald-300 text-emerald-800 dark:bg-emerald-950/50 dark:border-emerald-800 dark:text-emerald-200' : 'bg-zinc-50 border-zinc-200 text-zinc-500 dark:bg-zinc-950 dark:border-zinc-800'}`}
+              className={`py-2 rounded-xl font-bold border transition ${tipo === 'ingreso' ? 'bg-emerald-100 border-emerald-300 text-emerald-800 dark:bg-emerald-950/50 dark:border-emerald-800 dark:text-emerald-200' : 'bg-zinc-50 border-zinc-200 text-zinc-500 dark:bg-orange-950/40 dark:border-orange-900/70 dark:text-orange-100/70'}`}
             >
               <span className="text-emerald-700 dark:text-emerald-300">+</span> Ingreso
             </button>
           </div>
 
-          <div className="flex justify-between items-center bg-zinc-950 p-2.5 rounded-xl border border-zinc-800 text-xs">
+          <div className={`flex justify-between items-center p-2.5 rounded-xl border text-xs ${
+            tema === 'light' ? 'bg-orange-50 border-orange-200' : 'bg-orange-950/45 border-orange-900/70'
+          }`}>
             <span className="text-zinc-400 font-medium">Fecha del movimiento:</span>
-            <input
+            <DateTimePicker
               type="date"
               value={fechaRegistro}
-              onChange={(e) => setFechaRegistro(e.target.value)}
-              className="bg-zinc-900 border border-zinc-800 rounded-lg p-1 text-zinc-200 text-xs focus:outline-none focus:border-orange-500"
+              onChange={setFechaRegistro}
+              className={`rounded-lg border p-1 text-xs focus:outline-none focus:border-orange-500 ${
+                tema === 'light' ? 'bg-white border-orange-200 text-zinc-900' : 'bg-orange-950/70 border-orange-800 text-orange-50'
+              }`}
             />
           </div>
 
@@ -893,7 +1080,7 @@ export const MoneyManager: React.FC<{ onVolver: () => void }> = ({ onVolver }) =
               aria-label="Cuenta del movimiento"
               value={cuentaSeleccionadaIdActiva ?? ''}
               onChange={event => setCuentaSeleccionadaId(event.target.value ? Number(event.target.value) : null)}
-              className="w-full rounded-xl border border-zinc-200 bg-white px-3 py-2 text-xs text-zinc-900 focus:outline-none focus:border-orange-400 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-100"
+              className="w-full rounded-xl border border-zinc-200 bg-white px-3 py-2 text-xs text-zinc-900 focus:outline-none focus:border-orange-400 dark:border-orange-900 dark:bg-orange-950/70 dark:text-orange-50"
               required
             >
               {cuentas.map(cuenta => (
@@ -902,9 +1089,11 @@ export const MoneyManager: React.FC<{ onVolver: () => void }> = ({ onVolver }) =
             </select>
           </label>
 
-          <div className="bg-zinc-950 p-4 rounded-2xl border border-zinc-800 text-right space-y-1">
+          <div className={`p-4 rounded-2xl border text-right space-y-1 ${
+            tema === 'light' ? 'bg-orange-50 border-orange-200' : 'bg-orange-950/45 border-orange-900/70'
+          }`}>
             <span className="text-[10px] text-zinc-500 uppercase tracking-wider block">Monto a registrar</span>
-            <span className={`text-3xl font-black ${tipo === 'ingreso' ? 'text-emerald-700 dark:text-emerald-300' : 'text-red-700 dark:text-red-300'}`}>${montoStr}</span>
+            <span className={`text-3xl font-black ${tipo === 'ingreso' ? 'text-emerald-700 dark:text-emerald-300' : 'text-orange-700 dark:text-orange-300'}`}>${montoStr}</span>
           </div>
 
           <div>
@@ -933,8 +1122,8 @@ export const MoneyManager: React.FC<{ onVolver: () => void }> = ({ onVolver }) =
                         categoriaSel === cat.nombre
                           ? (tipo === 'ingreso'
                             ? 'bg-emerald-100 text-emerald-800 border-emerald-300 dark:bg-emerald-950/50 dark:text-emerald-200 dark:border-emerald-800'
-                            : 'bg-red-100 text-red-800 border-red-300 dark:bg-red-950/50 dark:text-red-200 dark:border-red-800') + ' scale-105 shadow-md'
-                          : 'bg-zinc-50 border-zinc-200 text-zinc-500 dark:bg-zinc-950/60 dark:border-zinc-800/80 dark:text-zinc-400'
+                            : 'bg-orange-100 text-orange-900 border-orange-300 dark:bg-orange-950/50 dark:text-orange-200 dark:border-orange-800') + ' scale-105 shadow-md'
+                          : 'bg-zinc-50 border-zinc-200 text-zinc-500 dark:bg-orange-950/40 dark:border-orange-900/70 dark:text-orange-100/80'
                       }`}
                     >
                       <AppIcon icon={cat.icono} className="text-xl" />
@@ -948,7 +1137,7 @@ export const MoneyManager: React.FC<{ onVolver: () => void }> = ({ onVolver }) =
                         setErrorCategoria('');
                         setCatEditando({ ...cat, nombreAnterior: cat.nombre, tipo });
                       }}
-                      className="absolute top-1 left-1 bg-zinc-900 text-zinc-400 hover:text-amber-300 rounded-full w-4 h-4 text-[9px] border border-zinc-700 flex items-center justify-center opacity-80"
+                      className="absolute top-1 left-1 bg-orange-950 text-amber-200 hover:bg-orange-900 rounded-full w-4 h-4 text-[9px] border border-orange-800 flex items-center justify-center opacity-90"
                       title="Editar categoría"
                     >
                       ✏️
@@ -960,7 +1149,7 @@ export const MoneyManager: React.FC<{ onVolver: () => void }> = ({ onVolver }) =
                         e.stopPropagation();
                         eliminarCategoriaLocal(cat.id, tipo === 'ingreso' ? 'ingreso' : 'gasto');
                       }}
-                      className="absolute top-1 right-1 bg-zinc-900 text-zinc-500 hover:text-red-400 rounded-full w-4 h-4 text-[9px] border border-zinc-700 flex items-center justify-center opacity-80"
+                      className="absolute top-1 right-1 bg-orange-950 text-rose-200 hover:bg-rose-900 rounded-full w-4 h-4 text-[9px] border border-orange-800 flex items-center justify-center opacity-90"
                       title="Eliminar categoría"
                     >
                       ×
@@ -975,7 +1164,9 @@ export const MoneyManager: React.FC<{ onVolver: () => void }> = ({ onVolver }) =
             value={concepto}
             onChange={(e) => setConcepto(e.target.value)}
             placeholder="Nota o detalle (opcional)..."
-            className="w-full bg-zinc-950 border border-zinc-800 rounded-2xl p-3 text-xs text-zinc-200 focus:outline-none focus:border-orange-500"
+            className={`w-full rounded-2xl border p-3 text-xs focus:outline-none focus:border-orange-500 ${
+              tema === 'light' ? 'bg-orange-50 border-orange-200 text-zinc-900 placeholder:text-zinc-500' : 'bg-orange-950/45 border-orange-900/70 text-orange-50 placeholder:text-orange-200/60'
+            }`}
           />
 
           <div className="grid grid-cols-4 gap-2 pt-2">
@@ -985,9 +1176,13 @@ export const MoneyManager: React.FC<{ onVolver: () => void }> = ({ onVolver }) =
                 type="button"
                 onClick={() => handleNumClick(btn)}
                 className={`py-3 rounded-2xl font-bold text-sm transition ${
-                  btn === 'C' ? 'bg-red-500/20 text-red-300 border border-red-500/30' :
-                  btn === '⌫' ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30' :
-                  'bg-zinc-950 border border-zinc-800 text-zinc-200 hover:bg-zinc-800'
+                  btn === 'C'
+                    ? (tema === 'light' ? 'bg-rose-100 text-rose-800 border border-rose-200 hover:bg-rose-200' : 'bg-rose-200 text-rose-900 border border-rose-300 hover:bg-rose-300') :
+                  btn === '⌫'
+                    ? (tema === 'light' ? 'bg-orange-200 text-orange-900 border border-orange-300 hover:bg-orange-300' : 'bg-orange-200 text-orange-950 border border-orange-300 hover:bg-orange-300') :
+                  tema === 'light'
+                    ? 'bg-orange-50 border border-orange-200 text-orange-950 hover:bg-orange-100 hover:border-orange-300'
+                    : 'bg-orange-100 border border-orange-200 text-orange-950 hover:bg-orange-200 hover:border-orange-300'
                 }`}
               >
                 {btn}
@@ -997,8 +1192,10 @@ export const MoneyManager: React.FC<{ onVolver: () => void }> = ({ onVolver }) =
               type="button"
               onClick={guardarMovimiento}
               disabled={cuentaSeleccionadaIdActiva === null}
-              className={`col-span-3 py-3 text-white font-black rounded-2xl shadow-sm text-sm disabled:opacity-50 ${
-                tipo === 'ingreso' ? 'bg-emerald-700 hover:bg-emerald-800 dark:bg-emerald-600 dark:hover:bg-emerald-500' : 'bg-red-700 hover:bg-red-800 dark:bg-red-600 dark:hover:bg-red-500'
+              className={`col-span-3 py-3 font-black rounded-2xl shadow-sm text-sm transition disabled:opacity-50 ${
+                tipo === 'ingreso'
+                  ? 'bg-emerald-700 hover:bg-emerald-800 text-white dark:bg-emerald-600 dark:hover:bg-emerald-500'
+                  : 'bg-orange-400 hover:bg-orange-500 text-orange-950'
               }`}
             >
               ✓ Confirmar
@@ -1115,16 +1312,18 @@ export const MoneyManager: React.FC<{ onVolver: () => void }> = ({ onVolver }) =
           <div className={`flex justify-between items-center p-3 rounded-2xl border text-xs ${tema === 'light' ? 'bg-white border-zinc-200' : 'bg-zinc-900/90 border-zinc-800'}`}>
             <button
               onClick={() => setOffsetMes(offsetMes - 1)}
-              className={`px-2.5 py-1 rounded-xl border font-bold ${tema === 'light' ? 'bg-zinc-50 text-orange-700 border-zinc-200' : 'bg-zinc-950 text-orange-300 border-zinc-800'}`}
+              aria-label="Mes anterior"
+              className={`px-2.5 py-1 rounded-xl border font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-400 ${tema === 'light' ? 'bg-zinc-50 text-orange-700 border-zinc-200 hover:bg-orange-50' : 'bg-zinc-950 text-orange-300 border-zinc-800 hover:bg-zinc-800'}`}
             >
-              ◀
+              <AppIcon icon="⬅" color={tema === 'light' ? '#c2410c' : '#fdba74'} />
             </button>
             <span className="font-bold text-orange-700 dark:text-orange-300 capitalize">{mesNombreVisual} {anioVisual}</span>
             <button
               onClick={() => setOffsetMes(offsetMes + 1)}
-              className={`px-2.5 py-1 rounded-xl border font-bold ${tema === 'light' ? 'bg-zinc-50 text-orange-700 border-zinc-200' : 'bg-zinc-950 text-orange-300 border-zinc-800'}`}
+              aria-label="Mes siguiente"
+              className={`px-2.5 py-1 rounded-xl border font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-400 ${tema === 'light' ? 'bg-zinc-50 text-orange-700 border-zinc-200 hover:bg-orange-50' : 'bg-zinc-950 text-orange-300 border-zinc-800 hover:bg-zinc-800'}`}
             >
-              ▶
+              <AppIcon icon="➡" color={tema === 'light' ? '#c2410c' : '#fdba74'} />
             </button>
           </div>
 
@@ -1173,7 +1372,8 @@ export const MoneyManager: React.FC<{ onVolver: () => void }> = ({ onVolver }) =
                 <div>
                   <label className="text-[11px] text-zinc-400 block mb-1">Nuevo Límite de Gastos ($ MXN)</label>
                   <input
-                    type="number"
+                    type="text"
+                    inputMode="decimal"
                     value={nuevoPresupuestoInput}
                     onChange={(e) => setNuevoPresupuestoInput(e.target.value)}
                     className="w-full bg-zinc-950 border border-zinc-800 rounded-xl p-2.5 text-xs text-zinc-100 focus:outline-none focus:border-orange-500"
@@ -1191,8 +1391,8 @@ export const MoneyManager: React.FC<{ onVolver: () => void }> = ({ onVolver }) =
                   <button
                     type="button"
                     onClick={() => {
-                      const num = parseFloat(nuevoPresupuestoInput);
-                      if (!isNaN(num) && num > 0) {
+                      const num = Number(nuevoPresupuestoInput);
+                      if (Number.isFinite(num) && num > 0) {
                         setPresupuestoMensual(num);
                       }
                       setEditandoPresupuesto(false);

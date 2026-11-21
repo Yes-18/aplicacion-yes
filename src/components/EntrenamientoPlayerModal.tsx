@@ -6,6 +6,7 @@ import { getLocalDateISO } from '../utils/date';
 import { db } from '../db/database';
 import { useTheme } from '../context/useTheme';
 import { AppIcon } from './AppIcon';
+import { BackButton } from './BackHomeButton';
 
 interface Props {
   rutinaNombre: string;
@@ -563,9 +564,11 @@ export const EntrenamientoPlayerModal: React.FC<Props> = ({
            
            {/* HEADER CLARO CON BOTÓN VOLVER Y MÚSICA */}
            <div className="px-5 py-2.5 flex justify-between items-center shrink-0">
-             <button onClick={() => { sound.playClick(); setMostrarMenuVolver(true); }} className={`text-xs font-bold ${tema === 'light' ? 'text-zinc-600 hover:text-zinc-900' : 'text-zinc-400 hover:text-white'}`}>
-               ← Volver
-             </button>
+             <BackButton
+               onClick={() => { sound.playClick(); setMostrarMenuVolver(true); }}
+               color="pink"
+               label="Volver"
+             />
              
              <div className="text-center px-2 flex-1">
                <span className="text-[9px] font-black uppercase tracking-widest text-pink-500 block">

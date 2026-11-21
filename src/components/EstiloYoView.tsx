@@ -6,7 +6,8 @@ import { sound } from '../utils/audioAndNotifications';
 import { getCurrentTimestamp } from '../utils/date';
 import { chooseRandom } from '../utils/random';
 import { AppIcon } from './AppIcon';
-import { BackHomeButton } from './BackHomeButton';
+import { BackHomeButton, BackButton } from './BackHomeButton';
+import DateTimePicker from './DateTimePicker';
 
 interface EstiloYoViewProps {
   onVolver: () => void;
@@ -469,7 +470,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
   };
 
   return (
-    <div className="w-full max-w-4xl mx-auto space-y-4 font-sans pb-28 animate-fadeIn p-3 sm:p-5 relative">
+    <div className="style-view w-full max-w-4xl mx-auto space-y-4 font-sans pb-28 animate-fadeIn p-3 sm:p-5 relative">
       
       {toast && (
         <div className="fixed top-5 left-1/2 -translate-x-1/2 z-[999999] bg-violet-500 text-white px-5 py-3 rounded-2xl shadow-xl text-xs font-black animate-bounce flex items-center gap-2">
@@ -606,7 +607,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
       {seccion === 'biblioteca_global' && (
         <div className="space-y-4 animate-fadeIn">
           <div className={`p-4 rounded-3xl border shadow-sm flex items-center justify-between ${cardBg}`}>
-            <button onClick={() => setSeccion('hub')} className="px-3.5 py-2 rounded-xl bg-violet-500/10 text-xs font-black text-violet-500 shadow-sm">‹ Volver</button>
+            <BackButton onClick={() => setSeccion('hub')} color="violet" label="Volver" />
             <span className="text-xs font-black uppercase tracking-wider text-violet-500">💡 Biblioteca & TikTok</span>
             <span className="w-6" />
           </div>
@@ -859,7 +860,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
       {seccion === 'piel' && (
         <div className="space-y-4 animate-fadeIn">
           <div className={`p-4 rounded-3xl border shadow-sm flex items-center justify-between ${cardBg}`}>
-            <button onClick={() => setSeccion('hub')} className="px-3.5 py-2 rounded-xl bg-violet-500/10 text-xs font-black text-violet-500 shadow-sm">‹ Volver</button>
+            <BackButton onClick={() => setSeccion('hub')} color="violet" label="Volver" />
             <span className="text-xs font-black uppercase tracking-wider text-violet-500">🧴 Piel & Skincare</span>
             <span className="w-6" />
           </div>
@@ -1043,10 +1044,10 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
                     <p className="text-[10px] text-zinc-500">Hoy: {reaplicacionesSolHoy.length} reaplicaciones</p>
                   </div>
                   <div className="flex items-center gap-2">
-                    <input
+                    <DateTimePicker
                       type="time"
                       value={horaSunscreen}
-                      onChange={(e) => setHoraSunscreen(e.target.value)}
+                      onChange={setHoraSunscreen}
                       className={`p-2 rounded-xl border text-xs font-bold text-center outline-none ${tema === 'light' ? 'bg-white border-amber-300 text-zinc-900' : 'bg-zinc-900 border-amber-500/40 text-white'}`}
                     />
                     <button
@@ -1670,7 +1671,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
       {seccion === 'cabello' && (
         <div className="space-y-4 animate-fadeIn">
           <div className={`p-4 rounded-3xl border shadow-sm flex items-center justify-between ${cardBg}`}>
-            <button onClick={() => setSeccion('hub')} className="px-3.5 py-2 rounded-xl bg-violet-500/10 text-xs font-black text-violet-500 dark:text-violet-300 shadow-sm">‹ Volver</button>
+            <BackButton onClick={() => setSeccion('hub')} color="violet" label="Volver" />
             <span className="text-xs font-black uppercase tracking-wider text-violet-500">💇🏻‍♀️ Cabello Pro</span>
             <span className="w-6" />
           </div>
@@ -2557,7 +2558,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
       {seccion === 'autocuidado' && (
         <div className="space-y-4 animate-fadeIn">
           <div className={`p-4 rounded-3xl border shadow-sm flex items-center justify-between ${cardBg}`}>
-            <button onClick={() => setSeccion('hub')} className="px-3.5 py-1.5 rounded-xl bg-rose-500/10 text-xs font-black text-rose-500 shadow-sm">‹ Volver</button>
+            <BackButton onClick={() => setSeccion('hub')} color="rose" label="Volver" />
             <span className="text-xs font-black uppercase tracking-wider text-rose-500">🫧 Autocuidado Dinámico</span>
             <span className="w-6" />
           </div>
@@ -2741,7 +2742,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
       {seccion === 'estilo' && (
         <div className="space-y-4 animate-fadeIn">
           <div className={`p-4 rounded-3xl border shadow-sm flex items-center justify-between ${cardBg}`}>
-            <button onClick={() => setSeccion('hub')} className="px-3.5 py-1.5 rounded-xl bg-amber-500/10 text-xs font-black text-amber-500 shadow-sm">‹ Volver</button>
+            <BackButton onClick={() => setSeccion('hub')} color="amber" label="Volver" />
             <span className="text-xs font-black uppercase tracking-wider text-amber-500">👗 Estilo & Armario</span>
             <span className="w-6" />
           </div>
@@ -2901,7 +2902,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
       {seccion === 'maquillaje' && (
         <div className="space-y-4 animate-fadeIn">
           <div className={`p-4 rounded-3xl border shadow-sm flex items-center justify-between ${cardBg}`}>
-            <button onClick={() => setSeccion('hub')} className="px-3.5 py-1.5 rounded-xl bg-violet-500/10 text-xs font-black text-violet-500 shadow-sm">‹ Volver</button>
+            <BackButton onClick={() => setSeccion('hub')} color="violet" label="Volver" />
             <span className="text-xs font-black uppercase tracking-wider text-violet-500">💄 Maquillaje & Cosas por Probar</span>
             <span className="w-6" />
           </div>
@@ -2976,7 +2977,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
       {seccion === 'imagen' && (
         <div className="space-y-4 animate-fadeIn">
           <div className={`p-4 rounded-3xl border shadow-sm flex items-center justify-between ${cardBg}`}>
-            <button onClick={() => setSeccion('hub')} className="px-3.5 py-1.5 rounded-xl bg-violet-500/10 text-xs font-black text-violet-500 dark:text-violet-300 shadow-sm">‹ Volver</button>
+            <BackButton onClick={() => setSeccion('hub')} color="violet" label="Volver" />
             <span className="text-xs font-black uppercase tracking-wider text-violet-400">🪞 Mi Imagen & Visión</span>
             <span className="w-6" />
           </div>
@@ -3008,7 +3009,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
       {seccion === 'evolucion' && (
         <div className="space-y-4 animate-fadeIn">
           <div className={`p-4 rounded-3xl border shadow-sm flex items-center justify-between ${cardBg}`}>
-            <button onClick={() => setSeccion('hub')} className="px-3.5 py-1.5 rounded-xl bg-amber-500/10 text-xs font-black text-amber-500 shadow-sm">‹ Volver</button>
+            <BackButton onClick={() => setSeccion('hub')} color="amber" label="Volver" />
             <span className="text-xs font-black uppercase tracking-wider text-amber-500">📸 Mi Evolución (Timeline)</span>
             <span className="w-6" />
           </div>
@@ -3073,7 +3074,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
       {seccion === 'capitulo' && (
         <div className="space-y-4 animate-fadeIn">
           <div className={`p-4 rounded-3xl border shadow-sm flex items-center justify-between ${cardBg}`}>
-            <button onClick={() => setSeccion('hub')} className="px-3.5 py-1.5 rounded-xl bg-violet-500/10 text-xs font-black text-violet-500 shadow-sm">‹ Volver</button>
+            <BackButton onClick={() => setSeccion('hub')} color="violet" label="Volver" />
             <span className="text-xs font-black uppercase tracking-wider text-violet-500">🎓 Mi Capítulo: YES — 8 MESES</span>
             <span className="w-6" />
           </div>
@@ -3109,7 +3110,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
       {seccion === 'que_me_pongo' && (
         <div className="space-y-4 animate-fadeIn">
           <div className={`p-4 rounded-3xl border shadow-sm flex items-center justify-between ${cardBg}`}>
-            <button onClick={() => setSeccion('hub')} className="px-3.5 py-1.5 rounded-xl bg-violet-500/10 text-xs font-black text-violet-500 shadow-sm">‹ Volver</button>
+            <BackButton onClick={() => setSeccion('hub')} color="violet" label="Volver" />
             <span className="text-xs font-black uppercase tracking-wider text-violet-500">¿Qué me pongo hoy?</span>
             <span className="w-6" />
           </div>
@@ -3141,7 +3142,7 @@ export const EstiloYoView: React.FC<EstiloYoViewProps> = ({ onVolver }) => {
       {seccion === 'perfil_estilo' && (
         <div className="space-y-4 animate-fadeIn">
           <div className={`p-4 rounded-3xl border shadow-sm flex items-center justify-between ${cardBg}`}>
-            <button onClick={() => setSeccion('hub')} className="px-3.5 py-1.5 rounded-xl bg-violet-500/10 text-xs font-black text-violet-500 shadow-sm">‹ Volver</button>
+            <BackButton onClick={() => setSeccion('hub')} color="violet" label="Volver" />
             <span className="text-xs font-black uppercase tracking-wider text-violet-500">✨ Para ti</span>
             <span className="w-6" />
           </div>

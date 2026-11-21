@@ -41,6 +41,106 @@ export interface CuentaFinanciera {
   esPrincipal?: boolean;
 }
 
+export type TipoRelacion = 'familia' | 'amistad' | 'pareja' | 'otro';
+export type CategoriaRecuerdo = TipoRelacion | 'general';
+export type EstadoActividadRelacion = 'pendiente' | 'completada' | 'cancelada';
+
+export interface PersonaRelacion {
+  id?: number;
+  nombre: string;
+  tipo: TipoRelacion;
+  parentesco?: string;
+  cumpleanos?: string;
+  fechaConocimos?: string;
+  intereses: string;
+  detalles: string;
+  notas: string;
+  foto?: Blob;
+  favorita: boolean;
+  creadaEn: number;
+  actualizadaEn: number;
+  eliminadoEn?: number;
+}
+
+export interface RecuerdoRelacion {
+  id?: number;
+  titulo: string;
+  descripcion: string;
+  fecha: string;
+  lugar: string;
+  album: string;
+  categoria: CategoriaRecuerdo;
+  personaIds: number[];
+  foto?: Blob;
+  favorito: boolean;
+  creadoEn: number;
+  eliminadoEn?: number;
+}
+
+export interface ActividadRelacion {
+  id?: number;
+  titulo: string;
+  fecha: string;
+  hora?: string;
+  tipo?: 'plan' | 'recordatorio';
+  propuestoPorPareja?: boolean;
+  personaIds: number[];
+  notas: string;
+  estado: EstadoActividadRelacion;
+  plannerActivityId?: number;
+  creadaEn: number;
+  completadaEn?: number;
+  eliminadoEn?: number;
+}
+
+export interface ReflexionRelacion {
+  id?: number;
+  personaId?: number;
+  fecha: string;
+  situacion: string;
+  emociones: string;
+  necesidad: string;
+  mensaje: string;
+  resultado: string;
+  limite: string;
+  ejercicio?: string;
+  tipo?: TipoRelacion;
+  creadoEn: number;
+  eliminadoEn?: number;
+}
+
+export interface PerfilRelaciones {
+  key: 'perfil';
+  situacionSentimental: string;
+  busco: string;
+  valores: string;
+  cualidades: string;
+  noNegociables: string;
+  limites: string;
+  necesidades: string;
+  comunicacion: string;
+  recordatoriosActivos: boolean;
+  bienestar?: number;
+  seguridadLimites?: number;
+  estadoGrupos?: Partial<Record<'familia' | 'amistad' | 'pareja', number>>;
+  notasGrupos?: Partial<Record<'familia' | 'amistad' | 'pareja', string>>;
+  acuerdosPareja?: string;
+  estiloComunicacion?: Partial<Record<'asertiva' | 'tranquila' | 'ansiosa', number>>;
+  diasPapelera: number;
+  actualizadaEn: number;
+}
+
+export interface MetaRelacion {
+  id?: number;
+  titulo: string;
+  tipo?: TipoRelacion;
+  fechaObjetivo?: string;
+  completada: boolean;
+  creadaEn: number;
+  completadaEn?: number;
+  eliminadoEn?: number;
+}
+
 export interface MetaAccion {
   id: string;
   nombre: string;
@@ -341,6 +441,15 @@ export interface VisionPersonal {
   actualizadoEn: number;
 }
 
+export type AppBackgroundPreset = 'original' | 'aurora' | 'ocean' | 'sunset' | 'custom';
+
+export interface AppAppearancePreference {
+  key: 'background';
+  preset: AppBackgroundPreset;
+  image?: Blob;
+  updatedAt: number;
+}
+
 export class YesDatabase extends Dexie {
   habitLogs!: Table<HabitLog>;
   moodLogs!: Table<MoodLog>;
@@ -349,6 +458,12 @@ export class YesDatabase extends Dexie {
   miEspacio!: Table<CheckInMiEspacio>;
   finanzas!: Table<TransaccionDinero>;
   cuentasFinanzas!: Table<CuentaFinanciera>;
+  relacionesPersonas!: Table<PersonaRelacion>;
+  relacionesRecuerdos!: Table<RecuerdoRelacion>;
+  relacionesActividades!: Table<ActividadRelacion>;
+  relacionesReflexiones!: Table<ReflexionRelacion>;
+  perfilRelaciones!: Table<PerfilRelaciones, string>;
+  metasRelaciones!: Table<MetaRelacion>;
   metas!: Table<MetaItem>;
   planificador!: Table<ActividadPlanificador>;
   disponibilidad!: Table<BloqueDisponibilidad>;
@@ -375,6 +490,7 @@ export class YesDatabase extends Dexie {
   maquillajeItems!: Table<LookMaquillaje>;
   evolucionRegistros!: Table<RegistroEvolucion>;
   visionPersonal!: Table<VisionPersonal>;
+  appAppearance!: Table<AppAppearancePreference, string>;
 
   constructor() {
     super('Yes8MesesDB');
@@ -506,6 +622,84 @@ export class YesDatabase extends Dexie {
       maquillajeItems: '++id, categoria, timestamp',
       evolucionRegistros: '++id, categoria, fecha, timestamp',
       visionPersonal: '++id, actualizadoEn',
+    });
+
+    this.version(17).stores({
+      habitLogs: '++id, date, habitId, completed, timestamp',
+      moodLogs: '++id, date, mood, timestamp',
+      financeLogs: '++id, date, category, type, timestamp',
+      privateNotes: '++id, date, category, timestamp',
+      miEspacio: '++id, fecha, timestamp',
+      finanzas: '++id, fecha, timestamp, tipo, categoria, cuentaId',
+      cuentasFinanzas: '++id, nombre, creadaEn',
+      metas: '++id, area, estado, prioridad',
+      planificador: '++id, fechaISO, estado, prioridad, tipoHorario, metaId',
+      disponibilidad: '++id, diaSemana, esOcupado',
+      entrenamientos: '++id, fecha, rutinaNombre, modo',
+      materiasAcademicas: '++id, nombre, creadoEn',
+      pendientesAcademicos: '++id, fecha, tipo, materiaId, prioridad, completado',
+      proyectosUniversitarios: '++id, actualizadoEn',
+      sesionesEstudio: '++id, fecha, habilidad, timestamp',
+      diarioPersonal: '++id, fecha, categoria, favorita, timestamp',
+      registrosCrecimiento: '++id, categoria, fecha, timestamp',
+      habitosPersonales: '++id, frecuencia, pausado, creadoEn',
+      registrosHabitosPersonales: '++id, habitoId, fecha, nivel, timestamp',
+      registrosEspirituales: '++id, categoria, fecha, completado, timestamp',
+      aprendizajesPersonales: '++id, tipo, estado, fecha, timestamp',
+      perfilesEstilo: '++id, tipo, actualizadoEn',
+      productosEstilo: '++id, area, categoria, favorito, creadoEn',
+      bibliotecaEstilo: '++id, area, estado, timestamp',
+      rutinasCabello: '++id, tipo, frecuente',
+      recetasCabello: '++id, nombre, estado',
+      planCabello: '++id, fechaISO, completado',
+      registrosEstilo: '++id, area, categoria, fecha, timestamp',
+      outfitsEstilo: '++id, categoria, favorito, fechaCreacion, timestamp',
+      maquillajeItems: '++id, categoria, timestamp',
+      evolucionRegistros: '++id, categoria, fecha, timestamp',
+      visionPersonal: '++id, actualizadoEn',
+      appAppearance: '&key',
+    });
+
+    this.version(18).stores({
+      habitLogs: '++id, date, habitId, completed, timestamp',
+      moodLogs: '++id, date, mood, timestamp',
+      financeLogs: '++id, date, category, type, timestamp',
+      privateNotes: '++id, date, category, timestamp',
+      miEspacio: '++id, fecha, timestamp',
+      finanzas: '++id, fecha, timestamp, tipo, categoria, cuentaId',
+      cuentasFinanzas: '++id, nombre, creadaEn',
+      relacionesPersonas: '++id, tipo, nombre, cumpleanos, favorita, eliminadoEn',
+      relacionesRecuerdos: '++id, fecha, categoria, favorito, eliminadoEn, creadoEn',
+      relacionesActividades: '++id, fecha, estado, eliminadoEn, plannerActivityId',
+      relacionesReflexiones: '++id, fecha, eliminadoEn, creadoEn',
+      perfilRelaciones: '&key',
+      metasRelaciones: '++id, fechaObjetivo, completada, eliminadoEn',
+      metas: '++id, area, estado, prioridad',
+      planificador: '++id, fechaISO, estado, prioridad, tipoHorario, metaId',
+      disponibilidad: '++id, diaSemana, esOcupado',
+      entrenamientos: '++id, fecha, rutinaNombre, modo',
+      materiasAcademicas: '++id, nombre, creadoEn',
+      pendientesAcademicos: '++id, fecha, tipo, materiaId, prioridad, completado',
+      proyectosUniversitarios: '++id, actualizadoEn',
+      sesionesEstudio: '++id, fecha, habilidad, timestamp',
+      diarioPersonal: '++id, fecha, categoria, favorita, timestamp',
+      registrosCrecimiento: '++id, categoria, fecha, timestamp',
+      habitosPersonales: '++id, frecuencia, pausado, creadoEn',
+      registrosHabitosPersonales: '++id, habitoId, fecha, nivel, timestamp',
+      registrosEspirituales: '++id, categoria, fecha, completado, timestamp',
+      aprendizajesPersonales: '++id, tipo, estado, fecha, timestamp',
+      perfilesEstilo: '++id, tipo, actualizadoEn',
+      productosEstilo: '++id, area, categoria, favorito, creadoEn',
+      bibliotecaEstilo: '++id, area, estado, timestamp',
+      rutinasCabello: '++id, tipo, frecuente',
+      recetasCabello: '++id, nombre, estado',
+      planCabello: '++id, fechaISO, completado',
+      registrosEstilo: '++id, area, categoria, fecha, timestamp',
+      outfitsEstilo: '++id, categoria, favorito, fechaCreacion, timestamp',
+      maquillajeItems: '++id, categoria, timestamp',
+      evolucionRegistros: '++id, categoria, fecha, timestamp',
+      visionPersonal: '++id, actualizadoEn',
+      appAppearance: '&key',
     });
   }
 }

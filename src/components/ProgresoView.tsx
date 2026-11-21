@@ -10,7 +10,7 @@ import { BackHomeButton } from './BackHomeButton';
 
 interface Props {
   onVolver: () => void;
-  onNavigate?: (tab: 'plan', seccion?: 'metas') => void;
+  onNavigate?: (tab: 'plan' | 'relaciones', seccion?: 'metas' | 'horarios') => void;
 }
 
 interface ProgresoDiario {
@@ -26,9 +26,20 @@ export const ProgresoView: React.FC<Props> = ({ onVolver, onNavigate }) => {
   const [subVista, setSubVista] = useState<'principal' | 'historial'>('principal');
   const [filtroHistorial, setFiltroHistorial] = useState<string>('Todas');
   const hoyISO = getLocalDateISO();
+  const hoyReal = new Date();
+  const inicioSemana = new Date(hoyReal);
+  inicioSemana.setDate(hoyReal.getDate() - ((hoyReal.getDay() + 6) % 7));
+  const finSemana = new Date(inicioSemana);
+  finSemana.setDate(inicioSemana.getDate() + 6);
+  const inicioSemanaISO = getLocalDateISO(inicioSemana);
+  const finSemanaISO = getLocalDateISO(finSemana);
   const actividadesHoy = useLiveQuery(
     () => db.planificador.where('fechaISO').equals(hoyISO).toArray(),
     [hoyISO],
+  ) ?? [];
+  const actividadesSemana = useLiveQuery(
+    () => db.planificador.where('fechaISO').between(inicioSemanaISO, finSemanaISO, true, true).toArray(),
+    [inicioSemanaISO, finSemanaISO],
   ) ?? [];
   const pendientesAcademicos = useLiveQuery(
     () => db.pendientesAcademicos.toArray(),
@@ -71,6 +82,8 @@ export const ProgresoView: React.FC<Props> = ({ onVolver, onNavigate }) => {
     [],
   ) ?? [];
   const metasReales = useLiveQuery(() => db.metas.toArray(), []) ?? [];
+  const actividadesRelaciones = useLiveQuery(() => db.relacionesActividades.toArray(), []) ?? [];
+  const recuerdosRelaciones = useLiveQuery(() => db.relacionesRecuerdos.toArray(), []) ?? [];
   const [itemAEliminar, setItemAEliminar] = useState<EntrenamientoLog | null>(null);
 
   useEffect(() => {
@@ -114,28 +127,48 @@ export const ProgresoView: React.FC<Props> = ({ onVolver, onNavigate }) => {
     ? Math.min(100, Math.round((completadasGlobal / totalActividadesGlobal) * 100)) 
     : 0;
 
-  const hoyReal = new Date();
   const diasSemana = Array.from({ length: 7 }, (_, i) => {
-    const d = new Date();
-    d.setDate(hoyReal.getDate() - hoyReal.getDay() + i + 1);
+    const d = new Date(inicioSemana);
+    d.setDate(inicioSemana.getDate() + i);
     const fechaStr = getLocalDateISO(d);
-    const huboActividad = entrenamientos.some(e => e.fecha === fechaStr)
-      || sesionesEstudio.some(sesion => sesion.fecha === fechaStr);
+    const actividadesCompletadas = actividadesSemana.filter(
+      actividad => actividad.fechaISO === fechaStr && actividad.estado === 'completada',
+    ).length;
+    const entrenamientosDia = entrenamientos.filter(entrenamiento => entrenamiento.fecha === fechaStr).length;
+    const sesionesEstudioDia = sesionesEstudio.filter(sesion => sesion.fecha === fechaStr).length;
+    const totalActividades = actividadesCompletadas + entrenamientosDia + sesionesEstudioDia;
 
     return {
-      letra: ['D', 'L', 'M', 'M', 'J', 'V', 'S'][d.getDay()],
+      letra: ['D', 'L', 'M', 'X', 'J', 'V', 'S'][d.getDay()],
       num: d.getDate(),
-      esHoy: d.getDate() === hoyReal.getDate(),
-      huboActividad
+      esHoy: fechaStr === hoyISO,
+      huboActividad: totalActividades > 0,
+      actividadesCompletadas,
+      entrenamientos: entrenamientosDia,
+      sesionesEstudio: sesionesEstudioDia,
+      totalActividades,
     };
   });
-
+  const totalActividadSemana = diasSemana.reduce((total, dia) => total + dia.totalActividades, 0);
+  const maxActividadDia = Math.max(1, ...diasSemana.map(dia => dia.totalActividades));
+  const actividadesPorTipo = [
+    { etiqueta: 'Rutinas', cantidad: diasSemana.reduce((total, dia) => total + dia.entrenamientos, 0), color: '#a78bfa' },
+    { etiqueta: 'Estudio', cantidad: diasSemana.reduce((total, dia) => total + dia.sesionesEstudio, 0), color: '#54b8e9' },
+    { etiqueta: 'Plan completado', cantidad: diasSemana.reduce((total, dia) => total + dia.actividadesCompletadas, 0), color: '#f472b6' },
+  ];
+  let desplazamientoDonut = 0;
+  const segmentosDonut = actividadesPorTipo.map(actividad => {
+    const porcentaje = totalActividadSemana > 0 ? (actividad.cantidad / totalActividadSemana) * 100 : 0;
+    const segmento = { ...actividad, porcentaje, desplazamiento: desplazamientoDonut };
+    desplazamientoDonut += porcentaje;
+    return segmento;
+  });
   const cardBg = tema === 'light' ? 'bg-white border-pink-200 text-zinc-900 shadow-sm' : 'bg-zinc-900 border-zinc-800 text-white';
-  const subText = tema === 'light' ? 'text-zinc-600' : 'text-zinc-400';
+  const subText = tema === 'light' ? 'text-zinc-700' : 'text-white';
 
   if (subVista === 'historial') {
     return (
-      <div className="w-full max-w-4xl mx-auto space-y-4 font-sans pb-28 animate-fadeIn p-3 sm:p-5">
+      <div className="progress-view w-full max-w-4xl mx-auto space-y-4 font-sans pb-28 animate-fadeIn p-3 sm:p-5">
         <div className="flex items-center gap-2.5 pt-2">
           <BackHomeButton onClick={onVolver} />
           <button 
@@ -169,7 +202,9 @@ export const ProgresoView: React.FC<Props> = ({ onVolver, onNavigate }) => {
         <div className={`p-4 rounded-3xl border space-y-3 shadow-sm ${cardBg}`}>
           <div className="flex justify-between items-center text-xs font-bold">
             <span className="cursor-pointer px-2 py-1">←</span>
-            <span className="text-pink-500 uppercase tracking-widest text-[11px]">agosto de 2026</span>
+            <span className="text-pink-700 dark:text-pink-200 uppercase tracking-widest text-[11px]">
+              {inicioSemana.toLocaleDateString('es-MX', { month: 'long', year: 'numeric' })}
+            </span>
             <span className="cursor-pointer px-2 py-1">→</span>
           </div>
           <div className="grid grid-cols-7 gap-1 text-center text-xs">
@@ -202,7 +237,7 @@ export const ProgresoView: React.FC<Props> = ({ onVolver, onNavigate }) => {
                 <div className="flex items-center gap-3">
                   <span className="text-2xl p-2 bg-pink-50 dark:bg-zinc-800 rounded-2xl"><AppIcon icon="🍑" /></span>
                   <div>
-                    <span className="text-[10px] font-bold text-pink-500 block">{item.fecha}</span>
+                    <span className="text-[10px] font-bold text-pink-700 dark:text-pink-200 block">{item.fecha}</span>
                     <h4 className="text-sm font-black">{item.rutinaNombre}</h4>
                     <p className={`text-[10px] ${subText}`}>Entrenamiento · {item.modo === '15min' ? 'Rápido' : 'Completo'}</p>
                     <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-bold">✓ Completada</span>
@@ -232,9 +267,9 @@ export const ProgresoView: React.FC<Props> = ({ onVolver, onNavigate }) => {
   }
 
   return (
-    <div className="w-full max-w-4xl mx-auto space-y-4 font-sans pb-28 animate-fadeIn p-3 sm:p-5">
+    <div className="progress-view w-full max-w-6xl mx-auto space-y-4 font-sans pb-28 animate-fadeIn p-3 sm:p-5">
       {/* 1. PROGRESO GENERAL UNIFICADO */}
-      <div className={`p-5 rounded-3xl border shadow-sm space-y-4 ${
+      <div className={`progress-glass-card p-5 rounded-3xl border shadow-sm space-y-4 ${
         tema === 'light'
           ? 'bg-gradient-to-br from-pink-50/70 via-rose-50/40 to-white border-pink-200 text-zinc-900'
           : 'bg-gradient-to-br from-purple-950/40 to-pink-950/30 border-pink-500/20 text-white'
@@ -271,7 +306,7 @@ export const ProgresoView: React.FC<Props> = ({ onVolver, onNavigate }) => {
                 d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
               />
             </svg>
-            <span className="absolute text-sm font-extrabold text-pink-600 dark:text-pink-400">
+            <span className="absolute text-sm font-extrabold text-pink-700 dark:text-pink-200">
               {porcentajeCalculado}%
             </span>
           </div>
@@ -285,77 +320,169 @@ export const ProgresoView: React.FC<Props> = ({ onVolver, onNavigate }) => {
         </div>
 
         <div className="grid grid-cols-3 gap-2 pt-2 border-t border-pink-200/60 dark:border-zinc-800 text-center text-xs font-bold">
-          <div className={`p-2.5 rounded-2xl shadow-xs ${
-            tema === 'light' ? 'bg-white/90 border border-pink-200/60 text-zinc-800' : 'bg-zinc-900/60 text-white border border-zinc-800/80'
-          }`}>
-            <span className="text-pink-600 dark:text-pink-400 block text-sm font-black">✓ {completadasGlobal}</span>
-            <span className={`text-[10px] font-semibold ${tema === 'light' ? 'text-zinc-500' : 'text-zinc-400'}`}>Completadas</span>
-          </div>
-          <div className={`p-2.5 rounded-2xl shadow-xs ${
-            tema === 'light' ? 'bg-white/90 border border-pink-200/60 text-zinc-800' : 'bg-zinc-900/60 text-white border border-zinc-800/80'
-          }`}>
-            <span className="text-pink-600 dark:text-pink-400 block text-sm font-black"><AppIcon icon="⏱" /> {minutosActivosHoy} min</span>
+          <div
+            className="progress-glass-card progress-metric-card p-2.5 rounded-2xl border text-zinc-800 dark:text-white"
+            style={{ '--progress-metric-color': '#54b8e9' } as React.CSSProperties}
+          >
+            <span className="text-pink-700 dark:text-pink-200 block text-sm font-black"><AppIcon icon="⏱" /> {minutosActivosHoy} min</span>
             <span className={`text-[10px] font-semibold ${tema === 'light' ? 'text-zinc-500' : 'text-zinc-400'}`}>Tiempo activo</span>
           </div>
-          <div className={`p-2.5 rounded-2xl shadow-xs ${
-            tema === 'light' ? 'bg-white/90 border border-pink-200/60 text-zinc-800' : 'bg-zinc-900/60 text-white border border-zinc-800/80'
-          }`}>
-            <span className="text-pink-600 dark:text-pink-400 block text-sm font-black"><AppIcon icon="🔥" /> {caloriasHoy}</span>
+          <div
+            className="progress-glass-card progress-metric-card p-2.5 rounded-2xl border text-zinc-800 dark:text-white"
+            style={{ '--progress-metric-color': '#fbad82' } as React.CSSProperties}
+          >
+            <span className="text-pink-700 dark:text-pink-200 block text-sm font-black"><AppIcon icon="🔥" /> {caloriasHoy}</span>
             <span className={`text-[10px] font-semibold ${tema === 'light' ? 'text-zinc-500' : 'text-zinc-400'}`}>Calorías</span>
+          </div>
+          <div
+            className="progress-glass-card progress-metric-card p-2.5 rounded-2xl border text-zinc-800 dark:text-white"
+            style={{ '--progress-metric-color': '#a78bfa' } as React.CSSProperties}
+          >
+            <span className="text-blue-600 dark:text-blue-400 block text-sm font-black"><AppIcon icon="📚" /> {minutosEstudioHoy} min</span>
+            <span className={`text-[10px] font-semibold ${tema === 'light' ? 'text-zinc-500' : 'text-zinc-400'}`}>Estudio</span>
           </div>
         </div>
       </div>
 
-      {/* TU SEMANA */}
-      <div className={`p-4 rounded-3xl border space-y-3 shadow-sm ${cardBg}`}>
-        <div className="flex justify-between items-center">
-          <h2 className="text-xs font-bold uppercase tracking-wider text-pink-500">
-            Tu Semana
-          </h2>
-          <span className={`text-[10px] font-semibold ${subText}`}>
-            {hoyReal.toLocaleDateString('es-ES', { month: 'long', year: 'numeric' })}
-          </span>
+      <section className={`flex flex-wrap items-center justify-between gap-3 rounded-3xl border p-4 ${
+        tema === 'light' ? 'border-rose-200 bg-rose-50/80 text-zinc-900' : 'border-rose-900/60 bg-rose-950/25 text-zinc-100'
+      }`}>
+        <div className="flex items-center gap-3">
+          <AppIcon icon="❤️" color="#e11d48" className="text-xl" />
+          <div>
+            <h2 className="text-sm font-black">Relaciones</h2>
+            <p className="text-[10px] text-zinc-600 dark:text-zinc-300">
+              {actividadesRelaciones.filter(item => item.estado === 'completada' && !item.eliminadoEn).length} actividades compartidas · {recuerdosRelaciones.filter(item => !item.eliminadoEn).length} recuerdos
+            </p>
+          </div>
+        </div>
+        <button type="button" onClick={() => onNavigate?.('relaciones')} className="rounded-xl border border-rose-300 bg-white/70 px-3 py-2 text-[10px] font-bold text-rose-700 transition hover:bg-rose-100 dark:border-rose-800 dark:bg-zinc-900 dark:text-rose-200 dark:hover:bg-rose-950/50">
+          Ver mi espacio
+        </button>
+      </section>
+
+      <section aria-label="Distribución y constancia semanal" className="grid gap-4 lg:grid-cols-2">
+        <div className="progress-glass-card min-w-0 rounded-3xl border p-4 shadow-sm sm:p-5">
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <div>
+              <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-violet-700 dark:text-violet-200">Resumen general</p>
+              <h2 className="mt-1 text-base font-black sm:text-lg">Distribución de actividad</h2>
+            </div>
+            <span className={`rounded-full border px-3 py-1 text-[10px] font-bold ${
+              tema === 'light' ? 'border-violet-200 bg-white/60 text-violet-800' : 'border-violet-200/20 bg-violet-300/10 text-violet-100'
+            }`}>
+              Esta semana
+            </span>
+          </div>
+
+          <div className="mt-4 grid grid-cols-1 items-center gap-4 sm:grid-cols-[minmax(9rem,0.8fr)_minmax(0,1.2fr)]">
+            <div className="relative mx-auto h-40 w-40">
+              <svg
+                role="img"
+                aria-label={`Distribución de ${totalActividadSemana} actividades semanales`}
+                viewBox="0 0 36 36"
+                className="h-full w-full -rotate-90 overflow-visible"
+              >
+                <circle cx="18" cy="18" r="15.9155" fill="none" stroke={tema === 'light' ? 'rgba(161, 161, 170, 0.22)' : 'rgba(255, 255, 255, 0.14)'} strokeWidth="4.3" />
+                {segmentosDonut.map(segmento => segmento.porcentaje > 0 && (
+                  <circle
+                    key={segmento.etiqueta}
+                    cx="18"
+                    cy="18"
+                    r="15.9155"
+                    fill="none"
+                    stroke={segmento.color}
+                    strokeWidth="4.3"
+                    strokeDasharray={`${segmento.porcentaje} ${100 - segmento.porcentaje}`}
+                    strokeDashoffset={-segmento.desplazamiento}
+                    strokeLinecap="round"
+                  />
+                ))}
+              </svg>
+              <div className="absolute inset-0 flex flex-col items-center justify-center">
+                <span className="text-3xl font-black tabular-nums">{totalActividadSemana}</span>
+                <span className={`text-[10px] font-semibold ${subText}`}>actividades</span>
+              </div>
+            </div>
+
+            <ul className="grid gap-3 text-xs">
+              {segmentosDonut.map(segmento => (
+                <li key={segmento.etiqueta} className="flex items-center justify-between gap-3">
+                  <span className="flex min-w-0 items-center gap-2">
+                    <span className="h-3 w-3 shrink-0 rounded-full shadow-sm" style={{ backgroundColor: segmento.color, boxShadow: `0 0 12px ${segmento.color}66` }} />
+                    <span className="truncate font-semibold">{segmento.etiqueta}</span>
+                  </span>
+                  <span className="flex shrink-0 items-center gap-2">
+                    <strong className="tabular-nums">{segmento.cantidad}</strong>
+                    <span className={`w-10 text-right text-[10px] ${subText}`}>{Math.round(segmento.porcentaje)}%</span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
         </div>
 
-        <div className="grid grid-cols-7 gap-1 text-center">
-          {diasSemana.map((item, idx) => (
-            <div
-              key={idx}
-              className={`py-2 px-1 rounded-2xl border flex flex-col items-center gap-1 transition ${
-                item.esHoy
-                  ? 'bg-pink-500 text-white border-pink-500 shadow-md scale-105 font-bold'
-                  : item.huboActividad
-                  ? 'bg-pink-100 border-pink-300 text-pink-800 dark:bg-zinc-800 dark:text-pink-300 dark:border-zinc-700 font-bold'
-                  : tema === 'light' 
-                  ? 'bg-zinc-50 border-zinc-200 text-zinc-700' 
-                  : 'bg-zinc-950 border-zinc-800 text-zinc-400'
-              }`}
-            >
-              <span className="text-[10px] font-semibold opacity-80">{item.letra}</span>
-              <span className="text-xs font-bold">{item.num}</span>
-              
-              <span className="h-2 flex items-center justify-center">
-                {item.esHoy || item.huboActividad ? (
-                  <span className={`w-1.5 h-1.5 rounded-full ${item.esHoy ? 'bg-white' : 'bg-pink-500'}`}></span>
-                ) : (
-                  <span className="w-1.5 h-1.5 rounded-full bg-zinc-300 dark:bg-zinc-700"></span>
-                )}
-              </span>
+        <div className="progress-glass-card min-w-0 rounded-3xl border p-4 shadow-sm sm:p-5">
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <div>
+              <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-blue-700 dark:text-blue-200">Constancia diaria</p>
+              <h2 className="mt-1 text-base font-black sm:text-lg">Actividad semanal</h2>
             </div>
-          ))}
+            <span className={`rounded-full border px-3 py-1 text-[10px] font-bold ${
+              tema === 'light' ? 'border-blue-200 bg-white/60 text-blue-800' : 'border-blue-200/20 bg-blue-300/10 text-blue-100'
+            }`}>
+              {hoyReal.toLocaleDateString('es-MX', { month: 'long' })}
+            </span>
+          </div>
+
+          <div className="progress-glass-card mt-4 flex h-48 items-end justify-around gap-2 rounded-2xl border px-2 pb-3 pt-4 sm:gap-3 sm:px-4">
+            {diasSemana.map((dia, index) => {
+              const alto = dia.totalActividades === 0
+                ? 8
+                : Math.max(18, (dia.totalActividades / maxActividadDia) * 100);
+              const colores = ['#b28af6', '#54b8e9', '#68c9db', '#f472b6', '#fbad82', '#9c8cf5', '#71b8ed'];
+              const color = colores[index];
+              return (
+                <div key={`${dia.letra}-${dia.num}`} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-2">
+                  <span className={`text-[10px] font-bold tabular-nums ${dia.esHoy ? 'text-pink-700 dark:text-pink-200' : subText}`}>
+                    {dia.totalActividades || ''}
+                  </span>
+                  <div className="flex h-28 w-full items-end justify-center">
+                    <div
+                      className="progress-weekly-bar w-full max-w-9 rounded-t-xl rounded-b-md transition-all duration-500"
+                      style={{
+                        height: `${alto}%`,
+                        '--progress-bar-color': color,
+                        opacity: dia.totalActividades === 0 ? 0.38 : 1,
+                      } as React.CSSProperties}
+                      aria-label={`${dia.letra} ${dia.num}: ${dia.totalActividades} actividades`}
+                    />
+                  </div>
+                  <span className={`text-[10px] font-bold ${dia.esHoy ? 'text-pink-700 dark:text-pink-200' : subText}`}>
+                    {dia.letra}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+          {totalActividadSemana === 0 && (
+            <p className={`mt-2 text-center text-[10px] ${subText}`}>
+              Tus registros aparecerán aquí conforme completes actividades.
+            </p>
+          )}
         </div>
-      </div>
+      </section>
 
       {/* 🎯 AVANCE DE MIS METAS */}
       <div className={`p-4 rounded-3xl border space-y-3 shadow-sm ${cardBg}`}>
         <div className="flex justify-between items-center">
-          <h2 className="text-xs font-bold uppercase tracking-wider text-pink-500">
+          <h2 className="text-sm font-bold uppercase tracking-wider text-pink-700 dark:text-pink-200">
             <AppIcon icon="🎯" /> Avance de Mis Metas
           </h2>
           <button 
             type="button"
             onClick={() => onNavigate ? onNavigate('plan', 'metas') : null}
-            className="text-xs font-bold text-pink-500 hover:underline"
+            className="text-sm font-bold text-pink-700 dark:text-pink-200 hover:underline"
           >
             Ver metas →
           </button>
@@ -373,7 +500,7 @@ export const ProgresoView: React.FC<Props> = ({ onVolver, onNavigate }) => {
                 <div key={meta.id} className="space-y-1">
                   <div className="flex justify-between font-bold">
                     <span><AppIcon icon={meta.icono || '🎯'} /> {meta.nombre}</span>
-                    <span className="text-pink-500">{meta.progreso || 0}%</span>
+                    <span className="text-pink-700 dark:text-pink-200">{meta.progreso || 0}%</span>
                   </div>
                   {meta.area && (
                     <span className={`text-[10px] block capitalize ${subText}`}>{areaFormateada}</span>
@@ -391,18 +518,17 @@ export const ProgresoView: React.FC<Props> = ({ onVolver, onNavigate }) => {
       {/* CARRERA & ESTUDIO */}
       <div className={`p-4 rounded-3xl border space-y-3 shadow-sm ${cardBg}`}>
         <div className="flex items-center justify-between">
-          <h2 className="text-xs font-bold uppercase tracking-wider text-blue-500">
+          <h2 className="text-sm font-bold uppercase tracking-wider text-blue-700 dark:text-blue-200">
             <AppIcon icon="💼" /> {careerConfig.nombre}
           </h2>
-          <span className={`text-[10px] ${subText}`}>{proyectosUniversitarios.length} proyectos</span>
         </div>
         <div className="grid grid-cols-2 gap-2 text-center">
           <div className="rounded-2xl bg-blue-500/10 p-3">
-            <strong className="block text-sm text-blue-500">{minutosEstudioHoy} min</strong>
-            <span className={`text-[10px] ${subText}`}>de estudio hoy</span>
+            <strong className="block text-sm text-blue-700 dark:text-blue-200">{proyectosUniversitarios.length}</strong>
+            <span className={`text-[10px] ${subText}`}>proyectos</span>
           </div>
           <div className="rounded-2xl bg-amber-500/10 p-3">
-            <strong className="block text-sm text-amber-500">{pendientesAcademicosAbiertos.length}</strong>
+            <strong className="block text-sm text-amber-700 dark:text-amber-200">{pendientesAcademicosAbiertos.length}</strong>
             <span className={`text-[10px] ${subText}`}>pendientes abiertos</span>
           </div>
         </div>
@@ -415,7 +541,7 @@ export const ProgresoView: React.FC<Props> = ({ onVolver, onNavigate }) => {
 
       {/* AUTOCUIDADO DE HOY */}
       <div className={`p-4 rounded-3xl border space-y-3 shadow-sm ${cardBg}`}>
-        <h2 className="text-xs font-bold uppercase tracking-wider text-pink-500">
+        <h2 className="text-sm font-bold uppercase tracking-wider text-pink-700 dark:text-pink-200">
           <AppIcon icon="🌷" /> Autocuidado de hoy
         </h2>
 
@@ -465,7 +591,7 @@ export const ProgresoView: React.FC<Props> = ({ onVolver, onNavigate }) => {
             className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition ${
               skincarePM 
                 ? 'bg-emerald-500 text-white' 
-                : tema === 'light' ? 'bg-purple-200 text-purple-800 hover:bg-purple-300' : 'bg-purple-900/40 text-purple-300'
+                : tema === 'light' ? 'bg-purple-200 text-purple-800 hover:bg-purple-300' : 'bg-purple-900/40 text-purple-100'
             }`}
           >
             {skincarePM ? '✓ Marcar' : 'Marcar'}
@@ -475,13 +601,13 @@ export const ProgresoView: React.FC<Props> = ({ onVolver, onNavigate }) => {
 
       <div className={`p-4 rounded-3xl border space-y-3 shadow-sm ${cardBg}`}>
         <div className="flex justify-between items-center">
-          <h2 className="text-xs font-bold uppercase tracking-wider text-pink-500">
+          <h2 className="text-sm font-bold uppercase tracking-wider text-pink-700 dark:text-pink-200">
             <AppIcon icon="🍑" /> Actividad Reciente
           </h2>
           <button 
             type="button"
             onClick={() => setSubVista('historial')}
-            className="text-xs font-bold text-pink-500 hover:underline"
+            className="text-sm font-bold text-pink-700 dark:text-pink-200 hover:underline"
           >
             Ver historial →
           </button>

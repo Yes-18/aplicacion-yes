@@ -1,4 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useLiveQuery } from 'dexie-react-hooks';
+import { db, type ActividadPlanificador, type ActividadRelacion, type PersonaRelacion } from './db/database';
+import { getLocalDateISO } from './utils/date';
 import { ThemeProvider } from './context/ThemeProvider';
 import { useTheme } from './context/useTheme';
 import { AppIcon } from './components/AppIcon';
@@ -15,21 +18,101 @@ import { QuickRegisterModal } from './components/QuickRegisterModal';
 import { EstiloYoView } from './components/EstiloYoView';
 import { CarreraEstudioView } from './components/CarreraEstudioView';
 import { MenteCrecimientoView } from './components/MenteCrecimientoView';
+import { BackgroundSettings } from './components/BackgroundSettings';
+import { getBackgroundPreset } from './context/backgroundPresets';
+import { RelacionesView } from './components/RelacionesView';
 
-type ActiveTab = 'inicio' | 'plan' | 'espacio' | 'progreso' | 'finanzas' | 'perfil';
+type ActiveTab = 'inicio' | 'plan' | 'espacio' | 'progreso' | 'finanzas' | 'relaciones' | 'perfil';
+type RelacionesAction = 'persona' | 'recuerdo' | 'reflexion' | null;
+const PERSONAS_RELACIONES_VACIAS: PersonaRelacion[] = [];
+const ACTIVIDADES_RELACIONES_VACIAS: ActividadRelacion[] = [];
+const PLANES_RELACIONES_VACIOS: ActividadPlanificador[] = [];
+
+function diasHastaFecha(isoDate: string): number | null {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoDate);
+  if (!match) return null;
+  const todayIso = getLocalDateISO();
+  const [year, month, day] = todayIso.split('-').map(Number);
+  const today = new Date(year, month - 1, day, 12);
+  const monthIndex = Number(match[2]) - 1;
+  const dayNumber = Number(match[3]);
+  let nextDate = new Date(year, monthIndex, dayNumber, 12);
+  if (nextDate.getMonth() !== monthIndex || nextDate < today) nextDate = new Date(year + 1, monthIndex, dayNumber, 12);
+  return Math.round((nextDate.getTime() - today.getTime()) / 86_400_000);
+}
+
+function RelacionesReminderMonitor() {
+  const perfil = useLiveQuery(() => db.perfilRelaciones.get('perfil'), []);
+  const personas = useLiveQuery(() => db.relacionesPersonas.toArray(), []) ?? PERSONAS_RELACIONES_VACIAS;
+  const actividades = useLiveQuery(() => db.relacionesActividades.toArray(), []) ?? ACTIVIDADES_RELACIONES_VACIAS;
+  const planes = useLiveQuery(() => db.planificador.toArray(), []) ?? PLANES_RELACIONES_VACIOS;
+
+  useEffect(() => {
+    if (!perfil?.recordatoriosActivos || typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
+    const revisarFechas = () => {
+      const ahora = new Date();
+      const hoy = getLocalDateISO(ahora);
+      const horaActual = `${String(ahora.getHours()).padStart(2, '0')}:${String(ahora.getMinutes()).padStart(2, '0')}`;
+      const notificarUnaVez = (key: string, title: string, body: string) => {
+        if (localStorage.getItem(key)) return;
+        new Notification(title, { body });
+        localStorage.setItem(key, '1');
+      };
+      for (const persona of personas.filter(item => !item.eliminadoEn)) {
+        if (persona.cumpleanos && diasHastaFecha(persona.cumpleanos) === 1) notificarUnaVez(`yes_relaciones_recordatorio_cumple_${persona.id}_${hoy}`, 'Cumpleaños próximo', `Mañana es el cumpleaños de ${persona.nombre}.`);
+        if (persona.fechaConocimos && diasHastaFecha(persona.fechaConocimos) === 1) notificarUnaVez(`yes_relaciones_recordatorio_aniversario_${persona.id}_${hoy}`, 'Aniversario próximo', `Mañana recuerdas el día que conociste a ${persona.nombre}.`);
+      }
+      for (const actividad of actividades.filter(item => !item.eliminadoEn && item.estado === 'pendiente' && item.fecha === hoy && (item.hora ?? '09:00') <= horaActual)) {
+        const hora = actividad.hora ?? '09:00';
+        const etiqueta = actividad.tipo === 'recordatorio' ? 'Recordatorio de Relaciones' : 'Plan de hoy';
+        notificarUnaVez(`yes_relaciones_recordatorio_actividad_${actividad.id}_${actividad.fecha}_${hora}`, etiqueta, `${hora} · ${actividad.titulo}`);
+      }
+      const planesVinculados = new Set(actividades.map(item => item.plannerActivityId).filter((id): id is number => id !== undefined));
+      for (const plan of planes.filter(item => item.area === 'relaciones' && item.estado === 'pendiente' && item.fechaISO === hoy && (item.horaInicio ?? '09:00') <= horaActual && !planesVinculados.has(item.id ?? -1))) {
+        const hora = plan.horaInicio ?? '09:00';
+        notificarUnaVez(`yes_relaciones_recordatorio_plan_${plan.id}_${plan.fechaISO}_${hora}`, 'Plan de Relaciones', `${hora} · ${plan.titulo}`);
+      }
+    };
+    revisarFechas();
+    window.addEventListener('focus', revisarFechas);
+    const timer = window.setInterval(revisarFechas, 60 * 1000);
+    return () => { window.clearInterval(timer); window.removeEventListener('focus', revisarFechas); };
+  }, [actividades, perfil?.recordatoriosActivos, personas, planes]);
+  return null;
+}
 
 function MainApp() {
   const [activeTab, setActiveTab] = useState<ActiveTab>('inicio');
   const [vistaActual, setVistaActual] = useState<string>('inicio');
   const [subVistaPlanInicial, setSubVistaPlanInicial] = useState<'metas' | 'hoy' | 'semana' | 'calendario' | 'horarios'>('metas');
   const [mostrarModalRapido, setMostrarModalRapido] = useState<boolean>(false);
-  const { tema, toggleTema } = useTheme();
+  const [accionRelaciones, setAccionRelaciones] = useState<RelacionesAction>(null);
+  const [relacionesLaunchId, setRelacionesLaunchId] = useState(0);
+  const { tema, toggleTema, fondo, fondoImagenUrl } = useTheme();
+  const fondoSeleccionado = fondo === 'custom'
+    ? fondoImagenUrl ? `url("${fondoImagenUrl}")` : undefined
+    : getBackgroundPreset(fondo)?.backgroundImage;
+  const tintaFondo = tema === 'light' ? 'rgba(255, 255, 255, 0.2)' : 'rgba(9, 9, 11, 0.38)';
+  const fondoConTinte = fondoSeleccionado
+    ? `linear-gradient(${tintaFondo}, ${tintaFondo}), ${fondoSeleccionado}`
+    : undefined;
+  const estiloFondo = fondoConTinte ? {
+    backgroundImage: fondoConTinte,
+    backgroundSize: 'cover',
+    backgroundPosition: 'center',
+    backgroundAttachment: 'fixed' as const,
+    backgroundRepeat: 'no-repeat',
+  } : undefined;
 
   // Navegación inteligente
   const handleNavegarArea = (areaId: string) => {
     setVistaActual(areaId);
     if (areaId === 'espacio') {
       setActiveTab('espacio');
+    } else if (areaId === 'relaciones' || areaId.startsWith('relaciones_')) {
+      setActiveTab('relaciones');
+      setAccionRelaciones(areaId === 'relaciones_persona' ? 'persona' : areaId === 'relaciones_recuerdo' ? 'recuerdo' : areaId === 'relaciones_reflexion' ? 'reflexion' : null);
+      setRelacionesLaunchId(id => id + 1);
     } else if (areaId === 'mente') {
       setActiveTab('inicio');
       setVistaActual('mente');
@@ -63,12 +146,13 @@ function MainApp() {
   };
 
   return (
-    <div className={`min-h-screen pb-24 font-sans selection:bg-rose-500/30 transition-colors duration-300 ${
+    <div className={`responsive-app min-h-screen pb-24 font-sans selection:bg-rose-500/30 transition-colors duration-300 ${
       tema === 'light' ? 'bg-zinc-100 text-zinc-800' : 'bg-zinc-950 text-white'
-    }`}>
+    }`} style={estiloFondo}>
+      <RelacionesReminderMonitor />
       
       {/* Encabezado Superior */}
-      <header className={`sticky top-0 z-40 backdrop-blur-md border-b px-3 sm:px-6 py-2.5 sm:py-3.5 flex justify-between items-center w-full transition-colors ${
+      <header className={`responsive-header sticky top-0 z-40 backdrop-blur-md border-b px-3 sm:px-6 py-2.5 sm:py-3.5 flex justify-between items-center w-full transition-colors ${
         tema === 'light' ? 'bg-white/90 border-zinc-200' : 'bg-zinc-950/90 border-zinc-800'
       }`}>
         <div className="w-full max-w-6xl mx-auto flex justify-between items-center">
@@ -106,7 +190,7 @@ function MainApp() {
       {/* Contenido Dinámico Principal */}
       <main
         key={`${activeTab}-${vistaActual}-${subVistaPlanInicial}`}
-        className="page-enter w-full max-w-6xl mx-auto px-3 sm:px-5 lg:px-8 py-4 space-y-6"
+        className="responsive-page page-enter w-full max-w-6xl mx-auto px-3 sm:px-5 lg:px-8 py-4 space-y-6"
       >
         {activeTab === 'inicio' && (
           vistaActual === 'mi_dia' ? (
@@ -150,6 +234,13 @@ function MainApp() {
           />
         )}
         {activeTab === 'finanzas' && <MoneyManager onVolver={() => { setActiveTab('inicio'); setVistaActual('inicio'); }} />}
+        {activeTab === 'relaciones' && (
+          <RelacionesView
+            key={relacionesLaunchId}
+            onVolver={() => { setActiveTab('inicio'); setVistaActual('inicio'); setAccionRelaciones(null); }}
+            initialAction={accionRelaciones ?? undefined}
+          />
+        )}
 
         {activeTab === 'perfil' && (
           <div className={`w-full max-w-xl mx-auto p-5 rounded-3xl border text-center space-y-4 ${
@@ -169,6 +260,7 @@ function MainApp() {
             >
               Cambiar Tema ({tema === 'light' ? 'Modo Oscuro' : 'Modo Claro'})
             </button>
+            <BackgroundSettings />
           </div>
         )}
       </main>
@@ -181,7 +273,7 @@ function MainApp() {
       />
 
       {/* Navegación Inferior */}
-      <nav className={`fixed bottom-0 left-0 right-0 z-40 backdrop-blur-lg border-t px-2 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] transition-colors ${
+      <nav className={`bottom-navigation fixed bottom-0 left-0 right-0 z-40 backdrop-blur-lg border-t px-2 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] transition-colors ${
         tema === 'light' ? 'bg-white/95 border-zinc-200 shadow-[0_-4px_16px_rgba(0,0,0,0.03)]' : 'bg-zinc-900/95 border-zinc-800 shadow-[0_-4px_16px_rgba(0,0,0,0.3)]'
       }`}>
         <div className="w-full max-w-xl mx-auto flex justify-around items-center">
