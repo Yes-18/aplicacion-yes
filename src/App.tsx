@@ -68,34 +68,38 @@ function MainApp() {
     }`}>
       
       {/* Encabezado Superior */}
-      <header className={`sticky top-0 z-50 backdrop-blur-md border-b px-4 py-3 flex justify-between items-center w-full max-w-6xl mx-auto transition-colors ${
+      <header className={`sticky top-0 z-40 backdrop-blur-md border-b px-3 sm:px-6 py-2.5 sm:py-3.5 flex justify-between items-center w-full transition-colors ${
         tema === 'light' ? 'bg-white/90 border-zinc-200' : 'bg-zinc-950/90 border-zinc-800'
       }`}>
-        <div className="flex items-center gap-2">
-          <AppIcon icon="🌷" className="text-xl" />
-          <h1 className="text-sm font-bold tracking-tight">YES — 8 MESES</h1>
-        </div>
+        <div className="w-full max-w-6xl mx-auto flex justify-between items-center">
+          <div className="flex items-center gap-2 sm:gap-2.5">
+            <AppIcon icon="🌷" className="text-lg sm:text-xl lg:text-2xl" />
+            <span className="text-xs sm:text-sm lg:text-base font-extrabold tracking-tight">YES — 8 MESES</span>
+          </div>
 
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => handleNavegarArea('disponibilidad')}
-            className={`p-1.5 rounded-xl border text-xs font-semibold flex items-center gap-1 transition ${
-              tema === 'light' ? 'bg-rose-50 border-rose-200 text-rose-700 hover:bg-rose-100' : 'bg-zinc-900 border-zinc-800 text-rose-300 hover:bg-zinc-800'
-            }`}
-          >
-            <AppIcon icon="⏰" /> Horarios
-          </button>
+          <div className="flex items-center gap-1.5 sm:gap-2.5">
+            <button
+              type="button"
+              onClick={() => handleNavegarArea('disponibilidad')}
+              className={`px-2.5 py-1.5 rounded-xl border text-[11px] sm:text-xs font-semibold flex items-center gap-1.5 transition hover:scale-105 active:scale-95 ${
+                tema === 'light' ? 'bg-rose-50 border-rose-200 text-rose-700 hover:bg-rose-100' : 'bg-zinc-900 border-zinc-800 text-rose-300 hover:bg-zinc-800'
+              }`}
+            >
+              <AppIcon icon="⏰" className="text-xs sm:text-sm" /> 
+              <span className="inline">Horarios</span>
+            </button>
 
-          <button
-            type="button"
-            onClick={toggleTema}
-            className={`p-1.5 rounded-xl border text-xs font-semibold flex items-center gap-1 transition ${
-              tema === 'light' ? 'bg-rose-50 border-rose-200 text-rose-700 hover:bg-rose-100' : 'bg-zinc-900 border-zinc-800 text-rose-300 hover:bg-zinc-800'
-            }`}
-          >
-            <AppIcon icon={tema === 'light' ? '🌸' : '🌙'} /> {tema === 'light' ? 'Claro' : 'Oscuro'}
-          </button>
+            <button
+              type="button"
+              onClick={toggleTema}
+              className={`px-2.5 py-1.5 rounded-xl border text-[11px] sm:text-xs font-semibold flex items-center gap-1.5 transition hover:scale-105 active:scale-95 ${
+                tema === 'light' ? 'bg-rose-50 border-rose-200 text-rose-700 hover:bg-rose-100' : 'bg-zinc-900 border-zinc-800 text-rose-300 hover:bg-zinc-800'
+              }`}
+            >
+              <AppIcon icon={tema === 'light' ? '🌸' : '🌙'} className="text-xs sm:text-sm" /> 
+              <span>{tema === 'light' ? 'Claro' : 'Oscuro'}</span>
+            </button>
+          </div>
         </div>
       </header>
 
@@ -177,65 +181,67 @@ function MainApp() {
       />
 
       {/* Navegación Inferior */}
-      <nav className={`fixed bottom-0 left-0 right-0 z-50 backdrop-blur-lg border-t px-2 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] w-full max-w-xl mx-auto flex justify-between sm:justify-around transition-colors ${
-        tema === 'light' ? 'bg-white/95 border-zinc-200' : 'bg-zinc-900/95 border-zinc-800'
+      <nav className={`fixed bottom-0 left-0 right-0 z-40 backdrop-blur-lg border-t px-2 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] transition-colors ${
+        tema === 'light' ? 'bg-white/95 border-zinc-200 shadow-[0_-4px_16px_rgba(0,0,0,0.03)]' : 'bg-zinc-900/95 border-zinc-800 shadow-[0_-4px_16px_rgba(0,0,0,0.3)]'
       }`}>
-        <button
-          type="button"
-          onClick={() => { setActiveTab('inicio'); setVistaActual('inicio'); }}
-          aria-current={activeTab === 'inicio' && vistaActual === 'inicio' ? 'page' : undefined}
-          className={`min-w-0 flex flex-col items-center gap-0.5 px-2 sm:px-3 py-1 rounded-2xl transition-colors ${
-            activeTab === 'inicio' && vistaActual === 'inicio' ? 'text-rose-700 dark:text-rose-300 font-bold' : 'text-zinc-500 dark:text-zinc-400'
-          }`}
-        >
-          <AppIcon icon="🏠" className="text-lg" />
-          <span className="text-[10px]">Inicio</span>
-        </button>
+        <div className="w-full max-w-xl mx-auto flex justify-around items-center">
+          <button
+            type="button"
+            onClick={() => { setActiveTab('inicio'); setVistaActual('inicio'); }}
+            aria-current={activeTab === 'inicio' && vistaActual === 'inicio' ? 'page' : undefined}
+            className={`min-w-0 flex flex-col items-center gap-0.5 px-3 py-1 rounded-2xl transition-all duration-200 active:scale-95 ${
+              activeTab === 'inicio' && vistaActual === 'inicio' ? 'text-rose-600 dark:text-rose-400 font-bold scale-105' : 'text-zinc-500 hover:text-zinc-700 dark:text-zinc-400 dark:hover:text-zinc-200'
+            }`}
+          >
+            <AppIcon icon="🏠" className="text-lg sm:text-xl" />
+            <span className="text-[10px] sm:text-[11px] font-semibold">Inicio</span>
+          </button>
 
-        <button
-          type="button"
-          onClick={() => { setActiveTab('plan'); setVistaActual('plan'); setSubVistaPlanInicial('hoy'); }}
-          aria-current={activeTab === 'plan' ? 'page' : undefined}
-          className={`min-w-0 flex flex-col items-center gap-0.5 px-2 sm:px-3 py-1 rounded-2xl transition-colors ${
-            activeTab === 'plan' ? 'text-rose-700 dark:text-rose-300 font-bold' : 'text-zinc-500 dark:text-zinc-400'
-          }`}
-        >
-          <AppIcon icon="📋" className="text-lg" />
-          <span className="text-[10px]">Plan</span>
-        </button>
+          <button
+            type="button"
+            onClick={() => { setActiveTab('plan'); setVistaActual('plan'); setSubVistaPlanInicial('hoy'); }}
+            aria-current={activeTab === 'plan' ? 'page' : undefined}
+            className={`min-w-0 flex flex-col items-center gap-0.5 px-3 py-1 rounded-2xl transition-all duration-200 active:scale-95 ${
+              activeTab === 'plan' ? 'text-rose-600 dark:text-rose-400 font-bold scale-105' : 'text-zinc-500 hover:text-zinc-700 dark:text-zinc-400 dark:hover:text-zinc-200'
+            }`}
+          >
+            <AppIcon icon="📋" className="text-lg sm:text-xl" />
+            <span className="text-[10px] sm:text-[11px] font-semibold">Plan</span>
+          </button>
 
-        <button
-          type="button"
-          onClick={() => setMostrarModalRapido(true)}
-          className="w-10 h-10 bg-gradient-to-br from-rose-500 to-violet-500 hover:from-rose-600 hover:to-violet-600 text-white rounded-full flex items-center justify-center text-xl font-bold shadow-md -mt-3 border-2 border-white dark:border-zinc-900 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400"
-          title="Registro rápido"
-        >
-          +
-        </button>
+          <button
+            type="button"
+            onClick={() => setMostrarModalRapido(true)}
+            className="w-11 h-11 sm:w-12 sm:h-12 bg-gradient-to-br from-rose-500 via-pink-500 to-violet-500 hover:from-rose-600 hover:to-violet-600 active:scale-90 text-white rounded-full flex items-center justify-center text-2xl font-bold shadow-lg shadow-rose-500/25 -mt-4 border-2 border-white dark:border-zinc-900 transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400"
+            title="Registro rápido"
+          >
+            +
+          </button>
 
-        <button
-          type="button"
-          onClick={() => { setActiveTab('progreso'); setVistaActual('progreso'); }}
-          aria-current={activeTab === 'progreso' ? 'page' : undefined}
-          className={`min-w-0 flex flex-col items-center gap-0.5 px-2 sm:px-3 py-1 rounded-2xl transition-colors ${
-            activeTab === 'progreso' ? 'text-rose-700 dark:text-rose-300 font-bold' : 'text-zinc-500 dark:text-zinc-400'
-          }`}
-        >
-          <AppIcon icon="📊" className="text-lg" />
-          <span className="text-[10px]">Progreso</span>
-        </button>
+          <button
+            type="button"
+            onClick={() => { setActiveTab('progreso'); setVistaActual('progreso'); }}
+            aria-current={activeTab === 'progreso' ? 'page' : undefined}
+            className={`min-w-0 flex flex-col items-center gap-0.5 px-3 py-1 rounded-2xl transition-all duration-200 active:scale-95 ${
+              activeTab === 'progreso' ? 'text-rose-600 dark:text-rose-400 font-bold scale-105' : 'text-zinc-500 hover:text-zinc-700 dark:text-zinc-400 dark:hover:text-zinc-200'
+            }`}
+          >
+            <AppIcon icon="📊" className="text-lg sm:text-xl" />
+            <span className="text-[10px] sm:text-[11px] font-semibold">Progreso</span>
+          </button>
 
-        <button
-          type="button"
-          onClick={() => { setActiveTab('perfil'); setVistaActual('perfil'); }}
-          aria-current={activeTab === 'perfil' ? 'page' : undefined}
-          className={`min-w-0 flex flex-col items-center gap-0.5 px-2 sm:px-3 py-1 rounded-2xl transition-colors ${
-            activeTab === 'perfil' ? 'text-rose-700 dark:text-rose-300 font-bold' : 'text-zinc-500 dark:text-zinc-400'
-          }`}
-        >
-          <AppIcon icon="👤" className="text-lg" />
-          <span className="text-[10px]">Perfil</span>
-        </button>
+          <button
+            type="button"
+            onClick={() => { setActiveTab('perfil'); setVistaActual('perfil'); }}
+            aria-current={activeTab === 'perfil' ? 'page' : undefined}
+            className={`min-w-0 flex flex-col items-center gap-0.5 px-3 py-1 rounded-2xl transition-all duration-200 active:scale-95 ${
+              activeTab === 'perfil' ? 'text-rose-600 dark:text-rose-400 font-bold scale-105' : 'text-zinc-500 hover:text-zinc-700 dark:text-zinc-400 dark:hover:text-zinc-200'
+            }`}
+          >
+            <AppIcon icon="👤" className="text-lg sm:text-xl" />
+            <span className="text-[10px] sm:text-[11px] font-semibold">Perfil</span>
+          </button>
+        </div>
       </nav>
 
     </div>

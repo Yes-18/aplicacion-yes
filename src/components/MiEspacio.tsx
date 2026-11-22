@@ -5,6 +5,7 @@ import { generarResumenContexto, abrirChatGPT } from '../services/chatgptService
 import { getLocalDateISO } from '../utils/date';
 import { useTheme } from '../context/useTheme';
 import { BackHomeButton } from './BackHomeButton';
+import { AppIcon } from './AppIcon';
 
 export const MiEspacio: React.FC<{ onVolver: () => void }> = ({ onVolver }) => {
   const { tema } = useTheme();
@@ -132,10 +133,10 @@ export const MiEspacio: React.FC<{ onVolver: () => void }> = ({ onVolver }) => {
   };
 
   return (
-    <div className="max-w-md mx-auto space-y-5 font-sans pb-28">
+    <div className="w-full max-w-4xl mx-auto space-y-5 font-sans pb-28">
       
       {/* Encabezado Calmado */}
-      <div className={`p-5 rounded-3xl border shadow-sm transition-all ${
+      <div className={`p-4 sm:p-5 rounded-3xl border shadow-sm transition-all ${
         tema === 'light'
           ? 'bg-gradient-to-br from-pink-50 via-purple-50 to-white border-pink-200'
           : 'bg-gradient-to-br from-purple-950/40 to-pink-950/30 border-pink-500/20'
@@ -144,8 +145,8 @@ export const MiEspacio: React.FC<{ onVolver: () => void }> = ({ onVolver }) => {
           <div className="flex items-center gap-2.5">
             <BackHomeButton onClick={onVolver} />
             <div>
-              <h1 className="text-xl font-bold flex items-center gap-2">
-                <span>Mi espacio</span> 🌷
+              <h1 className="text-lg sm:text-xl font-bold flex items-center gap-2">
+                <span>Mi espacio</span> <AppIcon icon="🌷" />
               </h1>
               <p className={`text-xs mt-0.5 ${tema === 'light' ? 'text-zinc-500' : 'text-zinc-400'}`}>
                 ¿Cómo estás realmente hoy?
@@ -166,13 +167,13 @@ export const MiEspacio: React.FC<{ onVolver: () => void }> = ({ onVolver }) => {
             </button>
             <button
               onClick={() => setSubVista('pixels')}
-              className={`px-3 py-1.5 rounded-xl transition ${
+              className={`px-3 py-1.5 rounded-xl transition flex items-center gap-1.5 ${
                 subVista === 'pixels'
                   ? 'bg-purple-600 text-white shadow-sm'
                   : 'text-zinc-400 hover:text-zinc-200'
               }`}
             >
-              📆 Píxeles
+              <AppIcon icon="📅" className="text-xs" /> Píxeles
             </button>
           </div>
         </div>
@@ -526,7 +527,7 @@ export const MiEspacio: React.FC<{ onVolver: () => void }> = ({ onVolver }) => {
               return (
                 <div key={mesNom} className="space-y-1">
                   <span className="text-[10px] font-bold text-zinc-400">{mesNom}</span>
-                  <div className="grid grid-cols-16 gap-1">
+                  <div className="flex flex-wrap gap-1 sm:gap-1.5">
                     {diasArray.map((dia) => {
                       const reg = obtenerRegistroDia(mesIdx, dia);
                       const col = reg ? coloresAnimo[reg.animo] : null;
@@ -536,7 +537,7 @@ export const MiEspacio: React.FC<{ onVolver: () => void }> = ({ onVolver }) => {
                           key={dia}
                           type="button"
                           onClick={() => reg && setPixelSeleccionado(reg)}
-                          className={`w-3.5 h-3.5 rounded-sm transition-all border ${
+                          className={`w-4 h-4 sm:w-5 sm:h-5 rounded-sm transition-all border ${
                             reg
                               ? (tema === 'light' ? col?.bgLight : col?.bgDark) + ' border-transparent scale-105 hover:scale-125'
                               : 'bg-zinc-950/40 border-zinc-800/60'

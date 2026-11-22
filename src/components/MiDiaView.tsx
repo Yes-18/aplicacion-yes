@@ -42,18 +42,18 @@ export const MiDiaView: React.FC<MiDiaViewProps> = ({ onVolver }) => {
   const opcionalList = actividades.filter(a => a.prioridad === 'opcional');
 
   return (
-    <div className="max-w-md mx-auto space-y-5 font-sans pb-28 animate-fadeIn">
+    <div className="w-full max-w-4xl mx-auto space-y-5 font-sans pb-28 animate-fadeIn">
       
       {/* Encabezado con Botón Volver */}
-      <div className={`p-5 rounded-3xl border shadow-sm flex justify-between items-center transition-all ${
+      <div className={`p-4 sm:p-5 rounded-3xl border shadow-sm flex flex-wrap justify-between items-center gap-3 transition-all ${
         tema === 'light'
           ? 'bg-gradient-to-br from-pink-50 via-rose-50 to-white border-pink-200'
           : 'bg-gradient-to-br from-purple-950/40 to-pink-950/30 border-pink-500/20'
       }`}>
         <div className="flex items-center gap-2.5">
           <BackHomeButton onClick={onVolver} />
-          <h1 className="text-xl font-bold flex items-center gap-2">
-            <span>Mi Día</span> <AppIcon icon="📅" />
+          <h1 className="text-lg sm:text-xl font-bold flex items-center gap-2">
+            <span>Mi Día</span> <AppIcon icon="📅" className="text-base sm:text-lg" />
           </h1>
         </div>
         <span className="text-xs font-semibold text-zinc-400 bg-zinc-900/10 px-3 py-1.5 rounded-xl border border-pink-200/30">

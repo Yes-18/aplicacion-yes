@@ -4,6 +4,7 @@ import { db, type PendienteAcademico, type ProyectoUniversitario } from '../db/d
 import { getLocalDateISO } from '../utils/date';
 import { useTheme } from '../context/useTheme';
 import { BackHomeButton } from './BackHomeButton';
+import { AppIcon } from './AppIcon';
 import {
   DEFAULT_CAREER_MODULE_CONFIG,
   saveCareerModuleConfig,
@@ -228,8 +229,8 @@ export const CarreraEstudioView: React.FC<CarreraEstudioViewProps> = ({ onVolver
   ];
 
   return (
-    <div className="max-w-md mx-auto space-y-4 pb-28 animate-fadeIn">
-      <header className={`p-5 rounded-3xl border shadow-sm ${
+    <div className="w-full max-w-4xl mx-auto space-y-4 pb-28 animate-fadeIn">
+      <header className={`p-4 sm:p-6 rounded-3xl border shadow-sm ${
         tema === 'light'
           ? 'bg-gradient-to-br from-blue-50 via-white to-blue-50 border-blue-200 text-zinc-900'
           : 'bg-gradient-to-br from-blue-950/70 via-zinc-900 to-blue-950/40 border-blue-900/80 text-white'
@@ -239,44 +240,44 @@ export const CarreraEstudioView: React.FC<CarreraEstudioViewProps> = ({ onVolver
             <div className="flex items-center gap-2.5">
               <BackHomeButton onClick={onVolver} color="blue" />
               <div>
-                <p className="text-[10px] uppercase tracking-widest font-bold text-blue-600">{config.descripcion}</p>
-                <h1 className="text-xl font-black mt-1">{config.nombre} 💼</h1>
+                <p className="text-[10px] sm:text-xs uppercase tracking-widest font-bold text-blue-600">{config.descripcion}</p>
+                <h1 className="text-lg sm:text-2xl font-black mt-0.5 flex items-center gap-1.5">{config.nombre} <AppIcon icon="💼" /></h1>
               </div>
             </div>
-            <p className={`text-xs mt-1 ${mutedText}`}>Avanza a tu ritmo, un paso a la vez.</p>
+            <p className={`text-xs sm:text-sm mt-1 ${mutedText}`}>Avanza a tu ritmo, un paso a la vez.</p>
           </div>
-          <span className="text-3xl">📖</span>
+          <span className="text-2xl sm:text-3xl"><AppIcon icon="📖" /></span>
         </div>
-        <div className="grid grid-cols-3 gap-2 mt-4 text-center">
-          <div className="rounded-2xl bg-blue-600/10 p-2">
-            <strong className="block text-sm text-blue-600">{pendientesActivos.length}</strong>
-            <span className={`text-[9px] ${mutedText}`}>Pendientes</span>
+        <div className="grid grid-cols-3 gap-2 sm:gap-3 mt-4 text-center">
+          <div className="rounded-2xl bg-blue-600/10 p-2 sm:p-3">
+            <strong className="block text-sm sm:text-lg text-blue-600">{pendientesActivos.length}</strong>
+            <span className={`text-[9px] sm:text-xs ${mutedText}`}>Pendientes</span>
           </div>
-          <div className="rounded-2xl bg-violet-500/10 p-2">
-            <strong className="block text-sm text-violet-500">{proyectos.length}</strong>
-            <span className={`text-[9px] ${mutedText}`}>Proyectos</span>
+          <div className="rounded-2xl bg-violet-500/10 p-2 sm:p-3">
+            <strong className="block text-sm sm:text-lg text-violet-500">{proyectos.length}</strong>
+            <span className={`text-[9px] sm:text-xs ${mutedText}`}>Proyectos</span>
           </div>
-          <div className="rounded-2xl bg-emerald-500/10 p-2">
-            <strong className="block text-sm text-emerald-500">{minutosHoy}</strong>
-            <span className={`text-[9px] ${mutedText}`}>Min de estudio hoy</span>
+          <div className="rounded-2xl bg-emerald-500/10 p-2 sm:p-3">
+            <strong className="block text-sm sm:text-lg text-emerald-500">{minutosHoy}</strong>
+            <span className={`text-[9px] sm:text-xs ${mutedText}`}>Min de estudio hoy</span>
           </div>
         </div>
       </header>
 
-      <nav className="grid gap-1" style={{ gridTemplateColumns: `repeat(${botonesSeccion.length}, minmax(0, 1fr))` }}>
+      <nav className="grid gap-1.5 sm:gap-2" style={{ gridTemplateColumns: `repeat(${botonesSeccion.length}, minmax(0, 1fr))` }}>
         {botonesSeccion.map(boton => (
           <button
             key={boton.id}
             type="button"
             onClick={() => setSeccion(boton.id)}
-            className={`rounded-xl py-2 text-[10px] font-bold transition ${
+            className={`rounded-xl py-2 sm:py-2.5 text-[10px] sm:text-xs font-bold transition flex flex-col items-center justify-center gap-0.5 sm:gap-1 ${
               seccion === boton.id
-                ? 'bg-blue-600 text-white'
-                : tema === 'light' ? 'bg-white text-zinc-500 border border-zinc-200' : 'bg-zinc-900 text-zinc-400 border border-zinc-800'
+                ? 'bg-blue-600 text-white shadow-sm'
+                : tema === 'light' ? 'bg-white text-zinc-500 border border-zinc-200 hover:bg-zinc-50' : 'bg-zinc-900 text-zinc-400 border border-zinc-800 hover:bg-zinc-800'
             }`}
           >
-            <span className="block text-base">{boton.icono}</span>
-            {boton.texto}
+            <span className="text-base sm:text-lg"><AppIcon icon={boton.icono} /></span>
+            <span className="truncate">{boton.texto}</span>
           </button>
         ))}
       </nav>

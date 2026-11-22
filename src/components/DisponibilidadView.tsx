@@ -39,19 +39,19 @@ export const DisponibilidadView: React.FC<{ onVolver: () => void }> = ({ onVolve
   };
 
   return (
-    <div className="max-w-md mx-auto space-y-5 font-sans pb-28 animate-fadeIn">
+    <div className="w-full max-w-4xl mx-auto space-y-5 font-sans pb-28 animate-fadeIn px-2 sm:px-4">
       
       {/* Header */}
-      <div className={`p-5 rounded-3xl border shadow-sm ${
+      <div className={`p-4 sm:p-5 rounded-3xl border shadow-sm ${
         tema === 'light' ? 'bg-white border-pink-100' : 'bg-zinc-900 border-zinc-800'
       }`}>
         <div className="flex items-center gap-2.5">
           <BackHomeButton onClick={onVolver} />
           <div>
-            <h1 className="text-lg font-bold">Configuración de Disponibilidad <AppIcon icon="⏰" /></h1>
+            <h1 className="text-base sm:text-lg font-bold flex items-center gap-1.5">Configuración de Disponibilidad <AppIcon icon="⏰" /></h1>
           </div>
         </div>
-        <p className="text-xs text-zinc-400 mt-1 leading-relaxed">
+        <p className="text-xs sm:text-sm text-zinc-400 mt-1 leading-relaxed">
           Define tus horarios ocupados (<AppIcon icon="🔴" /> Actividades Fijas) para que la app organice tus tareas sin empalmarse.
         </p>
       </div>

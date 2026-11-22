@@ -29,22 +29,23 @@ export const QuickRegisterModal: React.FC<QuickRegisterModalProps> = ({ isOpen, 
   };
 
   return (
-    <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-      <div className="bg-zinc-900 border border-pink-500/30 p-5 rounded-3xl w-full max-w-xs space-y-4 animate-fadeIn shadow-2xl">
+    <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-4">
+      <div className="bg-zinc-900 border border-pink-500/30 p-4 sm:p-6 rounded-3xl w-full max-w-sm space-y-4 animate-fadeIn shadow-2xl">
         <div className="flex justify-between items-center">
-          <h3 className="text-sm font-bold text-pink-400">¿Qué quieres registrar? ＋</h3>
-          <button type="button" onClick={onClose} className="text-zinc-500 hover:text-zinc-300 text-lg font-bold">×</button>
+          <h3 className="text-sm sm:text-base font-bold text-pink-400">¿Qué quieres registrar? ＋</h3>
+          <button type="button" onClick={onClose} className="text-zinc-500 hover:text-zinc-300 text-xl font-bold w-7 h-7 flex items-center justify-center">×</button>
         </div>
 
-        <div className="grid grid-cols-2 gap-2 text-xs">
+        <div className="grid grid-cols-2 gap-2 sm:gap-2.5 text-xs sm:text-sm">
           {opciones.map((opt) => (
             <button
               key={opt.id}
               type="button"
               onClick={() => handleSeleccionar(opt.area)}
-              className="p-3 bg-zinc-950 border border-zinc-800 hover:border-pink-500/50 rounded-2xl text-left font-semibold text-zinc-200 transition hover:scale-105"
+              className="p-3 bg-zinc-950 border border-zinc-800 hover:border-pink-500/50 rounded-2xl text-left font-semibold text-zinc-200 transition hover:scale-105 active:scale-95 flex items-center gap-2"
             >
-              <AppIcon icon={opt.icono} className="mr-1" /> {opt.etiqueta}
+              <AppIcon icon={opt.icono} className="text-base sm:text-lg" /> 
+              <span className="truncate">{opt.etiqueta}</span>
             </button>
           ))}
         </div>
