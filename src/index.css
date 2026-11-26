@@ -1098,3 +1098,69 @@ canvas {
     drop-shadow(0 9px 16px rgb(236 72 153 / 42%))
     drop-shadow(0 0 14px rgb(139 92 246 / 34%));
 }
+
+/* Navegación adaptada: barra inferior en móvil, superior en tablet y lateral en escritorio. */
+@media (min-width: 640px) and (max-width: 1023px) {
+  .responsive-app { padding-bottom: 0; }
+  .bottom-navigation {
+    top: 3.65rem;
+    right: 0;
+    bottom: auto;
+    left: 0;
+    border-top: 0;
+    border-bottom: 1px solid rgb(244 114 182 / 20%);
+    padding: 0.25rem 1rem;
+  }
+  .bottom-navigation > div {
+    max-width: 54rem;
+    min-height: 3.25rem;
+    justify-content: center;
+    gap: clamp(0.5rem, 3vw, 2rem);
+  }
+  .bottom-navigation button {
+    min-height: 2.75rem;
+    flex-direction: row;
+    gap: 0.5rem;
+    padding: 0.5rem 0.85rem;
+    white-space: nowrap;
+  }
+  .responsive-page { padding-top: 4.5rem; }
+}
+
+@media (min-width: 1024px) {
+  .responsive-app { padding-bottom: 0; }
+  .bottom-navigation {
+    top: 0;
+    right: auto;
+    bottom: 0;
+    left: 0;
+    width: 5.75rem;
+    border-top: 0;
+    border-right: 1px solid rgb(244 114 182 / 20%);
+    padding: 1rem 0.5rem;
+  }
+  .bottom-navigation > div {
+    height: 100%;
+    max-width: none;
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.75rem;
+  }
+  .bottom-navigation button {
+    width: 100%;
+    min-height: 4rem;
+    justify-content: center;
+    padding: 0.5rem 0.25rem;
+  }
+  .responsive-header,
+  .responsive-page {
+    width: calc(100% - 5.75rem);
+    margin-left: 5.75rem;
+  }
+  .responsive-page { max-width: 100rem; }
+}
+
+@media (max-width: 639px) {
+  .bottom-navigation button { min-height: 2.75rem; }
+  .responsive-page :is(input, select, textarea) { font-size: 16px; }
+}
