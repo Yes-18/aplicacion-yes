@@ -5,6 +5,7 @@ import { getLocalDateISO } from '../utils/date';
 import { useTheme } from '../context/useTheme';
 import { BackHomeButton } from './BackHomeButton';
 import { AppIcon } from './AppIcon';
+import DateTimePicker from './DateTimePicker';
 import {
   DEFAULT_CAREER_MODULE_CONFIG,
   saveCareerModuleConfig,
@@ -229,7 +230,7 @@ export const CarreraEstudioView: React.FC<CarreraEstudioViewProps> = ({ onVolver
   ];
 
   return (
-    <div className="w-full max-w-4xl mx-auto space-y-4 pb-28 animate-fadeIn">
+    <div className="career-view w-full max-w-4xl mx-auto space-y-4 pb-28 animate-fadeIn">
       <header className={`p-4 sm:p-6 rounded-3xl border shadow-sm ${
         tema === 'light'
           ? 'bg-gradient-to-br from-blue-50 via-white to-blue-50 border-blue-200 text-zinc-900'
@@ -241,12 +242,12 @@ export const CarreraEstudioView: React.FC<CarreraEstudioViewProps> = ({ onVolver
               <BackHomeButton onClick={onVolver} color="blue" />
               <div>
                 <p className="text-[10px] sm:text-xs uppercase tracking-widest font-bold text-blue-600">{config.descripcion}</p>
-                <h1 className="text-lg sm:text-2xl font-black mt-0.5 flex items-center gap-1.5">{config.nombre} <AppIcon icon="💼" /></h1>
+                <h1 className="text-lg sm:text-2xl font-black mt-0.5 flex items-center gap-1.5">{config.nombre} <AppIcon icon="💼" color="#2563EB" /></h1>
               </div>
             </div>
             <p className={`text-xs sm:text-sm mt-1 ${mutedText}`}>Avanza a tu ritmo, un paso a la vez.</p>
           </div>
-          <span className="text-2xl sm:text-3xl"><AppIcon icon="📖" /></span>
+          <span className="text-2xl sm:text-3xl"><AppIcon icon="📖" color="#2563EB" /></span>
         </div>
         <div className="grid grid-cols-3 gap-2 sm:gap-3 mt-4 text-center">
           <div className="rounded-2xl bg-blue-600/10 p-2 sm:p-3">
@@ -257,8 +258,8 @@ export const CarreraEstudioView: React.FC<CarreraEstudioViewProps> = ({ onVolver
             <strong className="block text-sm sm:text-lg text-violet-500">{proyectos.length}</strong>
             <span className={`text-[9px] sm:text-xs ${mutedText}`}>Proyectos</span>
           </div>
-          <div className="rounded-2xl bg-emerald-500/10 p-2 sm:p-3">
-            <strong className="block text-sm sm:text-lg text-emerald-500">{minutosHoy}</strong>
+          <div className="rounded-2xl bg-blue-600/10 p-2 sm:p-3">
+            <strong className="block text-sm sm:text-lg text-blue-600">{minutosHoy}</strong>
             <span className={`text-[9px] sm:text-xs ${mutedText}`}>Min de estudio hoy</span>
           </div>
         </div>
@@ -428,7 +429,7 @@ export const CarreraEstudioView: React.FC<CarreraEstudioViewProps> = ({ onVolver
                 </select>
               </div>
               <div className="grid grid-cols-2 gap-2">
-                <input aria-label="Fecha límite" type="date" className={inputStyle} value={fechaPendiente} onChange={event => setFechaPendiente(event.target.value)} required />
+                <DateTimePicker aria-label="Fecha límite" type="date" className={inputStyle} value={fechaPendiente} onChange={setFechaPendiente} required />
                 <select aria-label="Materia" className={inputStyle} value={materiaPendiente} onChange={event => setMateriaPendiente(event.target.value)}>
                   <option value="">Sin materia</option>
                   {materias.map(materia => <option key={materia.id} value={materia.id}>{materia.nombre}</option>)}
@@ -452,13 +453,13 @@ export const CarreraEstudioView: React.FC<CarreraEstudioViewProps> = ({ onVolver
                   </div>
                   {!pendiente.completado && pendiente.id && (
                     <div className="flex gap-2 mt-2 pl-6">
-                      <input
+                      <DateTimePicker
                         type="date"
                         aria-label={`Nueva fecha para ${pendiente.titulo}`}
                         className={`${inputStyle} py-1`}
                         min={hoyISO}
                         value={fechasReprogramacion[pendiente.id] ?? pendiente.fecha}
-                        onChange={event => setFechasReprogramacion(actual => ({ ...actual, [pendiente.id!]: event.target.value }))}
+                        onChange={fecha => setFechasReprogramacion(actual => ({ ...actual, [pendiente.id!]: fecha }))}
                       />
                       <button
                         type="button"

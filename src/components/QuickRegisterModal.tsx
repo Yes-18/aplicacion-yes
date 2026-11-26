@@ -21,6 +21,9 @@ export const QuickRegisterModal: React.FC<QuickRegisterModalProps> = ({ isOpen, 
     { id: 'skincare', icono: '🧴', etiqueta: 'Skincare', area: 'estilo' },
     { id: 'comida', icono: '🍎', etiqueta: 'Comida', area: 'cuerpo_salud' },
     { id: 'nota', icono: '📝', etiqueta: 'Nota', area: 'espacio' },
+    { id: 'persona_relacion', icono: '👤', etiqueta: 'Persona', area: 'relaciones_persona' },
+    { id: 'recuerdo_relacion', icono: '📷', etiqueta: 'Recuerdo', area: 'relaciones_recuerdo' },
+    { id: 'reflexion_relacion', icono: '💬', etiqueta: 'Reflexión', area: 'relaciones_reflexion' },
   ];
 
   const handleSeleccionar = (area: string) => {

@@ -60,6 +60,23 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({ onNavigateArea }) 
     [hoyISO],
   ) ?? [];
   const minutosEstudioHoy = sesionesEstudioHoy.reduce((total, sesion) => total + sesion.minutos, 0);
+  const proximosCumpleanos = useLiveQuery(
+    () => db.relacionesPersonas.toArray(),
+    [],
+  ) ?? [];
+  const cumpleanosProximos = proximosCumpleanos
+    .filter(persona => !persona.eliminadoEn && persona.cumpleanos)
+    .map(persona => {
+      const [, month, day] = persona.cumpleanos!.split('-').map(Number);
+      const today = new Date();
+      const todayAtNoon = new Date(today.getFullYear(), today.getMonth(), today.getDate(), 12);
+      let nextBirthday = new Date(today.getFullYear(), month - 1, day, 12);
+      if (nextBirthday < todayAtNoon) nextBirthday = new Date(today.getFullYear() + 1, month - 1, day, 12);
+      return { persona, days: Math.round((nextBirthday.getTime() - todayAtNoon.getTime()) / 86_400_000) };
+    })
+    .filter(item => item.days <= 7)
+    .sort((a, b) => a.days - b.days)
+    .slice(0, 3);
 
   const areasDeVida = [
     { 
@@ -67,21 +84,21 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({ onNavigateArea }) 
       nombre: 'Cuerpo & Salud', 
       icono: '🏋️', 
       desc: 'Rutinas y bienestar', 
-      color: '#EC4899',
+      color: '#FF5CA8',
     },
     { 
       id: 'finanzas', 
       nombre: 'Finanzas', 
       icono: '💰', 
       desc: 'Presupuesto y ahorro', 
-      color: '#F97316',
+      color: '#FFB86B',
     },
     { 
       id: 'estilo', 
       nombre: 'Estilo & Yo', 
       icono: '✨', 
       desc: 'Skincare y autocuidado', 
-      color: '#8B5CF6',
+      color: '#BC6CFF',
     },
     { 
       id: 'carrera', 
@@ -95,7 +112,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({ onNavigateArea }) 
       nombre: 'Mente & Crecimiento', 
       icono: '🧠', 
       desc: 'Lectura y desarrollo', 
-      color: '#14B8A6',
+      color: '#00F0FF',
     },
     { 
       id: 'relaciones', 
@@ -118,6 +135,9 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({ onNavigateArea }) 
             ? 'bg-white border-zinc-200 text-zinc-900'
             : 'bg-zinc-900 border-zinc-800 text-white'
         }`}
+        style={{
+          backgroundColor: tema === 'light' ? 'rgba(255, 255, 255, 0.48)' : 'rgba(24, 24, 27, 0.3)',
+        }}
       >
         <div className="flex items-center gap-3 sm:gap-4">
           <span className={`text-2xl sm:text-3xl p-2.5 sm:p-3 rounded-2xl border shadow-inner flex items-center justify-center shrink-0 ${tema === 'light' ? 'bg-rose-50 border-rose-200' : 'bg-rose-950/50 border-rose-800/70'}`}>
@@ -147,7 +167,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({ onNavigateArea }) 
           </div>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4">
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 2xl:grid-cols-6">
           {areasDeVida.map((area) => (
             <button
               key={area.id}
@@ -161,8 +181,8 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({ onNavigateArea }) 
               }`}
               style={{
                 backgroundColor: tema === 'light'
-                  ? `color-mix(in srgb, ${area.color} 12%, var(--bg-card))`
-                  : `color-mix(in srgb, ${area.color} 13%, var(--bg-main))`,
+                  ? `color-mix(in srgb, ${area.color} 16%, rgba(255, 255, 255, 0.48))`
+                  : `color-mix(in srgb, ${area.color} 26%, rgba(9, 9, 11, 0.3))`,
                 borderColor: tema === 'light'
                   ? `color-mix(in srgb, ${area.color} 72%, white)`
                   : `color-mix(in srgb, ${area.color} 62%, var(--bg-main))`,
@@ -172,8 +192,8 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({ onNavigateArea }) 
                 className="text-2xl sm:text-3xl p-3 sm:p-3.5 rounded-2xl border shadow-sm my-1 flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-110"
                 style={{
                   backgroundColor: tema === 'light'
-                    ? `color-mix(in srgb, ${area.color} 18%, var(--bg-main))`
-                    : `color-mix(in srgb, ${area.color} 22%, var(--bg-main))`,
+                    ? `color-mix(in srgb, ${area.color} 18%, rgba(255, 255, 255, 0.44))`
+                    : `color-mix(in srgb, ${area.color} 30%, rgba(9, 9, 11, 0.28))`,
                   borderColor: tema === 'light'
                     ? `color-mix(in srgb, ${area.color} 72%, white)`
                     : `color-mix(in srgb, ${area.color} 68%, var(--bg-main))`,
@@ -194,6 +214,27 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({ onNavigateArea }) 
           ))}
         </div>
       </div>
+
+      {cumpleanosProximos.length > 0 && (
+        <button
+          type="button"
+          onClick={() => onNavigateArea('relaciones')}
+          className={`w-full rounded-2xl border p-3 text-left transition hover:border-rose-400 ${
+            tema === 'light' ? 'border-rose-200 bg-rose-50/80' : 'border-rose-900/60 bg-rose-950/25'
+          }`}
+        >
+          <span className="flex items-center gap-2 text-xs font-bold text-rose-700 dark:text-rose-200">
+            <AppIcon icon="🎂" color="#e11d48" /> Fechas próximas
+          </span>
+          <span className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
+            {cumpleanosProximos.map(({ persona, days }) => (
+              <span key={persona.id} className="text-[11px] text-zinc-700 dark:text-zinc-300">
+                {persona.nombre} · {days === 0 ? 'hoy' : `en ${days} días`}
+              </span>
+            ))}
+          </span>
+        </button>
+      )}
 
       {/* Frase Motivacional */}
       <div className={`p-3.5 sm:p-4 rounded-2xl border text-center text-xs sm:text-sm italic ${

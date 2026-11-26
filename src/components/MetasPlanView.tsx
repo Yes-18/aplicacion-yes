@@ -6,7 +6,8 @@ import { sound, solicitarPermisoNotificaciones, emitirNotificacionDispositivo, t
 import { getCurrentTimestamp, getLocalDateISO } from '../utils/date';
 import { useDeviceType } from '../hooks/useDeviceType';
 import { AppIcon } from './AppIcon';
-import { BackHomeButton } from './BackHomeButton';
+import { BackHomeButton, BackButton } from './BackHomeButton';
+import DateTimePicker from './DateTimePicker';
 
 interface MetasPlanViewProps {
   onVolver: () => void;
@@ -647,7 +648,7 @@ export const MetasPlanView: React.FC<MetasPlanViewProps> = ({
   const elementosDelDia = obtenerElementosDelDiaCalendario(fechaSeleccionada);
 
   return (
-    <div className={`mx-auto space-y-5 font-sans pb-28 animate-fadeIn relative w-full ${
+    <div className={`plan-view mx-auto space-y-5 font-sans pb-28 animate-fadeIn relative w-full ${
       isDesktop ? 'max-w-4xl' : 'max-w-xl'
     } ${tema === 'light' ? 'text-zinc-800' : 'text-zinc-100'}`}>
       
@@ -774,13 +775,11 @@ export const MetasPlanView: React.FC<MetasPlanViewProps> = ({
       {metaSeleccionadaDetalle ? (
         <div className="space-y-4 animate-fadeIn">
           <div className="flex justify-between items-center px-1">
-            <button
-              type="button"
+            <BackButton
               onClick={() => { sound.playClick(); setMetaSeleccionadaId(null); }}
-              className="text-xs text-pink-400 hover:underline font-bold flex items-center gap-1"
-            >
-              ‹ Volver a Mis metas
-            </button>
+              color="pink"
+              label="Mis metas"
+            />
 
             <div className="flex gap-2">
               <button
@@ -1050,15 +1049,21 @@ export const MetasPlanView: React.FC<MetasPlanViewProps> = ({
             tema === 'light' ? 'bg-amber-50/60 border-amber-200' : 'bg-amber-950/20 border-amber-500/20'
           }`}>
             <div className="flex justify-between items-center">
-              <h2 className="text-xs font-bold uppercase tracking-wider text-amber-500 flex items-center gap-1.5">
+              <h2 className={`text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 ${
+                tema === 'light' ? 'text-amber-800' : 'text-amber-300'
+              }`}>
                 <span>⭐</span> Lo Importante de Hoy (Prioridad)
               </h2>
-              <span className="text-[10px] text-amber-600/80 font-medium">Enfócate aquí primero</span>
+              <span className={`text-[10px] font-semibold ${
+                tema === 'light' ? 'text-amber-800' : 'text-amber-200'
+              }`}>Enfócate aquí primero</span>
             </div>
 
             <div className="space-y-2">
               {importanteList.length === 0 ? (
-                <p className="text-xs text-zinc-500 italic py-1">No hay tareas de alta prioridad hoy.</p>
+                <p className={`text-xs italic py-1 ${tema === 'light' ? 'text-zinc-600' : 'text-zinc-300'}`}>
+                  No hay tareas de alta prioridad hoy.
+                </p>
               ) : (
                 importanteList.map((item) => (
                   <div
@@ -1095,7 +1100,9 @@ export const MetasPlanView: React.FC<MetasPlanViewProps> = ({
             tema === 'light' ? 'bg-white border-pink-100' : 'bg-zinc-900/80 border-zinc-800'
           }`}>
             <div className="flex justify-between items-center">
-              <h2 className="text-xs font-bold uppercase tracking-wider text-pink-500">
+              <h2 className={`text-xs font-bold uppercase tracking-wider ${
+                tema === 'light' ? 'text-pink-700' : 'text-pink-300'
+              }`}>
                 Tus momentos del día
               </h2>
               <button
@@ -1106,7 +1113,9 @@ export const MetasPlanView: React.FC<MetasPlanViewProps> = ({
                   setNuevaActNombre('');
                   setMostrarModalActividad(true);
                 }}
-                className="text-[10px] text-pink-400 font-bold hover:underline"
+                className={`text-[10px] font-bold hover:underline ${
+                  tema === 'light' ? 'text-pink-700' : 'text-pink-300'
+                }`}
               >
                 + Agregar
               </button>
@@ -1114,9 +1123,13 @@ export const MetasPlanView: React.FC<MetasPlanViewProps> = ({
 
             {/* Bloque Mañana */}
             <div className="space-y-2">
-              <span className="text-[11px] font-bold text-zinc-400 uppercase tracking-wider block">🌅 Mañana</span>
+              <span className={`text-[11px] font-bold uppercase tracking-wider block ${
+                tema === 'light' ? 'text-amber-700' : 'text-amber-300'
+              }`}>🌅 Mañana</span>
               {actividadesValidas.filter(a => a.bloque === 'manana' || (!a.bloque && Number(a.horaInicio?.split(':')[0]) < 12)).length === 0 ? (
-                <p className="text-[11px] text-zinc-500 italic pl-2">Sin actividades por la mañana.</p>
+                <p className={`text-[11px] italic pl-2 ${tema === 'light' ? 'text-zinc-600' : 'text-zinc-300'}`}>
+                  Sin actividades por la mañana.
+                </p>
               ) : (
                 actividadesValidas
                   .filter(a => a.bloque === 'manana' || (!a.bloque && Number(a.horaInicio?.split(':')[0]) < 12))
@@ -1147,9 +1160,13 @@ export const MetasPlanView: React.FC<MetasPlanViewProps> = ({
 
             {/* Bloque Tarde */}
             <div className="space-y-2 pt-2 border-t border-zinc-800/60">
-              <span className="text-[11px] font-bold text-zinc-400 uppercase tracking-wider block">🌆 Tarde</span>
+              <span className={`text-[11px] font-bold uppercase tracking-wider block ${
+                tema === 'light' ? 'text-orange-700' : 'text-orange-300'
+              }`}>🌆 Tarde</span>
               {actividadesValidas.filter(a => a.bloque === 'tarde' || (!a.bloque && Number(a.horaInicio?.split(':')[0]) >= 12 && Number(a.horaInicio?.split(':')[0]) < 19)).length === 0 ? (
-                <p className="text-[11px] text-zinc-500 italic pl-2">Sin actividades por la tarde.</p>
+                <p className={`text-[11px] italic pl-2 ${tema === 'light' ? 'text-zinc-600' : 'text-zinc-300'}`}>
+                  Sin actividades por la tarde.
+                </p>
               ) : (
                 actividadesValidas
                   .filter(a => a.bloque === 'tarde' || (!a.bloque && Number(a.horaInicio?.split(':')[0]) >= 12 && Number(a.horaInicio?.split(':')[0]) < 19))
@@ -1180,9 +1197,13 @@ export const MetasPlanView: React.FC<MetasPlanViewProps> = ({
 
             {/* Bloque Noche */}
             <div className="space-y-2 pt-2 border-t border-zinc-800/60">
-              <span className="text-[11px] font-bold text-zinc-400 uppercase tracking-wider block">🌙 Noche</span>
+              <span className={`text-[11px] font-bold uppercase tracking-wider block ${
+                tema === 'light' ? 'text-violet-700' : 'text-violet-300'
+              }`}>🌙 Noche</span>
               {actividadesValidas.filter(a => a.bloque === 'noche' || (!a.bloque && Number(a.horaInicio?.split(':')[0]) >= 19)).length === 0 ? (
-                <p className="text-[11px] text-zinc-500 italic pl-2">Sin actividades por la noche.</p>
+                <p className={`text-[11px] italic pl-2 ${tema === 'light' ? 'text-zinc-600' : 'text-zinc-300'}`}>
+                  Sin actividades por la noche.
+                </p>
               ) : (
                 actividadesValidas
                   .filter(a => a.bloque === 'noche' || (!a.bloque && Number(a.horaInicio?.split(':')[0]) >= 19))
@@ -1218,8 +1239,10 @@ export const MetasPlanView: React.FC<MetasPlanViewProps> = ({
             <div className={`p-4 rounded-3xl border space-y-2 ${
               tema === 'light' ? 'bg-pink-50/50 border-pink-100' : 'bg-zinc-900/60 border-zinc-800'
             }`}>
-              <span className="text-xs font-bold text-pink-500 block">🌷 Si tienes energía</span>
-              <p className="text-[10px] text-zinc-400 leading-tight">
+              <span className={`text-xs font-bold block ${tema === 'light' ? 'text-pink-700' : 'text-pink-300'}`}>
+                🌷 Si tienes energía
+              </span>
+              <p className={`text-[10px] leading-tight ${tema === 'light' ? 'text-zinc-600' : 'text-zinc-300'}`}>
                 {energiaList.filter(a => a.estado === 'completada').length} de {energiaList.length} completados
               </p>
             </div>
@@ -1227,8 +1250,10 @@ export const MetasPlanView: React.FC<MetasPlanViewProps> = ({
             <div className={`p-4 rounded-3xl border space-y-2 ${
               tema === 'light' ? 'bg-purple-50/50 border-purple-100' : 'bg-zinc-900/60 border-zinc-800'
             }`}>
-              <span className="text-xs font-bold text-purple-400 block">🌙 Opcional</span>
-              <p className="text-[10px] text-zinc-400 leading-tight">
+              <span className={`text-xs font-bold block ${tema === 'light' ? 'text-purple-700' : 'text-purple-300'}`}>
+                🌙 Opcional
+              </span>
+              <p className={`text-[10px] leading-tight ${tema === 'light' ? 'text-zinc-600' : 'text-zinc-300'}`}>
                 {opcionalList.filter(a => a.estado === 'completada').length} de {opcionalList.length} completados
               </p>
             </div>
@@ -1447,19 +1472,19 @@ export const MetasPlanView: React.FC<MetasPlanViewProps> = ({
               <div className="grid grid-cols-2 gap-2">
                 <div>
                   <label className="text-[10px] text-zinc-400 block mb-1">Hora Inicio</label>
-                  <input
+                  <DateTimePicker
                     type="time"
                     value={horaInicioDisp}
-                    onChange={(e) => setHoraInicioDisp(e.target.value)}
+                    onChange={setHoraInicioDisp}
                     className="w-full bg-zinc-950 border border-zinc-800 rounded-xl p-1.5 text-xs text-zinc-100"
                   />
                 </div>
                 <div>
                   <label className="text-[10px] text-zinc-400 block mb-1">Hora Fin</label>
-                  <input
+                  <DateTimePicker
                     type="time"
                     value={horaFinDisp}
-                    onChange={(e) => setHoraFinDisp(e.target.value)}
+                    onChange={setHoraFinDisp}
                     className="w-full bg-zinc-950 border border-zinc-800 rounded-xl p-1.5 text-xs text-zinc-100"
                   />
                 </div>
@@ -1670,10 +1695,10 @@ export const MetasPlanView: React.FC<MetasPlanViewProps> = ({
               </div>
 
               <div className="flex gap-2 pt-1">
-                <input
+                <DateTimePicker
                   type="time"
                   value={nuevoRecordatorioInput}
-                  onChange={(e) => setNuevoRecordatorioInput(e.target.value)}
+                  onChange={setNuevoRecordatorioInput}
                   className="bg-zinc-900 border border-zinc-700 rounded-xl px-2 py-1 text-xs text-white"
                 />
                 <button
@@ -1897,6 +1922,7 @@ export const MetasPlanView: React.FC<MetasPlanViewProps> = ({
                   <option value="mente">Mente</option>
                   <option value="finanzas">Finanzas</option>
                   <option value="estilo">Estilo</option>
+                  <option value="relaciones">Relaciones</option>
                 </select>
               </div>
 
@@ -1916,10 +1942,10 @@ export const MetasPlanView: React.FC<MetasPlanViewProps> = ({
 
             <div>
               <label className="text-[11px] text-zinc-400 block mb-1">Fecha Límite (Opcional)</label>
-              <input
+              <DateTimePicker
                 type="date"
                 value={fechaObjMeta}
-                onChange={(e) => setFechaObjMeta(e.target.value)}
+                onChange={setFechaObjMeta}
                 className="w-full bg-zinc-950 border border-zinc-800 rounded-xl p-2 text-xs text-zinc-100"
               />
             </div>
@@ -2034,10 +2060,10 @@ export const MetasPlanView: React.FC<MetasPlanViewProps> = ({
             <div className="grid grid-cols-2 gap-2">
               <div>
                 <label className="text-[11px] text-zinc-400 block mb-1">Hora Inicio</label>
-                <input
+                <DateTimePicker
                   type="time"
                   value={nuevaActHoraInicio}
-                  onChange={(e) => setNuevaActHoraInicio(e.target.value)}
+                  onChange={setNuevaActHoraInicio}
                   className="w-full bg-zinc-950 border border-zinc-800 rounded-xl p-1.5 text-xs text-zinc-100"
                 />
               </div>

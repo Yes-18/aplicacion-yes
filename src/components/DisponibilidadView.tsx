@@ -4,6 +4,7 @@ import { db } from '../db/database';
 import { useTheme } from '../context/useTheme';
 import { AppIcon } from './AppIcon';
 import { BackHomeButton } from './BackHomeButton';
+import DateTimePicker from './DateTimePicker';
 
 export const DisponibilidadView: React.FC<{ onVolver: () => void }> = ({ onVolver }) => {
   const { tema } = useTheme();
@@ -39,7 +40,7 @@ export const DisponibilidadView: React.FC<{ onVolver: () => void }> = ({ onVolve
   };
 
   return (
-    <div className="w-full max-w-4xl mx-auto space-y-5 font-sans pb-28 animate-fadeIn px-2 sm:px-4">
+    <div className="availability-view w-full max-w-4xl mx-auto space-y-5 font-sans pb-28 animate-fadeIn px-2 sm:px-4">
       
       {/* Header */}
       <div className={`p-4 sm:p-5 rounded-3xl border shadow-sm ${
@@ -119,19 +120,19 @@ export const DisponibilidadView: React.FC<{ onVolver: () => void }> = ({ onVolve
           <div className="grid grid-cols-2 gap-2">
             <div>
               <label className="text-[10px] text-zinc-400 block mb-1">Hora Inicio</label>
-              <input
+              <DateTimePicker
                 type="time"
                 value={horaInicio}
-                onChange={(e) => setHoraInicio(e.target.value)}
+                onChange={setHoraInicio}
                 className="w-full bg-zinc-950 border border-zinc-800 rounded-xl p-2 text-xs text-zinc-200"
               />
             </div>
             <div>
               <label className="text-[10px] text-zinc-400 block mb-1">Hora Fin</label>
-              <input
+              <DateTimePicker
                 type="time"
                 value={horaFin}
-                onChange={(e) => setHoraFin(e.target.value)}
+                onChange={setHoraFin}
                 className="w-full bg-zinc-950 border border-zinc-800 rounded-xl p-2 text-xs text-zinc-200"
               />
             </div>

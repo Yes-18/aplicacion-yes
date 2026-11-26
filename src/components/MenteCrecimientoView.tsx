@@ -17,6 +17,7 @@ import {
 import { getLocalDateISO } from '../utils/date';
 import { useTheme } from '../context/useTheme';
 import { BackHomeButton } from './BackHomeButton';
+import DateTimePicker from './DateTimePicker';
 
 type Seccion = 'diario' | 'autoestima' | 'habitos' | 'espiritual' | 'aprendizaje' | 'evolucion';
 
@@ -111,7 +112,7 @@ export function MenteCrecimientoView({ onVolver }: MenteCrecimientoViewProps) {
   };
 
   return (
-    <div className="mx-auto max-w-5xl space-y-5 pb-28 animate-fadeIn">
+    <div className="mind-view mx-auto max-w-5xl space-y-5 pb-28 animate-fadeIn">
       <header className={`relative isolate overflow-hidden rounded-[2rem] border p-4 shadow-sm sm:p-6 ${light ? 'bg-gradient-to-br from-teal-50 via-white to-teal-50 border-teal-200 shadow-teal-900/[0.04]' : 'bg-gradient-to-br from-teal-950/70 via-zinc-900 to-teal-950/40 border-teal-900/80 shadow-black/20'}`}>
         <div aria-hidden="true" className={`pointer-events-none absolute -right-12 -top-20 -z-10 h-48 w-48 rounded-full blur-3xl ${light ? 'bg-teal-200/50' : 'bg-teal-700/20'}`} />
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -212,7 +213,7 @@ function DiarioSection({ entries, light, onError, onSaved }: { entries: EntradaD
         <input className={inputClass(light)} value={title} onChange={event => setTitle(event.target.value)} placeholder="Título" required />
         <textarea className={inputClass(light)} rows={4} value={description} onChange={event => setDescription(event.target.value)} placeholder="¿Qué tienes en mente?" required />
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-          <input className={inputClass(light)} type="date" value={date} onChange={event => setDate(event.target.value)} required />
+          <DateTimePicker className={inputClass(light)} type="date" value={date} onChange={setDate} required />
           <select className={inputClass(light)} value={category} onChange={event => setCategory(event.target.value as CategoriaDiario)}>
             {categoriasDiario.map(item => <option key={item.valor} value={item.valor}>{item.nombre}</option>)}
           </select>
@@ -229,7 +230,7 @@ function DiarioSection({ entries, light, onError, onSaved }: { entries: EntradaD
           <input className={inputClass(light)} value={search} onChange={event => setSearch(event.target.value)} placeholder="Buscar palabras o etiquetas" />
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             <select className={inputClass(light)} value={filterCategory} onChange={event => setFilterCategory(event.target.value)}><option value="">Todas las categorías</option>{categoriasDiario.map(item => <option key={item.valor} value={item.valor}>{item.nombre}</option>)}</select>
-            <input className={inputClass(light)} type="month" value={filterDate} onChange={event => setFilterDate(event.target.value)} aria-label="Filtrar por mes" />
+            <DateTimePicker className={inputClass(light)} type="month" value={filterDate} onChange={setFilterDate} aria-label="Filtrar por mes" />
           </div>
           <label className="flex items-center gap-2 text-xs"><input type="checkbox" checked={favoritesOnly} onChange={event => setFavoritesOnly(event.target.checked)} /> Solo favoritas</label>
         </div>
@@ -319,13 +320,13 @@ function HabitosSection({ habits, logs, light, onError, onSaved }: { habits: Hab
       <input className={inputClass(light)} value={name} onChange={event => setName(event.target.value)} placeholder="Nombre del hábito" required />
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
         <select className={inputClass(light)} value={frequency} onChange={event => setFrequency(event.target.value as HabitoPersonal['frecuencia'])}><option value="diaria">Diaria</option><option value="semanal">Semanal</option><option value="personalizada">Días elegidos</option></select>
-        <input className={inputClass(light)} type="time" value={schedule} onChange={event => setSchedule(event.target.value)} aria-label="Horario del hábito" />
+        <DateTimePicker className={inputClass(light)} type="time" value={schedule} onChange={setSchedule} aria-label="Horario del hábito" />
       </div>
       <div className="flex flex-wrap gap-2">{['D', 'L', 'M', 'X', 'J', 'V', 'S'].map((day, index) => <label key={day} className={`grid h-9 w-9 cursor-pointer place-items-center rounded-xl border text-xs font-bold transition has-[:checked]:border-teal-500 has-[:checked]:bg-teal-500 has-[:checked]:text-white ${light ? 'border-zinc-200 text-zinc-500' : 'border-zinc-700 text-zinc-400'}`}><input className="sr-only" type="checkbox" checked={days.includes(index)} onChange={() => toggleDay(index)} aria-label={`Día ${day}`} />{day}</label>)}</div>
       <input className={inputClass(light)} value={minimum} onChange={event => setMinimum(event.target.value)} placeholder="Nivel mínimo (ej. leer 1 página)" required />
       <input className={inputClass(light)} value={medium} onChange={event => setMedium(event.target.value)} placeholder="Nivel intermedio (ej. leer 10 páginas)" required />
       <input className={inputClass(light)} value={full} onChange={event => setFull(event.target.value)} placeholder="Nivel completo (ej. leer 1 capítulo)" required />
-      <label className="block text-xs text-zinc-500">Recordatorio flexible (opcional)<input className={`${inputClass(light)} mt-1`} type="time" value={reminder} onChange={event => setReminder(event.target.value)} /></label>
+      <label className="block text-xs text-zinc-500">Recordatorio flexible (opcional)<DateTimePicker className={`${inputClass(light)} mt-1`} type="time" value={reminder} onChange={setReminder} /></label>
       <div className="flex gap-2"><button className={primaryClass} type="submit">{editId === undefined ? 'Guardar hábito' : 'Actualizar'}</button>{editId !== undefined && <button className={secondaryClass} type="button" onClick={clearForm}>Cancelar</button>}</div>
     </form>
     <div className="space-y-3">

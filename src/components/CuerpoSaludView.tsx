@@ -7,7 +7,7 @@ import { sound } from '../utils/audioAndNotifications';
 import { getLocalDateISO } from '../utils/date';
 import { db } from '../db/database';
 import { AppIcon } from './AppIcon';
-import { BackHomeButton } from './BackHomeButton';
+import { BackHomeButton, BackButton } from './BackHomeButton';
 
 interface CuerpoSaludViewProps {
   onVolver: () => void;
@@ -173,7 +173,7 @@ export const CuerpoSaludView: React.FC<CuerpoSaludViewProps> = ({ onVolver }) =>
   const sesionActiva = sesionMovimientoActiva;
 
   return (
-    <div className="w-full max-w-4xl mx-auto space-y-4 font-sans pb-28 animate-fadeIn px-2 sm:px-4 relative">
+    <div className="health-view w-full max-w-4xl mx-auto space-y-4 font-sans pb-28 animate-fadeIn px-2 sm:px-4 relative">
       
       {toastMensaje && (
         <div className="fixed top-5 left-1/2 -translate-x-1/2 z-[999999] bg-pink-500 text-white px-5 py-3 rounded-2xl shadow-xl text-xs font-black animate-bounce flex items-center gap-2">
@@ -250,9 +250,7 @@ export const CuerpoSaludView: React.FC<CuerpoSaludViewProps> = ({ onVolver }) =>
           <div className={`p-4 rounded-3xl border shadow-sm flex items-center justify-between ${
             tema === 'light' ? 'bg-white border-pink-200 text-zinc-800' : 'bg-zinc-900 border-zinc-800 text-white'
           }`}>
-            <button onClick={() => { sound.playClick(); setVistaActual('hub'); }} className="text-xs text-pink-500 font-bold hover:underline">
-              ‹ Volver
-            </button>
+            <BackButton onClick={() => { sound.playClick(); setVistaActual('hub'); }} color="pink" label="Volver" />
             <span className="text-xs font-black uppercase tracking-wider text-pink-500">¿Qué te pasa?</span>
             <span className="w-6"></span>
           </div>
@@ -351,9 +349,7 @@ export const CuerpoSaludView: React.FC<CuerpoSaludViewProps> = ({ onVolver }) =>
           <div className={`p-4 rounded-3xl border shadow-sm flex items-center justify-between ${
             tema === 'light' ? 'bg-white border-pink-200 text-zinc-800' : 'bg-zinc-900 border-zinc-800 text-white'
           }`}>
-            <button onClick={() => { sound.playClick(); setVistaActual('movimiento'); }} className="text-xs text-pink-500 font-bold hover:underline">
-              ‹ Volver a Movimiento
-            </button>
+            <BackButton onClick={() => { sound.playClick(); setVistaActual('movimiento'); }} color="pink" label="Movimiento" />
             <span className="text-xs font-black uppercase tracking-wider text-pink-500">{sesionActiva.duracion}</span>
             <span className="w-6"></span>
           </div>
@@ -409,9 +405,7 @@ export const CuerpoSaludView: React.FC<CuerpoSaludViewProps> = ({ onVolver }) =>
           <div className={`p-4 rounded-3xl border shadow-sm flex items-center justify-between ${
             tema === 'light' ? 'bg-white border-pink-200 text-zinc-800' : 'bg-zinc-900 border-zinc-800 text-white'
           }`}>
-            <button onClick={() => { sound.playClick(); setVistaActual('hub'); }} className="text-xs text-pink-500 font-bold hover:underline">
-              ‹ Volver
-            </button>
+            <BackButton onClick={() => { sound.playClick(); setVistaActual('hub'); }} color="pink" label="Volver" />
             <span className="text-xs font-black uppercase tracking-wider text-pink-500">Movimiento & Postura</span>
             <span className="w-6"></span>
           </div>
@@ -609,9 +603,7 @@ export const CuerpoSaludView: React.FC<CuerpoSaludViewProps> = ({ onVolver }) =>
           <div className={`p-4 rounded-3xl border shadow-sm flex items-center justify-between ${
             tema === 'light' ? 'bg-white border-pink-200 text-zinc-800' : 'bg-zinc-900 border-zinc-800 text-white'
           }`}>
-            <button onClick={() => { sound.playClick(); setVistaActual('selectorLesiones'); }} className="text-xs text-pink-500 font-bold hover:underline">
-              ‹ Volver
-            </button>
+            <BackButton onClick={() => { sound.playClick(); setVistaActual('selectorLesiones'); }} color="pink" label="Volver" />
             <span className="text-xs font-black uppercase tracking-wider text-pink-500">Ficha técnica</span>
             <span className="w-6"></span>
           </div>
@@ -650,9 +642,7 @@ export const CuerpoSaludView: React.FC<CuerpoSaludViewProps> = ({ onVolver }) =>
           <div className={`p-4 rounded-3xl border shadow-sm flex items-center justify-between ${
             tema === 'light' ? 'bg-white border-pink-200 text-zinc-800' : 'bg-zinc-900 border-zinc-800 text-white'
           }`}>
-            <button onClick={() => { sound.playClick(); setVistaActual('hub'); }} className="text-xs text-pink-500 font-bold hover:underline">
-              ‹ Volver
-            </button>
+            <BackButton onClick={() => { sound.playClick(); setVistaActual('hub'); }} color="pink" label="Volver" />
             <span className="text-xs font-black uppercase tracking-wider text-pink-500">Biblioteca de ejercicios</span>
             <span className="w-6"></span>
           </div>
@@ -706,7 +696,7 @@ export const CuerpoSaludView: React.FC<CuerpoSaludViewProps> = ({ onVolver }) =>
         /* ========================================================= */
         <div className="space-y-4 animate-fadeIn">
           <div className={`p-4 rounded-3xl border shadow-sm flex items-center justify-between ${tema === 'light' ? 'bg-white border-pink-200 text-zinc-800' : 'bg-zinc-900 border-zinc-800 text-white'}`}>
-            <button onClick={() => { sound.playClick(); setVistaActual('hub'); }} className="text-xs text-pink-500 font-bold hover:underline">‹ Volver</button>
+            <BackButton onClick={() => { sound.playClick(); setVistaActual('hub'); }} color="pink" label="Volver" />
             <span className="text-xs font-black uppercase tracking-wider text-pink-500">Mi rutina semanal</span>
             <span className="w-6"></span>
           </div>
@@ -736,7 +726,7 @@ export const CuerpoSaludView: React.FC<CuerpoSaludViewProps> = ({ onVolver }) =>
         /* ========================================================= */
         <div className="space-y-4 animate-fadeIn">
           <div className={`p-3 rounded-3xl border shadow-sm flex justify-between items-center ${tema === 'light' ? 'bg-white border-pink-200 text-zinc-800' : 'bg-zinc-900 border-zinc-800 text-white'}`}>
-            <button onClick={() => setVistaActual('selectorRutinas')} className="text-xs text-pink-500 font-bold hover:underline">‹ Volver a la semana</button>
+            <BackButton onClick={() => setVistaActual('selectorRutinas')} color="pink" label="Semana" />
           </div>
 
           <div className={`p-5 rounded-3xl border space-y-3 ${tema === 'light' ? 'bg-white border-pink-200 text-zinc-900' : 'bg-zinc-900 border-zinc-800 text-white'}`}>
@@ -893,7 +883,9 @@ export const CuerpoSaludView: React.FC<CuerpoSaludViewProps> = ({ onVolver }) =>
             }`}
           >
             <div>
-              <h3 className="text-xs font-black uppercase text-pink-500 tracking-wider">📅 Mi rutina semanal</h3>
+              <h3 className="text-xs font-black uppercase text-pink-500 tracking-wider">
+                <AppIcon icon="📅" color={tema === 'light' ? '#2563eb' : '#60a5fa'} className="mr-1" /> Mi rutina semanal
+              </h3>
               <p className={`text-xs mt-0.5 ${tema === 'light' ? 'text-zinc-500' : 'text-zinc-400'}`}>Tus 5 días de entrenamiento.</p>
             </div>
             <span className="text-pink-500 text-xs font-bold">Ver más ›</span>
@@ -906,7 +898,9 @@ export const CuerpoSaludView: React.FC<CuerpoSaludViewProps> = ({ onVolver }) =>
             }`}
           >
             <div>
-              <h3 className="text-xs font-black uppercase text-pink-500 tracking-wider">🧘 Movimiento</h3>
+              <h3 className="text-xs font-black uppercase text-pink-500 tracking-wider">
+                <AppIcon icon="🚶" color={tema === 'light' ? '#c2410c' : '#fb923c'} className="mr-1" /> Movimiento
+              </h3>
               <p className={`text-xs mt-0.5 ${tema === 'light' ? 'text-zinc-500' : 'text-zinc-400'}`}>Postura, movilidad y estiramientos opcionales.</p>
             </div>
             <span className="text-pink-500 text-xs font-bold">Ver más ›</span>
@@ -919,7 +913,9 @@ export const CuerpoSaludView: React.FC<CuerpoSaludViewProps> = ({ onVolver }) =>
             }`}
           >
             <div>
-              <h3 className="text-xs font-black uppercase text-pink-500 tracking-wider">🩺 ¿Qué te pasa? (Lesiones)</h3>
+              <h3 className="text-xs font-black uppercase text-pink-500 tracking-wider">
+                <AppIcon icon="🩺" color={tema === 'light' ? '#0891b2' : '#22d3ee'} className="mr-1" /> ¿Qué te pasa? (Lesiones)
+              </h3>
               <p className={`text-xs mt-0.5 ${tema === 'light' ? 'text-zinc-500' : 'text-zinc-400'}`}>Adaptaciones y rutinas recomendadas.</p>
             </div>
             <span className="text-pink-500 text-xs font-bold">Ver más ›</span>
@@ -932,7 +928,9 @@ export const CuerpoSaludView: React.FC<CuerpoSaludViewProps> = ({ onVolver }) =>
             }`}
           >
             <div>
-              <h3 className="text-xs font-black uppercase text-pink-500 tracking-wider">📚 Ejercicios</h3>
+              <h3 className="text-xs font-black uppercase text-pink-500 tracking-wider">
+                <AppIcon icon="📚" color={tema === 'light' ? '#7c3aed' : '#a78bfa'} className="mr-1" /> Ejercicios
+              </h3>
               <p className={`text-xs mt-0.5 ${tema === 'light' ? 'text-zinc-500' : 'text-zinc-400'}`}>Biblioteca, técnica y variaciones.</p>
             </div>
             <span className="text-pink-500 text-xs font-bold">Ver más ›</span>
@@ -954,7 +952,7 @@ export const CuerpoSaludView: React.FC<CuerpoSaludViewProps> = ({ onVolver }) =>
             </div>
             <div className="grid grid-cols-2 gap-2 text-center text-xs pt-1">
               <div className={`p-2 rounded-xl border ${tema === 'light' ? 'bg-pink-50/50 border-pink-100 text-zinc-800' : 'bg-zinc-800/50 border-zinc-800 text-white'}`}>
-                <span className="block text-[10px] text-zinc-400">🍑 Entrenamientos hoy</span>
+                <span className="block text-[10px] text-zinc-400">🏋️ Entrenamientos hoy</span>
                 <span className="font-black text-pink-500 text-sm">{entrenamientosHoyCount} completados</span>
               </div>
               <div className={`p-2 rounded-xl border ${tema === 'light' ? 'bg-pink-50/50 border-pink-100 text-zinc-800' : 'bg-zinc-800/50 border-zinc-800 text-white'}`}>
